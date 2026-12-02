@@ -1,0 +1,244 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="java.util.*" %>
+<%!
+    private String safeVal(String[] arr, int idx, String fallback) {
+        if (arr != null && idx >= 0 && idx < arr.length && arr[idx] != null && !arr[idx].trim().isEmpty()) {
+            return arr[idx].trim();
+        }
+        return fallback;
+    }
+
+    private String escHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;")
+                   .replace("<", "&lt;")
+                   .replace(">", "&gt;")
+                   .replace("\"", "&quot;")
+                   .replace("'", "&#x27;");
+    }
+%>
+<%
+    request.setCharacterEncoding("UTF-8");
+
+    String loggedUser = (String) session.getAttribute("username");
+    if (loggedUser == null || loggedUser.trim().isEmpty()) {
+        loggedUser = "STAFF_CHAQI";
+    }
+
+    @SuppressWarnings("unchecked")
+    List<String[]> categoryList = (List<String[]>) session.getAttribute("supportCategoryList");
+
+    if (categoryList == null || categoryList.isEmpty()) {
+        categoryList = new ArrayList<>();
+        categoryList.add(new String[]{"CAT001", "Technical Support", "Issues related to system errors, bugs, database crashes, and technical troubleshooting.", "ACTIVE"});
+        categoryList.add(new String[]{"CAT002", "Installation & Setup", "Request for new SQL software installation, server configuration, and workstation setup.", "ACTIVE"});
+        categoryList.add(new String[]{"CAT003", "Account & Billing Issues", "Questions or issues related to company user accounts, license renewals, and invoices.", "ACTIVE"});
+        categoryList.add(new String[]{"CAT004", "Training & Onboarding", "Guided user training sessions for SQL Accounting, Payroll, POS, and e-Invoice modules.", "ACTIVE"});
+        categoryList.add(new String[]{"CAT005", "General Inquiry", "General questions regarding product features, compatibility, and service packages.", "ACTIVE"});
+        session.setAttribute("supportCategoryList", categoryList);
+    }
+
+    int totalCategories = categoryList.size();
+    int activeCount = 0;
+    for (String[] c : categoryList) {
+        if ("ACTIVE".equalsIgnoreCase(safeVal(c, 3, "ACTIVE"))) activeCount++;
+    }
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Category Directory - Alpine Software Solutions</title>
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/serviceRequest.css">
+    <style>
+        .cd-wrapper { max-width: 1080px; }
+
+        .cd-header {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            flex-wrap: wrap; gap: 12px; margin-bottom: 22px;
+        }
+        .cd-subtitle { font-size: 13px; color: #5A6599; font-weight: 500; margin-top: 4px; }
+        .cd-readonly-badge {
+            background-color: #EEF2FF; color: #292678; border: 1.5px solid #C7D2FE;
+            padding: 7px 14px; border-radius: 16px; font-size: 11.5px; font-weight: 800;
+        }
+
+        .cd-toolbar {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+        }
+        .cd-search-box { position: relative; flex: 1; min-width: 240px; max-width: 420px; }
+        .cd-search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #5A6599; }
+        .cd-search-box input {
+            width: 100%; padding: 11px 14px 11px 40px; border-radius: 18px;
+            border: 1.5px solid #C7D2FE; background-color: #FFFFFF; font-size: 13px;
+            color: #1E1B4B; outline: none; box-sizing: border-box;
+        }
+        .cd-search-box input:focus { border-color: #292678; }
+
+        .cd-filter-tabs { display: flex; gap: 7px; flex-wrap: wrap; }
+        .cd-tab {
+            background-color: #EEF2FF; color: #292678; border: 1.5px solid #C7D2FE;
+            padding: 8px 14px; border-radius: 16px; font-size: 11.5px; font-weight: 700;
+            cursor: pointer; transition: 0.15s ease;
+        }
+        .cd-tab:hover, .cd-tab.active { background-color: #292678; border-color: #292678; color: #FFFFFF; }
+
+        .cd-list-container { display: flex; flex-direction: column; gap: 10px; }
+        .cd-grid-row {
+            display: grid; grid-template-columns: 115px 1.3fr 2.4fr 110px;
+            align-items: center; gap: 14px; padding: 14px 22px; border-radius: 18px;
+        }
+        .cd-header-row {
+            background-color: #A5B4FC; color: #1E1B4B;
+            font-size: 11px; font-weight: 800; letter-spacing: 0.5px;
+        }
+        .cd-data-row {
+            background-color: #C7D2FE; transition: 0.18s ease;
+            border: 1.5px solid transparent;
+        }
+        .cd-data-row:hover {
+            border-color: rgba(41, 38, 120, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .cd-code-badge {
+            display: inline-block; background-color: #292678; color: #FFFFFF;
+            padding: 4px 11px; border-radius: 10px; font-size: 11px; font-weight: 800;
+            letter-spacing: 0.4px;
+        }
+        .cd-cat-name { font-size: 14px; font-weight: 800; color: #1E1B4B; }
+        .cd-cat-desc { font-size: 12.5px; font-weight: 500; color: #1E1B4B; line-height: 1.45; }
+
+        .cd-status-badge { display: inline-block; padding: 4px 11px; border-radius: 12px; font-size: 10.5px; font-weight: 800; }
+        .cd-status-badge.active { background-color: #DCFCE7; color: #15803D; border: 1px solid #22C55E; }
+        .cd-status-badge.inactive { background-color: #FEE2E2; color: #B91C1C; border: 1px solid #EF4444; }
+
+        .cd-empty-state {
+            background-color: #EEF2FF; color: #4B5589; text-align: center;
+            padding: 28px; border-radius: 18px; font-size: 13px; font-weight: 600;
+        }
+
+        @media (max-width: 820px) {
+            .cd-grid-row { grid-template-columns: 1fr; gap: 8px; }
+            .cd-header-row { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <jsp:include page="/includes/sidebar.jsp">
+        <jsp:param name="activeMenu" value="category" />
+    </jsp:include>
+
+    <main class="main-content">
+        <div class="cd-wrapper">
+
+            <div class="cd-header">
+                <div>
+                    <h1 class="page-title" style="margin-bottom: 2px;">CATEGORY DIRECTORY</h1>
+                    <p class="cd-subtitle">Viewing <strong><%= activeCount %> active</strong> support categories out of <%= totalCategories %> registered categories.</p>
+                </div>
+                <span class="cd-readonly-badge">Read-Only Access</span>
+            </div>
+
+            <div class="cd-toolbar">
+                <div class="cd-search-box">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="categorySearchInput" placeholder="Search category code, name, or description..." onkeyup="filterCategoryDirectory()">
+                </div>
+
+                <div class="cd-filter-tabs">
+                    <button type="button" class="cd-tab active" onclick="setStatusFilter('ALL', this)">All (<%= totalCategories %>)</button>
+                    <button type="button" class="cd-tab" onclick="setStatusFilter('ACTIVE', this)">Active</button>
+                    <button type="button" class="cd-tab" onclick="setStatusFilter('INACTIVE', this)">Inactive</button>
+                </div>
+            </div>
+
+            <div class="cd-list-container" id="categoryDirectoryList">
+                <div class="cd-grid-row cd-header-row">
+                    <span>CODE</span>
+                    <span>CATEGORY NAME</span>
+                    <span>DESCRIPTION</span>
+                    <span style="text-align: right;">STATUS</span>
+                </div>
+
+                <% for (String[] c : categoryList) {
+                    String cCode   = safeVal(c, 0, "CAT001");
+                    String cName   = safeVal(c, 1, "General");
+                    String cDesc   = safeVal(c, 2, "-");
+                    String cStatus = safeVal(c, 3, "ACTIVE");
+                    boolean isActive = "ACTIVE".equalsIgnoreCase(cStatus);
+                %>
+                <div class="cd-grid-row cd-data-row category-row-item"
+                     data-status="<%= escHtml(cStatus.toUpperCase()) %>"
+                     data-search="<%= escHtml((cCode + " " + cName + " " + cDesc).toLowerCase()) %>">
+
+                    <div>
+                        <span class="cd-code-badge"><%= escHtml(cCode) %></span>
+                    </div>
+
+                    <div class="cd-cat-name">
+                        <%= escHtml(cName) %>
+                    </div>
+
+                    <div class="cd-cat-desc">
+                        <%= escHtml(cDesc) %>
+                    </div>
+
+                    <div style="text-align: right;">
+                        <span class="cd-status-badge <%= isActive ? "active" : "inactive" %>">
+                            <%= escHtml(cStatus) %>
+                        </span>
+                    </div>
+                </div>
+                <% } %>
+
+                <div id="categoryEmptyState" class="cd-empty-state" style="display: none;">
+                    No support categories match your current search or status filter.
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        let currentStatusFilter = "ALL";
+
+        function setStatusFilter(status, btnEl) {
+            currentStatusFilter = status;
+            document.querySelectorAll(".cd-tab").forEach(b => b.classList.remove("active"));
+            btnEl.classList.add("active");
+            filterCategoryDirectory();
+        }
+
+        function filterCategoryDirectory() {
+            const query = document.getElementById("categorySearchInput").value.trim().toLowerCase();
+            const rows  = document.querySelectorAll(".category-row-item");
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const rowStatus = row.getAttribute("data-status");
+                const rowText   = row.getAttribute("data-search");
+
+                const matchStatus = (currentStatusFilter === "ALL") || (rowStatus === currentStatusFilter);
+                const matchText   = !query || rowText.includes(query);
+
+                if (matchStatus && matchText) {
+                    row.style.display = "grid";
+                    visibleCount++;
+                } else {
+                    row.style.display = "none";
+                }
+            });
+
+            document.getElementById("categoryEmptyState").style.display = (visibleCount === 0) ? "block" : "none";
+        }
+    </script>
+
+</body>
+</html>

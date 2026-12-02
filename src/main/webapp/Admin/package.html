@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Package Management - Alpine</title>
+    <link rel="stylesheet" href="../css/package.css">
+</head>
+<body>
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar">
+        <div class="logo">
+            <h1>ALPINE</h1>
+            <span>SOFTWARE SOLUTIONS</span>
+        </div>
+
+        <nav class="nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="companyPack.html">Company<br>Management</a>
+            <a href="serviceRequest.html">Service<br>Request</a>
+            <a href="category.html">Category</a>
+            <a href="package.html" class="active">Package</a>
+            <a href="staff.html">Staff</a>
+        </nav>
+
+        <a href="profile.html" class="profile" style="text-decoration: none; color: inherit;">
+            <div class="avatar">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="#2a2474" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/>
+                </svg>
+            </div>
+            <div class="profile-text">
+                <strong>ADMIN_NATRA</strong>
+                <small>Administrator &bull; Profile</small>
+            </div>
+        </a>
+    </aside>
+
+    <main class="main">
+        <h2>Package Management</h2>
+
+        <div class="toolbar">
+            <div class="search-box">
+                <svg viewBox="0 0 24 24" width="18" height="24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+                <input type="text" id="searchInput" placeholder="Search Package Name" onkeyup="filterPackages()">
+            </div>
+
+            <div class="filter">
+                <select id="statusFilter" onchange="filterPackages()">
+                    <option value="ALL">All Status</option>
+                    <option value="ACTIVE">Active</option>
+                    <option value="UNACTIVE">Unactive</option>
+                </select>
+            </div>
+
+            <a href="addPackage.html" class="btn-add">
+                <svg viewBox="0 0 24 24" width="22" height="20"><circle cx="12" cy="12" r="10"/><path d="M12 7v10M7 12h10"/></svg>
+                <span>Add<br>Package</span>
+            </a>
+        </div>
+
+        <div class="table-wrap">
+            <div class="table">
+                <div class="row head">
+                    <div>Package</div>
+                    <div>Price</div>
+                    <div>Description</div>
+                    <div>Duration</div>
+                    <div>Status</div>
+                    <div></div>
+                </div>
+
+                <div class="row item package-row" data-name="sql account" data-status="ACTIVE">
+                    <div class="pkg-name">SQL Account<span class="pkg-id">PCKG001</span></div>
+                    <div>RM1200</div>
+                    <div>Accounting and e-Invoice software.</div>
+                    <div>12 months</div>
+                    <div><span class="badge active">ACTIVE</span></div>
+                    <div class="actions">
+                        <a href="editPackage.html?id=PCKG001" class="btn edit">
+                            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit
+                        </a>
+                        <button type="button" class="btn delete" data-id="PCKG001" data-name="SQL Account" onclick="openDelete(this)">
+                            <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Delete
+                        </button>
+                    </div>
+                </div>
+
+                <div class="row item package-row" data-name="sql payroll" data-status="ACTIVE">
+                    <div class="pkg-name">SQL Payroll<span class="pkg-id">PCKG002</span></div>
+                    <div>RM1800</div>
+                    <div>Salary, EPF, SOCSO and payslip software.</div>
+                    <div>6 months</div>
+                    <div><span class="badge active">ACTIVE</span></div>
+                    <div class="actions">
+                        <a href="editPackage.html?id=PCKG002" class="btn edit">
+                            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit
+                        </a>
+                        <button type="button" class="btn delete" data-id="PCKG002" data-name="SQL Payroll" onclick="openDelete(this)">
+                            <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Delete
+                        </button>
+                    </div>
+                </div>
+
+                <div class="row item package-row" data-name="sql pos" data-status="ACTIVE">
+                    <div class="pkg-name">SQL Pos<span class="pkg-id">PCKG003</span></div>
+                    <div>RM950</div>
+                    <div>Point of sale system for shops and cafes.</div>
+                    <div>12 months</div>
+                    <div><span class="badge active">ACTIVE</span></div>
+                    <div class="actions">
+                        <a href="editPackage.html?id=PCKG003" class="btn edit">
+                            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit
+                        </a>
+                        <button type="button" class="btn delete" data-id="PCKG003" data-name="SQL Pos" onclick="openDelete(this)">
+                            <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Delete
+                        </button>
+                    </div>
+                </div>
+
+                <div class="row item package-row" data-name="sql ecommerce" data-status="ACTIVE">
+                    <div class="pkg-name">SQL eCommerce<span class="pkg-id">PCKG004</span></div>
+                    <div>RM1500</div>
+                    <div>Online store linked to your stock.</div>
+                    <div>12 months</div>
+                    <div><span class="badge active">ACTIVE</span></div>
+                    <div class="actions">
+                        <a href="editPackage.html?id=PCKG004" class="btn edit">
+                            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit
+                        </a>
+                        <button type="button" class="btn delete" data-id="PCKG004" data-name="SQL eCommerce" onclick="openDelete(this)">
+                            <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Delete
+                        </button>
+                    </div>
+                </div>
+
+                <div class="row item package-row" data-name="sql b.i dashboard" data-status="UNACTIVE">
+                    <div class="pkg-name">SQL B.I Dashboard<span class="pkg-id">PCKG005</span></div>
+                    <div>RM500</div>
+                    <div>Sales and profit charts in one dashboard.</div>
+                    <div>6 months</div>
+                    <div><span class="badge unactive">UNACTIVE</span></div>
+                    <div class="actions">
+                        <a href="editPackage.html?id=PCKG005" class="btn edit">
+                            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit
+                        </a>
+                        <button type="button" class="btn delete" data-id="PCKG005" data-name="SQL B.I Dashboard" onclick="openDelete(this)">
+                            <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Delete
+                        </button>
+                    </div>
+                </div>
+
+                <div class="empty" id="emptyMsg">No package found.</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===== DELETE POPUP ===== -->
+    <div class="modal" id="deleteModal" onclick="if (event.target === this) closeDelete();">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+            <div class="modal-icon">
+                <svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+            </div>
+            <h3 id="delTitle">Delete Package?</h3>
+            <p>You are about to delete <strong id="delName"></strong> (<span id="delId"></span>).<br>This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button type="button" class="modal-btn cancel" onclick="closeDelete()">Cancel</button>
+                <button type="button" class="modal-btn confirm" onclick="confirmDelete()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var pendingRow = null;
+
+        function filterPackages() {
+            var keyword = document.getElementById('searchInput').value.toLowerCase();
+            var status  = document.getElementById('statusFilter').value;
+            var rows    = document.querySelectorAll('.package-row');
+            var shown   = 0;
+            rows.forEach(function (r) {
+                var show = r.dataset.name.indexOf(keyword) !== -1 &&
+                           (status === 'ALL' || r.dataset.status === status);
+                r.style.display = show ? 'grid' : 'none';
+                if (show) shown++;
+            });
+            document.getElementById('emptyMsg').style.display = shown === 0 ? 'block' : 'none';
+        }
+
+        function openDelete(btn) {
+            pendingRow = btn.closest('.package-row');
+            document.getElementById('delName').textContent = btn.dataset.name;
+            document.getElementById('delId').textContent   = btn.dataset.id;
+            document.getElementById('deleteModal').classList.add('show');
+        }
+        function closeDelete() {
+            document.getElementById('deleteModal').classList.remove('show');
+        }
+        function confirmDelete() {
+            if (pendingRow) pendingRow.remove();
+            closeDelete();
+        }
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeDelete();
+        });
+    </script>
+</body>
+</html>

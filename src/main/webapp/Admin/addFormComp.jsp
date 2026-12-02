@@ -1,0 +1,288 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="java.util.List, model.Company, model.Package" %>
+<%!
+    private String escHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;")
+                   .replace("<", "&lt;")
+                   .replace(">", "&gt;")
+                   .replace("\"", "&quot;")
+                   .replace("'", "&#x27;");
+    }
+%>
+<%
+    String loggedUser = (String) session.getAttribute("username");
+    if (loggedUser == null || loggedUser.trim().isEmpty()) {
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
+    }
+
+    @SuppressWarnings("unchecked")
+    List<model.Package> packageList = (List<model.Package>) request.getAttribute("packageList");
+    if (packageList == null) {
+        String qs = request.getQueryString();
+        response.sendRedirect(request.getContextPath() + "/CompanyServlet?action=addForm" + (qs != null ? "&" + qs : ""));
+        return;
+    }
+
+    Company existingCompany = (Company) request.getAttribute("company");
+    String compIdParam = request.getParameter("companyId");
+    if (compIdParam == null) compIdParam = request.getParameter("compID");
+
+    boolean isAddPackageOnly = (existingCompany != null) || (compIdParam != null && !compIdParam.trim().isEmpty());
+    int compID = (existingCompany != null) ? existingCompany.getCompID() : (compIdParam != null && !compIdParam.isEmpty() ? Integer.parseInt(compIdParam) : 0);
+
+    String preName    = (existingCompany != null && existingCompany.getCompName() != null) ? existingCompany.getCompName() : "";
+    String prePhone   = (existingCompany != null && existingCompany.getCompNoPhone() != null) ? existingCompany.getCompNoPhone() : "";
+    String preAddress = (existingCompany != null && existingCompany.getCompAddress() != null) ? existingCompany.getCompAddress() : "";
+    String preContact = (existingCompany != null && existingCompany.getContactPerson() != null) ? existingCompany.getContactPerson() : "";
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title><%= isAddPackageOnly ? "Add Package" : "Add Company & Package" %> - Alpine Software Solutions</title>
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css?v=5">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- CALL SIDEBAR -->
+    <jsp:include page="/includes/sidebar.jsp">
+        <jsp:param name="activeMenu" value="company" />
+    </jsp:include>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+        
+        <!-- BUTTON BACK (<) TEPI COMPANY PACKAGE -->
+        <div class="title-header">
+            <a href="<%= isAddPackageOnly ? (request.getContextPath() + "/CompanyServlet?action=view&id=" + compID) : (request.getContextPath() + "/CompanyServlet") %>" 
+               class="btn-back-square" title="Back">
+                <i class="fa-solid fa-chevron-left"></i>
+            </a>
+            <h1 class="page-title">COMPANY PACKAGE</h1>
+        </div>
+
+        <!-- STEPPER PROGRESS BAR -->
+        <div class="stepper-container">
+            <div class="step-item active" id="step-ind-1">
+                <div class="step-dot"></div>
+                <span class="step-label">company<br>details</span>
+            </div>
+            <div class="step-line <%= isAddPackageOnly ? "active" : "" %>" id="line-1"></div>
+            <div class="step-item <%= isAddPackageOnly ? "active" : "" %>" id="step-ind-2">
+                <div class="step-dot"></div>
+                <span class="step-label">package<br>details</span>
+            </div>
+            <div class="step-line" id="line-2"></div>
+            <div class="step-item" id="step-ind-3">
+                <div class="step-dot"></div>
+                <span class="step-label">confirmation</span>
+            </div>
+        </div>
+
+        <!-- MAIN FORM -->
+        <form action="${pageContext.request.contextPath}/CompanyServlet" method="post" id="companyPackageForm">
+            <input type="hidden" name="action" value="<%= isAddPackageOnly ? "addPackage" : "addCompanyAndPackage" %>">
+            <% if (isAddPackageOnly) { %>
+                <input type="hidden" name="compID" value="<%= compID %>">
+            <% } %>
+
+            <!-- STEP 1: COMPANY DETAILS -->
+            <div class="form-card" id="step-1" style="<%= isAddPackageOnly ? "display: none;" : "" %>">
+                <div>
+                    <h3>COMPANY DETAILS</h3>
+                    <div class="form-group">
+                        <label>Company name</label>
+                        <input type="text" name="compName" id="in-name" class="form-input" value="<%= escHtml(preName) %>" <%= isAddPackageOnly ? "readonly" : "required" %>>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="text" name="compNoPhone" id="in-phone" class="form-input" value="<%= escHtml(prePhone) %>" <%= isAddPackageOnly ? "readonly" : "required" %>>
+                    </div>
+                    <div class="form-group">
+                        <label>Address</label>
+                        <input type="text" name="compAddress" id="in-address" class="form-input" value="<%= escHtml(preAddress) %>" <%= isAddPackageOnly ? "readonly" : "required" %>>
+                    </div>
+                    <div class="form-group">
+                        <label>Contact person</label>
+                        <input type="text" name="contactPerson" id="in-contact" class="form-input" value="<%= escHtml(preContact) %>" <%= isAddPackageOnly ? "readonly" : "required" %>>
+                    </div>
+                </div>
+                <div class="form-footer">
+                    <button type="button" class="btn-navy" onclick="goToStep(2)">NEXT</button>
+                </div>
+            </div>
+
+            <!-- STEP 2: PACKAGE DETAILS -->
+            <div class="form-card" id="step-2" style="<%= isAddPackageOnly ? "display: flex;" : "display: none;" %>">
+                <div>
+                    <h3>PACKAGE DETAILS</h3>
+                    <% if (isAddPackageOnly) { %>
+                        <p style="font-size: 12.5px; color: #292678; font-weight: 600; margin-bottom: 16px;">
+                            Adding new package for: <strong><%= escHtml(preName) %> (ID: <%= compID %>)</strong>
+                        </p>
+                    <% } %>
+
+                    <div class="form-group">
+                        <label>Software Package</label>
+                        <select name="packageID" id="in-package" class="form-input" required>
+                            <option value="" disabled selected>Select Package</option>
+                            <% for (model.Package pkg : packageList) { %>
+                                <option value="<%= pkg.getPackageID() %>" data-pkgname="<%= escHtml(pkg.getPackageName()) %>">
+                                    <%= escHtml(pkg.getPackageName()) %>
+                                </option>
+                            <% } %>
+                        </select>
+                    </div>
+                    <div class="date-row">
+                        <div class="form-group">
+                            <label>Company Account Code</label>
+                            <input type="text" name="compAcc" id="in-compacc" class="form-input" placeholder="e.g. ACC001" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Account Username</label>
+                            <input type="text" name="accUsername" id="in-accuser" class="form-input" placeholder="e.g. admin_abc" required>
+                        </div>
+                    </div>
+                    <div class="date-row">
+                        <div class="form-group">
+                            <label>Start Date</label>
+                            <input type="date" name="startDate" id="in-start" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Expired Date</label>
+                            <input type="date" name="expiredDate" id="in-expired" class="form-input" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Quantity</label>
+                        <input type="number" name="quantity" id="in-qty" class="form-input qty-input" min="1" value="1" required>
+                    </div>
+                </div>
+                <div class="form-footer">
+                    <% if (isAddPackageOnly) { %>
+                        <a href="${pageContext.request.contextPath}/CompanyServlet?action=view&id=<%= compID %>" class="btn-back" style="text-decoration:none;">CANCEL</a>
+                    <% } else { %>
+                        <button type="button" class="btn-back" onclick="goToStep(1)">BACK</button>
+                    <% } %>
+                    <button type="button" class="btn-navy" onclick="goToStep(3)">NEXT</button>
+                </div>
+            </div>
+
+            <!-- STEP 3: CONFIRMATION -->
+            <div class="form-card" id="step-3" style="display: none;">
+                <div>
+                    <h3>COMPANY PACKAGE — CONFIRMATION</h3>
+                    <div class="confirm-grid">
+                        <!-- Lajur Kiri: Butiran Company -->
+                        <div>
+                            <div class="form-group">
+                                <label>Company name</label>
+                                <input type="text" id="conf-name" class="form-input" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Phone Number</label>
+                                <input type="text" id="conf-phone" class="form-input" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Address</label>
+                                <input type="text" id="conf-address" class="form-input" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Contact person</label>
+                                <input type="text" id="conf-contact" class="form-input" readonly>
+                            </div>
+                        </div>
+
+                        <!-- Lajur Kanan: Butiran Pakej Baharu -->
+                        <div>
+                            <div class="form-group">
+                                <label>Software Package</label>
+                                <input type="text" id="conf-package" class="form-input" readonly>
+                            </div>
+                            <div class="date-row">
+                                <div class="form-group">
+                                    <label>Account Code</label>
+                                    <input type="text" id="conf-compacc" class="form-input" readonly>
+                                </div>
+                                <div class="form-group">
+                                    <label>Username</label>
+                                    <input type="text" id="conf-accuser" class="form-input" readonly>
+                                </div>
+                            </div>
+                            <div class="date-row">
+                                <div class="form-group">
+                                    <label>Start Date</label>
+                                    <input type="date" id="conf-start" class="form-input" readonly>
+                                </div>
+                                <div class="form-group">
+                                    <label>Expired Date</label>
+                                    <input type="date" id="conf-expired" class="form-input" readonly>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Quantity</label>
+                                <input type="text" id="conf-qty" class="form-input qty-input" readonly>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-footer">
+                    <button type="button" class="btn-back" onclick="goToStep(2)">BACK</button>
+                    <button type="submit" class="btn-navy">SUBMIT</button>
+                </div>
+            </div>
+
+        </form>
+    </main>
+
+    <script>
+        function goToStep(step) {
+            if (step === 2 && document.getElementById('step-1').style.display !== 'none') {
+                const s1Inputs = document.getElementById('step-1').querySelectorAll('[required]');
+                for (let inp of s1Inputs) {
+                    if (!inp.value.trim()) { inp.reportValidity(); return; }
+                }
+            }
+            if (step === 3) {
+                const s2Inputs = document.getElementById('step-2').querySelectorAll('[required]');
+                for (let inp of s2Inputs) {
+                    if (!inp.value.trim()) { inp.reportValidity(); return; }
+                }
+            }
+
+            document.getElementById('step-1').style.display = 'none';
+            document.getElementById('step-2').style.display = 'none';
+            document.getElementById('step-3').style.display = 'none';
+
+            document.getElementById('step-' + step).style.display = 'flex';
+
+            document.getElementById('step-ind-2').classList.toggle('active', step >= 2);
+            document.getElementById('line-1').classList.toggle('active', step >= 2);
+            
+            document.getElementById('step-ind-3').classList.toggle('active', step >= 3);
+            document.getElementById('line-2').classList.toggle('active', step >= 3);
+
+            if (step === 3) {
+                document.getElementById('conf-name').value    = document.getElementById('in-name').value;
+                document.getElementById('conf-phone').value   = document.getElementById('in-phone').value;
+                document.getElementById('conf-address').value = document.getElementById('in-address').value;
+                document.getElementById('conf-contact').value = document.getElementById('in-contact').value;
+
+                const pkgSel = document.getElementById('in-package');
+                const pkgOpt = pkgSel.options[pkgSel.selectedIndex];
+                document.getElementById('conf-package').value = pkgOpt ? pkgOpt.getAttribute('data-pkgname') : pkgSel.value;
+
+                document.getElementById('conf-compacc').value = document.getElementById('in-compacc').value;
+                document.getElementById('conf-accuser').value = document.getElementById('in-accuser').value;
+                document.getElementById('conf-start').value   = document.getElementById('in-start').value;
+                document.getElementById('conf-expired').value = document.getElementById('in-expired').value;
+                document.getElementById('conf-qty').value     = document.getElementById('in-qty').value;
+            }
+        }
+    </script>
+
+</body>
+</html>

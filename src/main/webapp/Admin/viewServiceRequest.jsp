@@ -1,0 +1,303 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="java.util.*, model.ServiceRequest, model.NewRequest, model.FollowUpRequest, model.User" %>
+<%!
+    private String escHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;")
+                   .replace("<", "&lt;")
+                   .replace(">", "&gt;")
+                   .replace("\"", "&quot;")
+                   .replace("'", "&#x27;");
+    }
+
+    private String formatDisplayDate(String rawDate) {
+        if (rawDate == null || rawDate.trim().isEmpty()) return "-";
+        String iso = rawDate.length() >= 10 ? rawDate.substring(0, 10) : rawDate;
+        if (iso.contains("-")) {
+            String[] p = iso.split("-");
+            if (p.length == 3) return p[2] + "/" + p[1] + "/" + p[0];
+        }
+        return iso;
+    }
+%>
+<%
+    String loggedUser = (String) session.getAttribute("username");
+    if (loggedUser == null || loggedUser.trim().isEmpty()) {
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
+    }
+
+    ServiceRequest sr = (ServiceRequest) request.getAttribute("serviceRequest");
+    if (sr == null) {
+        String idParam = request.getParameter("id");
+        if (idParam != null && !idParam.trim().isEmpty()) {
+            response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet?action=view&id=" + idParam);
+        } else {
+            response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
+        }
+        return;
+    }
+
+    @SuppressWarnings("unchecked")
+    List<User> staffList = (List<User>) request.getAttribute("staffList");
+
+    int reqId               = sr.getRequestID();
+    String displayId        = String.format("SR%03d", reqId);
+    String title            = sr.getRequestTitle() != null ? sr.getRequestTitle() : "-";
+    String category         = sr.getCategoryName() != null ? sr.getCategoryName() : ("Category #" + sr.getCategoryID());
+    String companyName      = sr.getCompName() != null ? sr.getCompName() : ("Company Package #" + sr.getCompanyPackageID());
+    String assignPerson     = sr.getAssignedTo() != null ? sr.getAssignedTo() : "-";
+    String requestType      = sr.getRequestType() != null ? sr.getRequestType().toUpperCase() : "NEW REQUEST";
+    String status           = sr.getAssignStatus() != null ? sr.getAssignStatus().toUpperCase() : "PENDING";
+    String assignedDate     = formatDisplayDate(sr.getAssignedDate());
+    String completeDate     = formatDisplayDate(sr.getCompleteDate());
+    String requestRemark    = sr.getRequestRemark() != null && !sr.getRequestRemark().trim().isEmpty() ? sr.getRequestRemark() : "-";
+    String requestEvidence  = sr.getRequestEvidence() != null && !sr.getRequestEvidence().trim().isEmpty() ? sr.getRequestEvidence() : "No file attached";
+    String proofFile        = sr.getCompletionEvidence() != null ? sr.getCompletionEvidence() : "";
+
+    // Medan khusus sub-entiti (NewRequest / FollowUpRequest)
+    String priorityLevel    = "Medium";
+    String preferredDate    = "-";
+    int followUpCount       = 0;
+    String followUpReason   = "";
+
+    if (sr instanceof NewRequest) {
+        NewRequest nr = (NewRequest) sr;
+        if (nr.getPriorityLevel() != null && !nr.getPriorityLevel().trim().isEmpty()) {
+            priorityLevel = nr.getPriorityLevel();
+        }
+        preferredDate = formatDisplayDate(nr.getPreferredCompletionDate());
+    } else if (sr instanceof FollowUpRequest) {
+        FollowUpRequest fur = (FollowUpRequest) sr;
+        followUpCount  = fur.getFollowUpCount();
+        followUpReason = fur.getFollowUpReason() != null ? fur.getFollowUpReason() : "";
+    }
+
+    boolean isCompleted = "COMPLETED".equalsIgnoreCase(status);
+    boolean isFollowUp  = status.contains("FOLLOW") || requestType.contains("FOLLOW");
+
+    String priorityBg    = "#FEF3C7";
+    String priorityColor = "#B45309";
+    if ("High".equalsIgnoreCase(priorityLevel)) {
+        priorityBg    = "#FEE2E2";
+        priorityColor = "#B91C1C";
+    } else if ("Low".equalsIgnoreCase(priorityLevel)) {
+        priorityBg    = "#DCFCE7";
+        priorityColor = "#15803D";
+    }
+
+    String followUpUrl = request.getContextPath() + "/ServiceRequestServlet?action=newForm&mode=followup&prevId=" + reqId;
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Service Request Details - Alpine Software Solutions</title>
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/serviceRequest.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <jsp:include page="/includes/sidebar.jsp">
+        <jsp:param name="activeMenu" value="service" />
+    </jsp:include>
+
+    <main class="main-content">
+
+        <div class="title-header" style="margin-bottom: 18px; display: flex; align-items: flex-start; gap: 14px;">
+            <a href="${pageContext.request.contextPath}/ServiceRequestServlet" class="btn-back-square" title="Back to Service Request" style="margin-top: 4px;">
+                <i class="fa-solid fa-chevron-left"></i>
+            </a>
+            <div>
+                <h1 class="page-title" style="margin-bottom: 2px;">SERVICE REQUEST DETAILS</h1>
+                <p style="margin: 0; font-size: 13.5px; font-weight: 500; color: #5A6599;">
+                    Request ID: <%= escHtml(displayId) %> &bull; <%= escHtml(requestType) %>
+                </p>
+            </div>
+        </div>
+
+        <div class="sr-wizard-card wide-confirm" style="min-height: auto;">
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1.5px solid rgba(41, 38, 120, 0.15); flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <h3 style="margin-bottom: 4px; font-size: 17px; font-weight: 700; color: #000000;"><%= escHtml(title) %></h3>
+                        <span style="font-size: 13px; color: #4B5589; font-weight: 500;">Client: <strong style="color: #292678;"><%= escHtml(companyName) %></strong></span>
+                    </div>
+
+                    <% if (isFollowUp || isCompleted) { %>
+                        <div>
+                            <a href="<%= followUpUrl %>"
+                               style="background-color: #DC2626; color: #FFFFFF; text-decoration: none; padding: 10px 24px; border-radius: 22px; font-size: 12.5px; font-weight: 700; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28); transition: 0.2s ease; text-transform: uppercase;"
+                               onmouseover="this.style.backgroundColor='#B91C1C'; this.style.transform='translateY(-1px)';"
+                               onmouseout="this.style.backgroundColor='#DC2626'; this.style.transform='translateY(0)';">
+                                <i class="fa-solid fa-rotate-right"></i> FOLLOW UP REQUEST
+                            </a>
+                        </div>
+                    <% } %>
+                </div>
+
+                <div class="sr-confirm-grid">
+                    <!-- 1. COMPANY DETAILS -->
+                    <div>
+                        <div class="detail-section-title">1. Company Details</div>
+
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Company Name</span>
+                            <div class="sr-summary-value"><%= escHtml(companyName) %></div>
+                        </div>
+
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Company Package ID</span>
+                            <div class="sr-summary-value">CP-<%= sr.getCompanyPackageID() %></div>
+                        </div>
+                    </div>
+
+                    <!-- 2. REQUEST DETAILS -->
+                    <div>
+                        <div class="detail-section-title">2. Request Details</div>
+
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Request Type</span>
+                            <div class="sr-summary-value"><%= escHtml(requestType) %></div>
+                        </div>
+
+                        <% if (followUpCount > 0) { %>
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Follow-up Count</span>
+                            <div class="sr-summary-value">Follow-up #<%= followUpCount %></div>
+                        </div>
+                        <% } %>
+
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Category</span>
+                            <div class="sr-summary-value"><%= escHtml(category) %></div>
+                        </div>
+
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Request Remark</span>
+                            <div class="sr-summary-value sr-summary-remark"><%= escHtml(requestRemark) %></div>
+                        </div>
+
+                        <% if (!followUpReason.isEmpty()) { %>
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Follow-up Reason</span>
+                            <div class="sr-summary-value sr-summary-remark"><%= escHtml(followUpReason) %></div>
+                        </div>
+                        <% } %>
+
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Request Evidence</span>
+                            <div>
+                                <span class="file-chip">
+                                    <i class="fa-solid fa-paperclip"></i> <%= escHtml(requestEvidence) %>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. ASSIGNMENT DETAILS -->
+                    <div>
+                        <div class="detail-section-title">3. Assignment Details</div>
+
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Assign Person</span>
+                            <div class="sr-summary-value"><%= escHtml(assignPerson) %></div>
+                        </div>
+
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Assigned Date</span>
+                            <div class="sr-summary-value"><%= escHtml(assignedDate) %></div>
+                        </div>
+
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Assign Level</span>
+                            <div class="sr-summary-value">Level <%= sr.getAssignLevel() %></div>
+                        </div>
+
+                        <% if (sr instanceof NewRequest) { %>
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Priority Level</span>
+                            <div class="sr-summary-value" style="background-color: <%= priorityBg %>; color: <%= priorityColor %>; text-align: center; width: 120px; justify-content: center;">
+                                <%= escHtml(priorityLevel.toUpperCase()) %>
+                            </div>
+                        </div>
+
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Preferred Completion Date</span>
+                            <div class="sr-summary-value"><%= escHtml(preferredDate) %></div>
+                        </div>
+                        <% } %>
+                    </div>
+                </div>
+
+                <hr style="border: 0; border-top: 1.5px solid rgba(41, 38, 120, 0.15); margin: 24px 0;">
+
+                <% if (isCompleted) { %>
+                    <div class="detail-section-title">4. Completion Summary &amp; Proof</div>
+                    <div class="sr-two-col">
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Completed Date</span>
+                            <div class="sr-summary-value"><%= escHtml(completeDate) %></div>
+                        </div>
+                        <div class="sr-summary-item">
+                            <span class="sr-summary-label">Uploaded Proof</span>
+                            <div>
+                                <span class="file-chip proof-verified">
+                                    <i class="fa-solid fa-file-circle-check"></i> <%= proofFile.isEmpty() ? "service_proof.jpg" : escHtml(proofFile) %>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                <% } else { %>
+                    <div class="detail-section-title">4. Admin Assignment &amp; Status Control</div>
+                    <form action="${pageContext.request.contextPath}/ServiceRequestServlet" method="post">
+                        <input type="hidden" name="action" value="updateSR">
+                        <input type="hidden" name="requestID" value="<%= reqId %>">
+
+                        <div class="sr-two-col" style="align-items: end;">
+                            <div class="sr-field" style="margin-bottom: 0;">
+                                <label>Re-assign Staff</label>
+                                <select name="assignedTo" class="sr-pill-input">
+                                    <% if (staffList != null && !staffList.isEmpty()) {
+                                        for (User u : staffList) {
+                                            String uName = u.getUsername();
+                                    %>
+                                        <option value="<%= escHtml(uName) %>" <%= uName.equalsIgnoreCase(assignPerson) ? "selected" : "" %>>
+                                            <%= escHtml(uName) %>
+                                        </option>
+                                    <%  }
+                                    } else { %>
+                                        <option value="<%= escHtml(assignPerson) %>" selected><%= escHtml(assignPerson) %></option>
+                                    <% } %>
+                                </select>
+                            </div>
+
+                            <div class="sr-field" style="margin-bottom: 0;">
+                                <label>Update Status</label>
+                                <select name="assignStatus" class="sr-pill-input">
+                                    <option value="PENDING" <%= "PENDING".equalsIgnoreCase(status) ? "selected" : "" %>>PENDING</option>
+                                    <option value="IN PROCESS" <%= "IN PROCESS".equalsIgnoreCase(status) ? "selected" : "" %>>IN PROCESS</option>
+                                    <option value="FOLLOW UP" <%= "FOLLOW UP".equalsIgnoreCase(status) ? "selected" : "" %>>FOLLOW UP</option>
+                                    <option value="COMPLETED" <%= "COMPLETED".equalsIgnoreCase(status) ? "selected" : "" %>>COMPLETED</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="sr-field" style="margin-top: 14px; margin-bottom: 0;">
+                            <label>Completion Evidence / Proof Filename (Optional unless COMPLETED)</label>
+                            <input type="text" name="completionEvidence" class="sr-pill-input" placeholder="e.g. install_proof.pdf" value="<%= escHtml(proofFile) %>">
+                        </div>
+
+                        <div style="text-align: right; margin-top: 18px;">
+                            <button type="submit" class="btn-wizard-next">SAVE CHANGES</button>
+                        </div>
+                    </form>
+                <% } %>
+            </div>
+        </div>
+
+    </main>
+
+</body>
+</html>

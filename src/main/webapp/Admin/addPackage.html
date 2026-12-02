@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Add Package - Alpine</title>
+    <link rel="stylesheet" href="../css/package.css">
+    <link rel="stylesheet" href="../css/addPackage.css">
+</head>
+<body>
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar">
+        <div class="logo">
+            <h1>ALPINE</h1>
+            <span>SOFTWARE SOLUTIONS</span>
+        </div>
+
+        <nav class="nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="companyPack.html">Company<br>Management</a>
+            <a href="serviceRequest.html">Service<br>Request</a>
+            <a href="category.html">Category</a>
+            <a href="package.html" class="active">Package</a>
+            <a href="staff.html">Staff</a>
+        </nav>
+
+        <a href="profile.html" class="profile" style="text-decoration: none; color: inherit;">
+            <div class="avatar">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="#2a2474" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/>
+                </svg>
+            </div>
+            <div class="profile-text">
+                <strong>ADMIN_NATRA</strong>
+                <small>Administrator &bull; Profile</small>
+            </div>
+        </a>
+    </aside>
+
+    <main class="main">
+        <div class="title-row">
+            <a href="package.html" class="btn-back" title="Back">
+                <svg viewBox="0 0 24 24" width="16" height="16"><path d="M15 5l-7 7 7 7"/></svg>
+            </a>
+            <h2>Package Management</h2>
+        </div>
+
+        <div class="stepper">
+            <div class="step current"><span class="dot"></span><small>add package details</small></div>
+            <div class="line"></div>
+            <div class="step"><span class="dot"></span><small>confirmation</small></div>
+        </div>
+
+        <div class="form-card">
+            <h3>Add New Package</h3>
+
+            <form action="confirmPackage.html" method="get">
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="name">Package Name</label>
+                        <input type="text" id="name" name="name" placeholder="e.g. SQL Inventory" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="price">Price (RM)</label>
+                        <input type="number" id="price" name="price" placeholder="e.g. 700" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="duration">Duration</label>
+                        <select id="duration" name="duration">
+                            <option value="3 months">3 months</option>
+                            <option value="6 months">6 months</option>
+                            <option value="12 months" selected>12 months</option>
+                            <option value="24 months">24 months</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="status">Status</label>
+                        <select id="status" name="status">
+                            <option value="ACTIVE" selected>Active</option>
+                            <option value="UNACTIVE">Unactive</option>
+                        </select>
+                    </div>
+
+                    <div class="field full">
+                        <label for="description">Package Description</label>
+                        <textarea id="description" name="description" placeholder="Enter package description..." required></textarea>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <a href="package.html" class="btn-outline">Cancel</a>
+                    <button type="submit" class="btn-primary">Next</button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+</body>
+</html>

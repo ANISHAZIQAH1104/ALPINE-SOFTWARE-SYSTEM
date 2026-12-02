@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Confirm Package - Alpine</title>
+    <link rel="stylesheet" href="../css/package.css">
+    <link rel="stylesheet" href="../css/addPackage.css">
+</head>
+<body>
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar">
+        <div class="logo">
+            <h1>ALPINE</h1>
+            <span>SOFTWARE SOLUTIONS</span>
+        </div>
+
+        <nav class="nav">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="companyPack.html">Company<br>Management</a>
+            <a href="serviceRequest.html">Service<br>Request</a>
+            <a href="category.html">Category</a>
+            <a href="package.html" class="active">Package</a>
+            <a href="staff.html">Staff</a>
+        </nav>
+
+        <a href="profile.html" class="profile" style="text-decoration: none; color: inherit;">
+            <div class="avatar">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="#2a2474" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6z"/>
+                </svg>
+            </div>
+            <div class="profile-text">
+                <strong>ADMIN_NATRA</strong>
+                <small>Administrator &bull; Profile</small>
+            </div>
+        </a>
+    </aside>
+
+    <main class="main">
+        <div class="title-row">
+            <a href="addPackage.html" class="btn-back" title="Back">
+                <svg viewBox="0 0 24 24" width="16" height="16"><path d="M15 5l-7 7 7 7"/></svg>
+            </a>
+            <h2>Package Management</h2>
+        </div>
+
+        <div class="stepper">
+            <div class="step done"><span class="dot"></span><small>add package details</small></div>
+            <div class="line done"></div>
+            <div class="step current"><span class="dot"></span><small>confirmation</small></div>
+        </div>
+
+        <div class="form-card">
+            <h3>Confirmation</h3>
+
+            <div class="confirm-grid">
+                <div class="c-item"><span>Package ID</span><strong>PCKG006</strong></div>
+                <div class="c-item span2"><span>Package Name</span><strong id="cName">SQL Inventory</strong></div>
+
+                <div class="c-item"><span>Price (RM)</span><strong id="cPrice">RM700</strong></div>
+                <div class="c-item"><span>Duration</span><strong id="cDuration">12 months</strong></div>
+                <div class="c-item"><span>Status</span><strong id="cStatus">ACTIVE</strong></div>
+
+                <div class="c-item span3"><span>Description</span><strong id="cDesc">Stock control and inventory tracking software.</strong></div>
+            </div>
+
+            <div class="form-actions">
+                <a href="addPackage.html" class="btn-outline">Previous</a>
+                <a href="package.html" class="btn-primary">Confirm</a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        window.addEventListener('DOMContentLoaded', function () {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('name'))        document.getElementById('cName').textContent     = params.get('name');
+            if (params.get('price'))       document.getElementById('cPrice').textContent    = 'RM' + params.get('price');
+            if (params.get('duration'))    document.getElementById('cDuration').textContent = params.get('duration');
+            if (params.get('status'))      document.getElementById('cStatus').textContent   = params.get('status');
+            if (params.get('description')) document.getElementById('cDesc').textContent     = params.get('description');
+        });
+    </script>
+</body>
+</html>

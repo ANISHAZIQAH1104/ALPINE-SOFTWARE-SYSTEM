@@ -1,0 +1,221 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="java.util.List, model.Company, model.CompanyPackage" %>
+<%!
+    private String escHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;")
+                   .replace("<", "&lt;")
+                   .replace(">", "&gt;")
+                   .replace("\"", "&quot;")
+                   .replace("'", "&#x27;");
+    }
+
+    private String formatDate(String rawDate) {
+        if (rawDate == null || rawDate.trim().isEmpty()) return "-";
+        String iso = rawDate.length() >= 10 ? rawDate.substring(0, 10) : rawDate;
+        if (iso.contains("-")) {
+            String[] p = iso.split("-");
+            if (p.length == 3) return p[2] + "/" + p[1] + "/" + p[0];
+        }
+        return iso;
+    }
+%>
+<%
+    String loggedUser = (String) session.getAttribute("username");
+    if (loggedUser == null || loggedUser.trim().isEmpty()) {
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
+    }
+
+    Company company = (Company) request.getAttribute("company");
+    CompanyPackage selectedCp = (CompanyPackage) request.getAttribute("companyPackage");
+
+    if (company == null || selectedCp == null) {
+        String compIdParam = request.getParameter("companyId");
+        String cpIdParam   = request.getParameter("cpId");
+        if (compIdParam != null && cpIdParam != null) {
+            response.sendRedirect(request.getContextPath() + "/CompanyServlet?action=viewAccounts&companyId=" + compIdParam + "&cpId=" + cpIdParam);
+        } else {
+            response.sendRedirect(request.getContextPath() + "/CompanyServlet");
+        }
+        return;
+    }
+
+    @SuppressWarnings("unchecked")
+    List<CompanyPackage> accountList = (List<CompanyPackage>) request.getAttribute("accountList");
+
+    int compId        = company.getCompID();
+    String compName   = company.getCompName() != null ? company.getCompName() : "-";
+    String pkgName    = selectedCp.getPackageName() != null ? selectedCp.getPackageName() : ("Package #" + selectedCp.getPackageID());
+    String startDate  = formatDate(selectedCp.getStartDate());
+    String expiryDate = formatDate(selectedCp.getExpiryDate());
+    int totalQty      = selectedCp.getQty();
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Package Accounts - Alpine Software Solutions</title>
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .va-wrapper { max-width: 960px; }
+
+        .va-page-header {
+            display: flex; align-items: center; gap: 14px; margin-bottom: 20px;
+        }
+        .btn-back-square {
+            width: 38px; height: 38px; border-radius: 10px;
+            background-color: transparent; border: 1.5px solid #94A3B8;
+            color: #292678; display: inline-flex; align-items: center; justify-content: center;
+            text-decoration: none; transition: 0.2s ease; flex-shrink: 0;
+        }
+        .btn-back-square:hover {
+            background-color: #292678; border-color: #292678; color: #FFFFFF;
+        }
+        .va-page-title { font-size: 24px; font-weight: 800; color: #292678; margin: 0; letter-spacing: 0.4px; }
+
+        .va-summary-card {
+            background-color: #C7D2FE; border-radius: 24px; padding: 26px 30px; margin-bottom: 28px;
+            box-shadow: 0 6px 18px rgba(41, 38, 120, 0.06);
+        }
+        .va-summary-top {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+            padding-bottom: 14px; border-bottom: 1.5px solid rgba(41, 38, 120, 0.14);
+        }
+        .va-kicker {
+            display: block; font-size: 11px; font-weight: 800; color: #4B5589;
+            text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px;
+        }
+        .va-pkg-name { font-size: 23px; font-weight: 800; color: #1E1B4B; margin: 0; }
+        .va-company-sub { font-size: 13px; font-weight: 700; color: #292678; margin-top: 4px; }
+
+        .va-metrics-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+        }
+        .va-metric-box {
+            background-color: rgba(255, 255, 255, 0.68); border-radius: 16px; padding: 13px 16px;
+        }
+        .va-label {
+            display: block; font-size: 11px; font-weight: 700; color: #5A6599;
+            text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 4px;
+        }
+        .va-value { font-size: 15px; font-weight: 800; color: #1E1B4B; }
+
+        .va-table-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 14px;
+        }
+        .va-table-header h3 { font-size: 17px; font-weight: 800; color: #292678; margin: 0; }
+
+        .va-table-card {
+            background-color: #FFFFFF; border-radius: 22px; overflow: hidden;
+            border: 1.5px solid #C7D2FE; box-shadow: 0 6px 18px rgba(41, 38, 120, 0.05);
+        }
+        .va-table {
+            width: 100%; border-collapse: collapse; text-align: left;
+        }
+        .va-table th {
+            background-color: #292678; color: #FFFFFF; font-size: 12px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.5px; padding: 14px 18px;
+        }
+        .va-table td {
+            padding: 14px 18px; font-size: 13.5px; font-weight: 600; color: #1E1B4B;
+            border-bottom: 1px solid #E2E8F0;
+        }
+        .va-table tr:last-child td { border-bottom: none; }
+        .va-table tr.highlight-row { background-color: #EEF2FF; }
+
+        @media (max-width: 760px) {
+            .va-metrics-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <jsp:include page="/includes/sidebar.jsp">
+        <jsp:param name="activeMenu" value="company" />
+    </jsp:include>
+
+    <main class="main-content">
+        <div class="va-wrapper">
+
+            <div class="va-page-header">
+                <a href="${pageContext.request.contextPath}/CompanyServlet?action=view&id=<%= compId %>" class="btn-back-square" title="Back to Company Details">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </a>
+                <h1 class="va-page-title">PACKAGE ACCOUNTS</h1>
+            </div>
+
+            <div class="va-summary-card">
+                <div class="va-summary-top">
+                    <div>
+                        <span class="va-kicker">Subscribed Package</span>
+                        <h2 class="va-pkg-name"><%= escHtml(pkgName) %></h2>
+                        <div class="va-company-sub">Company: <%= escHtml(compName) %> (ID: <%= compId %>)</div>
+                    </div>
+                    <span class="badge badge-active">ACTIVE</span>
+                </div>
+
+                <div class="va-metrics-grid">
+                    <div class="va-metric-box">
+                        <span class="va-label">Subscription ID</span>
+                        <div class="va-value">CP-<%= selectedCp.getCompanyPackageID() %></div>
+                    </div>
+                    <div class="va-metric-box">
+                        <span class="va-label">Start Date</span>
+                        <div class="va-value"><%= startDate %></div>
+                    </div>
+                    <div class="va-metric-box">
+                        <span class="va-label">Expiry Date</span>
+                        <div class="va-value"><%= expiryDate %></div>
+                    </div>
+                    <div class="va-metric-box">
+                        <span class="va-label">Licensed Users</span>
+                        <div class="va-value" style="color: #292678;"><%= totalQty %> Users</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="va-table-header">
+                <h3>REGISTERED COMPANY ACCOUNTS</h3>
+            </div>
+
+            <div class="va-table-card">
+                <table class="va-table">
+                    <thead>
+                        <tr>
+                            <th>CP ID</th>
+                            <th>Package</th>
+                            <th>Account Code</th>
+                            <th>Account Username</th>
+                            <th>Validity Period</th>
+                            <th>Qty</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (accountList != null) {
+                            for (CompanyPackage acc : accountList) {
+                                boolean isSelected = (acc.getCompanyPackageID() == selectedCp.getCompanyPackageID());
+                        %>
+                        <tr class="<%= isSelected ? "highlight-row" : "" %>">
+                            <td>CP-<%= acc.getCompanyPackageID() %></td>
+                            <td><%= escHtml(acc.getPackageName() != null ? acc.getPackageName() : "-") %></td>
+                            <td><%= escHtml(acc.getCompAcc() != null ? acc.getCompAcc() : "-") %></td>
+                            <td><%= escHtml(acc.getAccUsername() != null ? acc.getAccUsername() : "-") %></td>
+                            <td><%= formatDate(acc.getStartDate()) %> &ndash; <%= formatDate(acc.getExpiryDate()) %></td>
+                            <td><%= acc.getQty() %></td>
+                            <td><span class="badge badge-active">ACTIVE</span></td>
+                        </tr>
+                        <% } } %>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </main>
+
+</body>
+</html>

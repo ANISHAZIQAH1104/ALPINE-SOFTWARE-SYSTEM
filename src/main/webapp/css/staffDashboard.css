@@ -1,0 +1,215 @@
+/* STAFF DASHBOARD STYLES  */
+
+.dash-wrapper {
+    max-width: 1080px;
+}
+
+/* Header & Sapaan Staf */
+.dash-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.dash-sub {
+    font-size: 13px;
+    color: #5A6599;
+    font-weight: 500;
+    margin-top: 4px;
+}
+
+.dash-date-badge {
+    background-color: #EEF2FF;
+    color: #292678;
+    padding: 8px 16px;
+    border-radius: 16px;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(41, 38, 120, 0.15);
+}
+
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.kpi-card {
+    background-color: #C7D2FE;
+    border-radius: 22px;
+    padding: 18px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-decoration: none;
+    color: #1E1B4B;
+    transition: all 0.2s ease;
+    border: 1.5px solid transparent;
+    user-select: none;
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: #292678;
+    box-shadow: 0 6px 16px rgba(41, 38, 120, 0.14);
+}
+
+
+.kpi-card.urgent {
+    background-color: #FEE2E2;
+    color: #7F1D1D;
+}
+
+.kpi-card.urgent:hover {
+    border-color: #DC2626;
+    box-shadow: 0 6px 16px rgba(220, 38, 38, 0.16);
+}
+
+.kpi-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.85;
+    display: block;
+    margin-bottom: 6px;
+}
+
+.kpi-num {
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.kpi-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background-color: rgba(255, 255, 255, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: #292678;
+    flex-shrink: 0;
+}
+
+.kpi-card.urgent .kpi-icon {
+    color: #DC2626;
+}
+
+
+.shortcut-bar {
+    background-color: rgba(199, 210, 254, 0.55);
+    border: 1.5px solid rgba(41, 38, 120, 0.18);
+    border-radius: 20px;
+    padding: 14px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.shortcut-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #292678;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.shortcut-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.btn-shortcut {
+    background-color: #292678;
+    color: #FFFFFF;
+    text-decoration: none;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    border: 1.5px solid #292678;
+}
+
+.btn-shortcut:hover {
+    background-color: #1E1B5E;
+    transform: translateY(-1px);
+}
+
+.btn-shortcut.secondary {
+    background-color: #FFFFFF;
+    color: #292678;
+    border: 1.5px solid #292678;
+}
+
+.btn-shortcut.secondary:hover {
+    background-color: #EEF2FF;
+}
+
+.dash-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.dash-section-head h2 {
+    font-size: 16px;
+    font-weight: 800;
+    color: #292678;
+    margin: 0;
+}
+
+.btn-view-all {
+    background-color: #292678;
+    color: #FFFFFF;
+    text-decoration: none;
+    padding: 7px 18px;
+    border-radius: 18px;
+    font-size: 11.5px;
+    font-weight: 700;
+    transition: background-color 0.2s ease;
+}
+
+.btn-view-all:hover {
+    background-color: #1E1B5E;
+}
+
+
+.dash-table-grid {
+    grid-template-columns: 1.3fr 1.8fr 1.2fr 110px 125px 120px !important;
+}
+
+
+@media (max-width: 960px) {
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 560px) {
+    .kpi-grid {
+        grid-template-columns: 1fr;
+    }
+}

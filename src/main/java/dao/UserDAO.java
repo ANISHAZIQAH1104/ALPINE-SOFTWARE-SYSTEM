@@ -1,0 +1,97 @@
+package dao;
+
+import db.DBConnection;
+import model.User;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class UserDAO {
+
+    public User authenticate(String username, String password) {
+        String sql = "SELECT * FROM \"User\" WHERE username = ? AND userPass = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, username);
+            ps.setString(2, password);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return mapRow(rs);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    public List<User> getAllUsers() {
+        List<User> list = new ArrayList<>();
+        String sql = "SELECT * FROM \"User\" ORDER BY userID ASC";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) list.add(mapRow(rs));
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    public User getUserById(int userID) {
+        String sql = "SELECT * FROM \"User\" WHERE userID = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userID);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return mapRow(rs);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    public boolean addUser(User u) {
+        String sql = "INSERT INTO \"User\" (username, userPass, userRole, userContact, userLevel, adminID) VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, u.getUsername());
+            ps.setString(2, u.getUserPass());
+            ps.setString(3, u.getUserRole());
+            ps.setString(4, u.getUserContact());
+            ps.setInt(5, u.getUserLevel());
+            if (u.getAdminID() != null) ps.setInt(6, u.getAdminID());
+            else ps.setNull(6, Types.INTEGER);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean updateProfile(int userID, String userContact, String userPass) {
+        String sql = "UPDATE \"User\" SET userContact = ?, userPass = ? WHERE userID = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, userContact);
+            ps.setString(2, userPass);
+            ps.setInt(3, userID);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    private User mapRow(ResultSet rs) throws SQLException {
+        User u = new User();
+        u.setUserID(rs.getInt("userID"));
+        u.setUsername(rs.getString("username"));
+        u.setUserPass(rs.getString("userPass"));
+        u.setUserRole(rs.getString("userRole"));
+        u.setUserContact(rs.getString("userContact"));
+        u.setUserLevel(rs.getInt("userLevel"));
+        int adminVal = rs.getInt("adminID");
+        u.setAdminID(rs.wasNull() ? null : adminVal);
+        return u;
+    }
+}

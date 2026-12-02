@@ -1,0 +1,673 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="java.util.*, model.CompanyPackage, model.Category, model.User, model.ServiceRequest" %>
+<%!
+    private String escHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;")
+                   .replace("<", "&lt;")
+                   .replace(">", "&gt;")
+                   .replace("\"", "&quot;")
+                   .replace("'", "&#x27;");
+    }
+
+    private String escJs(String text) {
+        if (text == null) return "";
+        return text.replace("\\", "\\\\")
+                   .replace("\"", "\\\"")
+                   .replace("'", "\\'")
+                   .replace("\n", " ")
+                   .replace("\r", "");
+    }
+%>
+<%
+    String loggedUser = (String) session.getAttribute("username");
+    if (loggedUser == null || loggedUser.trim().isEmpty()) {
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
+    }
+
+    @SuppressWarnings("unchecked")
+    List<CompanyPackage> cpList = (List<CompanyPackage>) request.getAttribute("companyPackageList");
+    @SuppressWarnings("unchecked")
+    List<Category> catList      = (List<Category>) request.getAttribute("categoryList");
+    @SuppressWarnings("unchecked")
+    List<User> staffList        = (List<User>) request.getAttribute("staffList");
+    @SuppressWarnings("unchecked")
+    List<ServiceRequest> srList = (List<ServiceRequest>) request.getAttribute("requestList");
+
+    // Jika dibuka terus tanpa melalui Servlet, muatkan data daripada ServiceRequestServlet
+    if (cpList == null || catList == null || staffList == null) {
+        String qs = request.getQueryString();
+        String target = request.getContextPath() + "/ServiceRequestServlet?action=newForm" + (qs != null ? "&" + qs : "");
+        response.sendRedirect(target);
+        return;
+    }
+
+    String mode   = request.getParameter("mode");
+    String prevId = request.getParameter("prevId");
+    boolean isFollowUp = "followup".equalsIgnoreCase(mode) || (prevId != null && !prevId.trim().isEmpty());
+
+    ServiceRequest prevSR = (ServiceRequest) request.getAttribute("prevServiceRequest");
+    int prevReqNumId      = (prevSR != null) ? prevSR.getRequestID() : 0;
+    String prevDisplayId  = prevReqNumId > 0 ? String.format("SR%03d", prevReqNumId) : (prevId != null ? prevId : "-");
+    int prevCpId          = (prevSR != null) ? prevSR.getCompanyPackageID() : 0;
+    int prevCatId         = (prevSR != null) ? prevSR.getCategoryID() : 0;
+    String prevCompany    = (prevSR != null && prevSR.getCompName() != null) ? prevSR.getCompName() : "-";
+    String prevCategory   = (prevSR != null && prevSR.getCategoryName() != null) ? prevSR.getCategoryName() : "-";
+    String prevRemark     = (prevSR != null && prevSR.getRequestRemark() != null) ? prevSR.getRequestRemark() : "-";
+    String prevPackage    = "-";
+    String prevAccount    = "-";
+    String prevPhone      = "-";
+
+    for (CompanyPackage cp : cpList) {
+        if (cp.getCompanyPackageID() == prevCpId) {
+            prevCompany = cp.getCompName() != null ? cp.getCompName() : prevCompany;
+            prevPackage = cp.getPackageName() != null ? cp.getPackageName() : "-";
+            prevAccount = (cp.getCompAcc() != null ? cp.getCompAcc() : "") + " - " + (cp.getAccUsername() != null ? cp.getAccUsername() : "");
+            break;
+        }
+    }
+
+    int nextFollowCount = 1;
+    if (srList != null) {
+        for (ServiceRequest item : srList) {
+            if (item.getRequestType() != null && item.getRequestType().toUpperCase().contains("FOLLOW")) {
+                nextFollowCount++;
+            }
+        }
+    }
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Service Request Form - Alpine Software Solutions</title>
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/serviceRequest.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .level-selector-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 6px;
+        }
+        .level-option-card {
+            position: relative;
+            cursor: pointer;
+            margin: 0;
+        }
+        .level-option-card input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .level-card-body {
+            background-color: #FFFFFF;
+            border: 1.5px solid #C7D2FE;
+            border-radius: 14px;
+            padding: 10px 12px;
+            text-align: center;
+            transition: all 0.18s ease;
+        }
+        .level-option-card:hover .level-card-body {
+            border-color: #292678;
+            background-color: #F8FAFF;
+        }
+        .level-option-card input[type="radio"]:checked + .level-card-body {
+            background-color: #292678;
+            border-color: #292678;
+            color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(41, 38, 120, 0.22);
+        }
+        .level-num {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+        }
+        .level-desc {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 600;
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+        .staff-filter-hint {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            color: #4B5589;
+            margin-top: 5px;
+        }
+        @media (max-width: 640px) {
+            .level-selector-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <jsp:include page="/includes/sidebar.jsp">
+        <jsp:param name="activeMenu" value="service" />
+    </jsp:include>
+
+    <main class="main-content">
+
+        <div class="title-header" style="margin-bottom: 14px; display: flex; align-items: flex-start; gap: 14px;">
+            <a href="<%= isFollowUp ? (request.getContextPath() + "/ServiceRequestServlet?action=view&id=" + prevReqNumId) : (request.getContextPath() + "/ServiceRequestServlet") %>" 
+               class="btn-back-square" title="Back" style="margin-top: 4px;">
+                <i class="fa-solid fa-chevron-left"></i>
+            </a>
+            <div>
+                <h1 class="page-title" style="margin-bottom: 2px;">SERVICE REQUEST FORM</h1>
+                <% if (isFollowUp) { %>
+                    <p style="margin: 0; font-size: 13.5px; font-weight: 700; color: #B91C1C;">
+                        Follow-Up Request
+                    </p>
+                <% } else { %>
+                    <p style="margin: 0; font-size: 13.5px; font-weight: 500; color: #5A6599;">
+                        New Request
+                    </p>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- STEP PROGRESS BAR -->
+        <div class="sr-stepper">
+            <div class="sr-step-item active" id="ind-1">
+                <div class="sr-step-dot"></div>
+                <span class="sr-step-label">company<br>details</span>
+            </div>
+            <div class="sr-step-line <%= isFollowUp ? "active" : "" %>" id="line-1"></div>
+            <div class="sr-step-item <%= isFollowUp ? "active" : "" %>" id="ind-2">
+                <div class="sr-step-dot"></div>
+                <span class="sr-step-label">request<br>details</span>
+            </div>
+            <div class="sr-step-line" id="line-2"></div>
+            <div class="sr-step-item" id="ind-3">
+                <div class="sr-step-dot"></div>
+                <span class="sr-step-label">assignment<br>details</span>
+            </div>
+            <div class="sr-step-line" id="line-3"></div>
+            <div class="sr-step-item" id="ind-4">
+                <div class="sr-step-dot"></div>
+                <span class="sr-step-label">confirmation</span>
+            </div>
+        </div>
+
+        <!-- MAIN FORM -->
+        <form action="${pageContext.request.contextPath}/ServiceRequestServlet" method="post" id="srWizardForm">
+            <input type="hidden" name="action" value="<%= isFollowUp ? "createFollowUp" : "createNew" %>">
+            <input type="hidden" name="requestEvidence" id="in-evidence-name" value="">
+
+            <!-- ==================== STEP 1: COMPANY DETAILS ==================== -->
+            <div class="sr-wizard-card" id="step-1" style="<%= isFollowUp ? "display: none;" : "" %>">
+                <div>
+                    <h3 style="margin-bottom: 22px;">COMPANY DETAILS</h3>
+
+                    <div class="sr-field">
+                        <label>Company Subscription Account (Company &bull; Package &bull; Account)</label>
+                        <select name="companyPackageID" id="in-cp" class="sr-pill-input" onchange="syncCompanyInfo()" required>
+                            <option value="" disabled <%= !isFollowUp ? "selected" : "" %>>Select Company Package Account</option>
+                            <% for (CompanyPackage cp : cpList) {
+                                int cpId = cp.getCompanyPackageID();
+                                String cName = cp.getCompName() != null ? cp.getCompName() : "Company #" + cp.getCompID();
+                                String pName = cp.getPackageName() != null ? cp.getPackageName() : "Package #" + cp.getPackageID();
+                                String accStr = (cp.getCompAcc() != null ? cp.getCompAcc() : "") + " - " + (cp.getAccUsername() != null ? cp.getAccUsername() : "");
+                            %>
+                                <option value="<%= cpId %>"
+                                        data-company="<%= escHtml(cName) %>"
+                                        data-package="<%= escHtml(pName) %>"
+                                        data-account="<%= escHtml(accStr) %>"
+                                        <%= (isFollowUp && cpId == prevCpId) ? "selected" : "" %>>
+                                    <%= escHtml(cName) %> | <%= escHtml(pName) %> (<%= escHtml(accStr) %>)
+                                </option>
+                            <% } %>
+                        </select>
+                    </div>
+
+                    <div class="sr-field">
+                        <label>Selected Package</label>
+                        <input type="text" id="in-package-display" class="sr-pill-input" value="<%= isFollowUp ? escHtml(prevPackage) : "" %>" placeholder="Auto-filled from selection" readonly>
+                    </div>
+
+                    <div class="sr-field">
+                        <label>Selected Company Account</label>
+                        <input type="text" id="in-account-display" class="sr-pill-input" value="<%= isFollowUp ? escHtml(prevAccount) : "" %>" placeholder="Auto-filled from selection" readonly>
+                    </div>
+                </div>
+
+                <div class="sr-wizard-footer">
+                    <button type="button" class="btn-wizard-next" onclick="nextStep(1, 2)">NEXT</button>
+                </div>
+            </div>
+            
+            <!-- ==================== STEP 2: REQUEST DETAILS ==================== -->
+            <div class="sr-wizard-card <%= isFollowUp ? "wide-confirm" : "" %>" id="step-2" style="<%= isFollowUp ? "display: flex;" : "display: none;" %>">
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
+                        <div>
+                            <h3 style="margin-bottom: 2px;">REQUEST DETAILS</h3>
+                            <span style="font-size: 12px; font-weight: 700; color: <%= isFollowUp ? "#B91C1C" : "#5A6599" %>; letter-spacing: 0.4px;">
+                                <%= isFollowUp ? "FOLLOW-UP REQUEST" : "NEW REQUEST" %>
+                            </span>
+                        </div>
+                        <% if (isFollowUp) { %>
+                            <span style="font-size: 12px; font-weight: 600; color: #292678; background: rgba(255,255,255,0.65); padding: 6px 14px; border-radius: 14px;">
+                                <i class="fa-solid fa-building"></i> <%= escHtml(prevCompany) %> &bull; <%= escHtml(prevPackage) %>
+                            </span>
+                        <% } %>
+                    </div>
+
+                    <% if (isFollowUp) { %>
+                        <input type="hidden" name="categoryID" value="<%= prevCatId %>">
+                        <input type="hidden" name="requestTitle" id="in-title" value="<%= escHtml(prevCategory) %>">
+                        <input type="hidden" name="requestRemark" value="<%= escHtml(prevRemark) %>">
+
+                        <div class="hci-followup-grid">
+                            <div>
+                                <div style="display: grid; grid-template-columns: 1.4fr 0.8fr; gap: 14px;">
+                                    <div class="sr-field">
+                                        <label for="in-prev-id">Previous Request ID</label>
+                                        <input type="text" id="in-prev-id" class="sr-pill-input sr-pill-locked" value="<%= escHtml(prevDisplayId) %>" readonly>
+                                    </div>
+
+                                    <div class="sr-field">
+                                        <label for="in-followup-count">Follow-up count</label>
+                                        <input type="number" name="followUpCount" id="in-followup-count" class="sr-pill-input sr-pill-locked" style="width: 100%; text-align: center;" value="<%= nextFollowCount %>" readonly>
+                                    </div>
+                                </div>
+
+                                <div class="sr-field">
+                                    <label for="in-remark">Follow-up reason <span style="color:#DC2626;">*</span></label>
+                                    <textarea name="followUpReason" id="in-remark" class="sr-textarea" style="height: 100px;" placeholder="State the specific reason for this follow-up request..." required></textarea>
+                                </div>
+
+                                <div class="sr-field" style="margin-bottom: 0;">
+                                    <label>Request Evidence <span style="font-weight: 400; color: #5A6599;">(Optional)</span></label>
+                                    <label for="in-evidence" class="hci-upload-clean">
+                                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                                        <span class="up-main" id="upload-filename">Upload file</span>
+                                        <span class="up-sub">Screenshot, PDF or other supporting documents</span>
+                                    </label>
+                                    <input type="file" id="in-evidence" style="display: none;" onchange="updateFileName(this)">
+                                </div>
+                            </div>
+
+                            <div class="hci-ref-panel">
+                                <div class="hci-ref-header">
+                                    <i class="fa-solid fa-lock"></i> Original Request Details (Read-Only)
+                                </div>
+
+                                <div style="margin-bottom: 14px;">
+                                    <span style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: #5A6599; margin-bottom: 4px;">Phone Number</span>
+                                    <div style="background-color: #FFFFFF; border-left: 4px solid #292678; padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 700; color: #111827;">
+                                        <%= escHtml(prevPhone) %>
+                                    </div>
+                                </div>
+
+                                <div style="margin-bottom: 14px;">
+                                    <span style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: #5A6599; margin-bottom: 4px;">Category</span>
+                                    <div style="background-color: #FFFFFF; border-left: 4px solid #292678; padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 700; color: #111827;">
+                                        <%= escHtml(prevCategory) %>
+                                    </div>
+                                </div>
+
+                                <div style="margin-bottom: 0;">
+                                    <span style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: #5A6599; margin-bottom: 4px;">Request Remark</span>
+                                    <div style="background-color: #FFFFFF; border-left: 4px solid #292678; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: #1F2937; line-height: 1.45;">
+                                        <%= escHtml(prevRemark) %>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    <% } else { %>
+                        <!-- FORM NEW REQUEST -->
+                        <div class="sr-field">
+                            <label>Category <span style="color:#DC2626;">*</span></label>
+                            <select name="categoryID" id="in-category" class="sr-pill-input" onchange="syncCategoryTitle()" required>
+                                <option value="" disabled selected>Select Category</option>
+                                <% for (Category cat : catList) { %>
+                                    <option value="<%= cat.getCategoryID() %>" data-catname="<%= escHtml(cat.getCategoryName()) %>">
+                                        <%= escHtml(cat.getCategoryName()) %>
+                                    </option>
+                                <% } %>
+                            </select>
+                        </div>
+
+                        <div class="sr-field">
+                            <label>Request Title <span style="color:#DC2626;">*</span></label>
+                            <input type="text" name="requestTitle" id="in-title" class="sr-pill-input" placeholder="e.g. INSTALLATION SQL ACCOUNTING" required>
+                        </div>
+
+                        <div class="sr-two-col">
+                            <div class="sr-field">
+                                <label>Request remark <span style="color:#DC2626;">*</span></label>
+                                <textarea name="requestRemark" id="in-remark" class="sr-textarea" placeholder="Write service request details or issues..." required></textarea>
+                            </div>
+
+                            <div class="sr-field">
+                                <label>Request Evidence <span style="font-weight: 400; color: #5A6599;">(Optional)</span></label>
+                                <label for="in-evidence" class="hci-upload-clean">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                    <span class="up-main" id="upload-filename">Upload file</span>
+                                    <span class="up-sub">Screenshot, PDF or other supporting documents</span>
+                                </label>
+                                <input type="file" id="in-evidence" style="display: none;" onchange="updateFileName(this)">
+                            </div>
+                        </div>
+                    <% } %>
+                </div>
+
+                <div class="sr-wizard-footer" style="justify-content: space-between;">
+                    <% if (isFollowUp) { %>
+                        <a href="${pageContext.request.contextPath}/ServiceRequestServlet?action=view&id=<%= prevReqNumId %>" class="btn-wizard-back" style="text-decoration:none;">CANCEL</a>
+                    <% } else { %>
+                        <button type="button" class="btn-wizard-back" onclick="showStep(1)">BACK</button>
+                    <% } %>
+                    <button type="button" class="btn-wizard-next" onclick="nextStep(2, 3)">NEXT</button>
+                </div>
+            </div>
+
+            <!-- ==================== STEP 3: ASSIGNMENT DETAILS ==================== -->
+            <div class="sr-wizard-card" id="step-3" style="display: none;">
+                <div>
+                    <h3 style="margin-bottom: 18px;">ASSIGNMENT DETAILS</h3>
+
+                    <div class="sr-field">
+                        <label>Assign Level <span style="color:#DC2626;">*</span></label>
+                        <div class="level-selector-grid">
+                            <label class="level-option-card">
+                                <input type="radio" name="assignLevel" value="1" checked onchange="filterStaffByLevel(1)">
+                                <div class="level-card-body">
+                                    <span class="level-num">Level 1</span>
+                                    <span class="level-desc">Junior / Standard</span>
+                                </div>
+                            </label>
+
+                            <label class="level-option-card">
+                                <input type="radio" name="assignLevel" value="2" onchange="filterStaffByLevel(2)">
+                                <div class="level-card-body">
+                                    <span class="level-num">Level 2</span>
+                                    <span class="level-desc">Senior Staff</span>
+                                </div>
+                            </label>
+
+                            <label class="level-option-card">
+                                <input type="radio" name="assignLevel" value="3" onchange="filterStaffByLevel(3)">
+                                <div class="level-card-body">
+                                    <span class="level-num">Level 3</span>
+                                    <span class="level-desc">Administrator</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="sr-field">
+                        <label for="in-staff">Assign person <span style="color:#DC2626;">*</span></label>
+                        <select name="assignedTo" id="in-staff" class="sr-pill-input" required>
+                            <option value="" disabled selected>Select available user</option>
+                        </select>
+                        <span class="staff-filter-hint" id="staff-level-hint">Showing available staff from database.</span>
+                    </div>
+
+                    <% if (!isFollowUp) { %>
+                    <div class="sr-field">
+                        <label>Preferred Completion Date <span style="color:#DC2626;">*</span></label>
+                        <input type="date" name="preferredCompletionDate" id="in-complete-by" class="sr-pill-input sr-date-input" required>
+                    </div>
+
+                    <div class="sr-field" style="margin-bottom: 0;">
+                        <label>Priority Level</label>
+                        <div class="sr-radio-group">
+                            <label class="sr-radio-label">
+                                <input type="radio" name="priorityLevel" value="Low"> Low
+                            </label>
+                            <label class="sr-radio-label">
+                                <input type="radio" name="priorityLevel" value="Medium" checked> Medium
+                            </label>
+                            <label class="sr-radio-label">
+                                <input type="radio" name="priorityLevel" value="High"> High
+                            </label>
+                        </div>
+                    </div>
+                    <% } %>
+                </div>
+
+                <div class="sr-wizard-footer" style="justify-content: space-between;">
+                    <button type="button" class="btn-wizard-back" onclick="showStep(2)">BACK</button>
+                    <button type="button" class="btn-wizard-next" onclick="nextStep(3, 4)">NEXT</button>
+                </div>
+            </div>
+
+            <!-- ==================== STEP 4: CONFIRMATION SUMMARY ==================== -->
+            <div class="sr-wizard-card wide-confirm" id="step-4" style="display: none;">
+                <div>
+                    <h3>SERVICE REQUEST DETAILS</h3>
+                    <span class="sr-sub-tag">Please review all information before submitting</span>
+
+                    <div class="sr-confirm-grid">
+                        <div>
+                            <div class="sr-summary-item">
+                                <span class="sr-summary-label">Company name</span>
+                                <div class="sr-summary-value" id="sum-company">-</div>
+                            </div>
+                            <div class="sr-summary-item">
+                                <span class="sr-summary-label">Package name</span>
+                                <div class="sr-summary-value" id="sum-package">-</div>
+                            </div>
+                            <div class="sr-summary-item">
+                                <span class="sr-summary-label">Company account</span>
+                                <div class="sr-summary-value" id="sum-account">-</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="sr-summary-item">
+                                <span class="sr-summary-label">Request Type</span>
+                                <div class="sr-summary-value" style="<%= isFollowUp ? "background-color:#FEE2E2; color:#B91C1C;" : "" %>">
+                                    <%= isFollowUp ? "FOLLOW-UP REQUEST" : "NEW REQUEST" %>
+                                </div>
+                            </div>
+                            <% if (isFollowUp) { %>
+                                <div class="sr-summary-item">
+                                    <span class="sr-summary-label">Previous Request ID / Count</span>
+                                    <div class="sr-summary-value"><%= escHtml(prevDisplayId) %> (#<%= nextFollowCount %>)</div>
+                                </div>
+                            <% } %>
+                            <div class="sr-summary-item">
+                                <span class="sr-summary-label">Category / Title</span>
+                                <div class="sr-summary-value" id="sum-category">-</div>
+                            </div>
+                            <div class="sr-summary-item">
+                                <span class="sr-summary-label"><%= isFollowUp ? "Follow-up reason" : "Request remark" %></span>
+                                <div class="sr-summary-value sr-summary-remark" id="sum-remark">-</div>
+                            </div>
+                            <div class="sr-summary-item">
+                                <span class="sr-summary-label">Request Evidence</span>
+                                <div class="sr-summary-value" id="sum-evidence">No file uploaded</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="sr-summary-item">
+                                <span class="sr-summary-label">Assign Level</span>
+                                <div class="sr-summary-value" id="sum-assign-level">-</div>
+                            </div>
+                            <div class="sr-summary-item">
+                                <span class="sr-summary-label">Assign person</span>
+                                <div class="sr-summary-value" id="sum-staff">-</div>
+                            </div>
+                            <% if (!isFollowUp) { %>
+                            <div class="sr-summary-item">
+                                <span class="sr-summary-label">Priority Level</span>
+                                <div class="sr-summary-value" id="sum-priority">-</div>
+                            </div>
+                            <div class="sr-summary-item">
+                                <span class="sr-summary-label">Complete by</span>
+                                <div class="sr-summary-value" id="sum-complete-by">-</div>
+                            </div>
+                            <% } %>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sr-wizard-footer" style="justify-content: space-between;">
+                    <button type="button" class="btn-wizard-back" onclick="showStep(3)">BACK</button>
+                    <button type="submit" class="btn-wizard-next">SUBMIT</button>
+                </div>
+            </div>
+
+        </form>
+    </main>
+
+    <script>
+        const isFollowUpMode = <%= isFollowUp %>;
+
+        // Senarai pengguna daripada Oracle DB (UserDAO)
+        const dbUsers = [
+            <% for (int i = 0; i < staffList.size(); i++) {
+                User u = staffList.get(i);
+                String uRole = u.getUserRole() != null ? u.getUserRole().toUpperCase() : "STAFF";
+                int lvl = "ADMIN".equals(uRole) ? 3 : 1;
+            %>
+            {
+                username: "<%= escJs(u.getUsername()) %>",
+                role: "<%= escJs(uRole) %>",
+                level: <%= lvl %>
+            }<%= (i < staffList.size() - 1) ? "," : "" %>
+            <% } %>
+        ];
+
+        const levelDescriptions = {
+            1: "Level 1 (Junior / Standard)",
+            2: "Level 2 (Senior Staff)",
+            3: "Level 3 (Administrator)"
+        };
+
+        function filterStaffByLevel(level) {
+            const staffSelect = document.getElementById("in-staff");
+            const hintEl      = document.getElementById("staff-level-hint");
+            let filtered = dbUsers.filter(u => level === 3 ? u.role === "ADMIN" : u.role !== "ADMIN");
+            if (filtered.length === 0) filtered = dbUsers;
+
+            staffSelect.innerHTML = '<option value="" disabled selected>Select available user for Level ' + level + '</option>';
+            filtered.forEach(user => {
+                const opt = document.createElement("option");
+                opt.value = user.username;
+                opt.textContent = user.username + " (" + user.role + ")";
+                staffSelect.appendChild(opt);
+            });
+
+            if (hintEl) {
+                hintEl.textContent = "Showing " + levelDescriptions[level] + " users from database.";
+            }
+        }
+
+        function syncCompanyInfo() {
+            const cpSelect = document.getElementById("in-cp");
+            if (!cpSelect) return;
+            const opt = cpSelect.options[cpSelect.selectedIndex];
+            document.getElementById("in-package-display").value = opt.getAttribute("data-package") || "";
+            document.getElementById("in-account-display").value = opt.getAttribute("data-account") || "";
+        }
+
+        function syncCategoryTitle() {
+            const catSelect = document.getElementById("in-category");
+            const titleInput = document.getElementById("in-title");
+            if (!catSelect || !titleInput) return;
+            const opt = catSelect.options[catSelect.selectedIndex];
+            if (opt && !titleInput.value.trim()) {
+                titleInput.value = opt.getAttribute("data-catname") || "";
+            }
+        }
+
+        function updateFileName(input) {
+            const labelSpan = document.getElementById("upload-filename");
+            const hiddenEvidence = document.getElementById("in-evidence-name");
+            if (input.files && input.files.length > 0) {
+                const fileName = input.files[0].name;
+                labelSpan.textContent = fileName;
+                if (hiddenEvidence) hiddenEvidence.value = fileName;
+            } else {
+                labelSpan.textContent = "Upload file";
+                if (hiddenEvidence) hiddenEvidence.value = "";
+            }
+        }
+
+        function showStep(stepNum) {
+            for (let i = 1; i <= 4; i++) {
+                const card = document.getElementById("step-" + i);
+                if (card) card.style.display = (i === stepNum) ? "flex" : "none";
+
+                const ind = document.getElementById("ind-" + i);
+                if (ind) ind.classList.toggle("active", i <= stepNum);
+
+                if (i < 4) {
+                    const line = document.getElementById("line-" + i);
+                    if (line) line.classList.toggle("active", i < stepNum);
+                }
+            }
+            if (stepNum === 4) {
+                populateSummary();
+            }
+        }
+
+        function nextStep(currentStep, targetStep) {
+            const currentCard = document.getElementById("step-" + currentStep);
+            if (currentCard) {
+                const reqInputs = currentCard.querySelectorAll("[required]");
+                for (let inp of reqInputs) {
+                    if (!inp.value || !inp.value.trim()) {
+                        inp.reportValidity();
+                        return;
+                    }
+                }
+            }
+            showStep(targetStep);
+        }
+
+        function populateSummary() {
+            const cpSelect = document.getElementById("in-cp");
+            const cpOpt = cpSelect ? cpSelect.options[cpSelect.selectedIndex] : null;
+
+            document.getElementById("sum-company").textContent = cpOpt ? (cpOpt.getAttribute("data-company") || "-") : "<%= escJs(prevCompany) %>";
+            document.getElementById("sum-package").textContent = cpOpt ? (cpOpt.getAttribute("data-package") || "-") : "<%= escJs(prevPackage) %>";
+            document.getElementById("sum-account").textContent = cpOpt ? (cpOpt.getAttribute("data-account") || "-") : "<%= escJs(prevAccount) %>";
+
+            const titleVal = document.getElementById("in-title") ? document.getElementById("in-title").value : "-";
+            document.getElementById("sum-category").textContent = titleVal || "-";
+
+            const remarkVal = document.getElementById("in-remark") ? document.getElementById("in-remark").value : "-";
+            document.getElementById("sum-remark").textContent = remarkVal || "-";
+
+            const evVal = document.getElementById("in-evidence-name") ? document.getElementById("in-evidence-name").value : "";
+            document.getElementById("sum-evidence").textContent = evVal ? evVal : "No file uploaded";
+
+            const lvlRadio = document.querySelector('input[name="assignLevel"]:checked');
+            const lvlNum = lvlRadio ? parseInt(lvlRadio.value) : 1;
+            document.getElementById("sum-assign-level").textContent = levelDescriptions[lvlNum] || ("Level " + lvlNum);
+
+            const staffVal = document.getElementById("in-staff") ? document.getElementById("in-staff").value : "-";
+            document.getElementById("sum-staff").textContent = staffVal || "-";
+
+            if (!isFollowUpMode) {
+                const prioRadio = document.querySelector('input[name="priorityLevel"]:checked');
+                document.getElementById("sum-priority").textContent = prioRadio ? prioRadio.value : "Medium";
+
+                const compBy = document.getElementById("in-complete-by") ? document.getElementById("in-complete-by").value : "-";
+                document.getElementById("sum-complete-by").textContent = compBy || "-";
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", function() {
+            filterStaffByLevel(1);
+            if (!isFollowUpMode) {
+                syncCompanyInfo();
+            }
+        });
+    </script>
+
+</body>
+</html>
