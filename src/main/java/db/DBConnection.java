@@ -1,20 +1,29 @@
 package db;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DBConnection {
-    private static final String URL = "jdbc:oracle:thin:@//localhost:1521/FREEPDB1";
-    private static final String USER = "ANIS";
-    private static final String PASSWORD = "110405";
-
     public static Connection getConnection() throws SQLException {
         try {
-            Class.forName("oracle.jdbc.driver.OracleDriver");
-            return DriverManager.getConnection(URL, USER, PASSWORD);
-        } catch (ClassNotFoundException e) {
-            throw new SQLException("Oracle JDBC Driver (ojdbc11.jar) tidak dijumpai dalam WEB-INF/lib.", e);
+            Class.forName("org.postgresql.Driver");
+            String dbUrlEnv = System.getenv("DATABASE_URL");
+
+            if (dbUrlEnv != null && !dbUrlEnv.isEmpty()) {
+                URI dbUri = new URI(dbUrlEnv);
+                String username = dbUri.getUserInfo().split(":")[0];
+                String password = dbUri.getUserInfo().split(":")[1];
+                String dbUrl = "jdbc:postgresql://" + dbUri.getHost() + ':' + dbUri.getPort() + dbUri.getPath() + "?sslmode=require";
+                return DriverManager.getConnection(dbUrl, username, password);
+            }
+
+            // Fallback jika dijalankan secara lokal (localhost Postgres)
+            return DriverManager.getConnection("jdbc:postgresql://localhost:5432/postgres", "postgres", "110405");
+        } catch (ClassNotFoundException | URISyntaxException e) {
+            throw new SQLException("Ralat konfigurasi sambungan PostgreSQL.", e);
         }
     }
 }
