@@ -1,24 +1,55 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.util.*" %>
+<%!
+    private String escHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;")
+                   .replace("<", "&lt;")
+                   .replace(">", "&gt;")
+                   .replace("\"", "&quot;")
+                   .replace("'", "&#x27;");
+    }
+%>
 <%
-    String compId = request.getParameter("compId") != null ? request.getParameter("compId") : "comp001";
-    String pkgId  = request.getParameter("pkgId") != null ? request.getParameter("pkgId") : "PKG001";
+    String loggedUser = (String) session.getAttribute("username");
+    if (loggedUser == null || loggedUser.trim().isEmpty()) {
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
+    }
 
-    String pkgName = "SQL ACCOUNT";
-    if ("PKG002".equalsIgnoreCase(pkgId)) {
-        pkgName = "SQL PAYROLL";
-    } else if ("PKG003".equalsIgnoreCase(pkgId)) {
-        pkgName = "ALPINE INVENTORY SYSTEM";
+    String compIdParam = request.getParameter("compId");
+    int compId = 1;
+    if (compIdParam != null && !compIdParam.trim().isEmpty()) {
+        try {
+            compId = Integer.parseInt(compIdParam.trim());
+        } catch (NumberFormatException e) {
+            compId = 1;
+        }
+    }
+
+    String pkgId = request.getParameter("pkgId");
+    if (pkgId == null || pkgId.trim().isEmpty()) {
+        pkgId = "PKG001";
+    }
+
+    String pkgName = request.getParameter("pkgName");
+    if (pkgName == null || pkgName.trim().isEmpty()) {
+        if ("PKG002".equalsIgnoreCase(pkgId)) {
+            pkgName = "SQL PAYROLL";
+        } else if ("PKG003".equalsIgnoreCase(pkgId)) {
+            pkgName = "ALPINE INVENTORY SYSTEM";
+        } else {
+            pkgName = "SQL ACCOUNT";
+        }
     }
 
     String sessionKey = "accounts_" + compId + "_" + pkgId;
-    List<String[]> accountList = (List<String[]>) session.getAttribute(sessionKey);
-
+    @SuppressWarnings("unchecked")
+    List<String[]> accountList = (List<String[]>) request.getAttribute("accountList");
     if (accountList == null) {
-        accountList = new ArrayList<>();
-        accountList.add(new String[]{"ACC001", "admin_abc"});
-        accountList.add(new String[]{"ACC002", "finance_abc"});
-        accountList.add(new String[]{"ACC003", "staff_acct01"});
+        @SuppressWarnings("unchecked")
+        List<String[]> sessionAccounts = (List<String[]>) session.getAttribute(sessionKey);
+        accountList = (sessionAccounts != null) ? sessionAccounts : new ArrayList<>();
     }
 %>
 <!DOCTYPE html>
@@ -40,7 +71,7 @@
             <a href="${pageContext.request.contextPath}/Staff/viewCompany.jsp?id=<%= compId %>" class="btn-back-square" title="Back to Company Details">
                 <i class="fa-solid fa-chevron-left"></i>
             </a>
-            <h1 class="page-title"><%= pkgName %> — ACCOUNTS</h1>
+            <h1 class="page-title"><%= escHtml(pkgName) %> &mdash; ACCOUNTS</h1>
         </div>
 
         <div class="detail-card">
@@ -50,14 +81,19 @@
             </div>
 
             <div class="company-list" style="max-width: 100%;">
-                <% for (String[] acc : accountList) { %>
-                <div class="company-card" style="padding: 16px 24px;">
-                    <div class="company-info">
-                        <p style="margin-bottom: 4px;"><strong>Account ID:</strong> <%= acc[0] %></p>
-                        <p style="margin-bottom: 0;"><strong>Account Username:</strong> <%= acc[1] %></p>
+                <% if (accountList.isEmpty()) { %>
+                    <div style="text-align: center; padding: 24px; color: #4B5589; font-weight: 600;">
+                        No registered accounts found for this package.
                     </div>
-                </div>
-                <% } %>
+                <% } else {
+                    for (String[] acc : accountList) { %>
+                    <div class="company-card" style="padding: 16px 24px;">
+                        <div class="company-info">
+                            <p style="margin-bottom: 4px;"><strong>Account ID:</strong> <%= escHtml(acc[0]) %></p>
+                            <p style="margin-bottom: 0;"><strong>Account Username:</strong> <%= escHtml(acc[1]) %></p>
+                        </div>
+                    </div>
+                <% } } %>
             </div>
         </div>
     </main>

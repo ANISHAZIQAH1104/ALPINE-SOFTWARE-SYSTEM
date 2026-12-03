@@ -20,25 +20,20 @@
 <%
     request.setCharacterEncoding("UTF-8");
 
+    // Semak session pengguna yang sedang login (tiada lagi fallback STAFF_CHAQI)
     String loggedUser = (String) session.getAttribute("username");
     if (loggedUser == null || loggedUser.trim().isEmpty()) {
-        loggedUser = "STAFF_CHAQI";
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
     }
 
-  
+    // Ambil senarai staf daripada request (Servlet/DB) atau session
     @SuppressWarnings("unchecked")
-    List<String[]> staffList = (List<String[]>) session.getAttribute("staffAccountList");
-
-    if (staffList == null || staffList.isEmpty()) {
-        staffList = new ArrayList<>();
-        staffList.add(new String[]{"USR001", "ADMIN_NATRA", "Natrah Binti Ahmad", "natra@alpinesoft.com.my", "019-2404247", "3", "ACTIVE", "admin123"});
-        staffList.add(new String[]{"USR002", "STAFF_CHAQI", "Muhammad Chaqi", "chaqi@alpinesoft.com.my", "012-3456789", "1", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR003", "STAFF_MAIRA", "Nurul Humaira", "maira@alpinesoft.com.my", "013-8899001", "2", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR004", "STAFF_IMAN", "Iman Hakim", "iman@alpinesoft.com.my", "017-5544332", "2", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR005", "STAFF_ANIS", "Anis Suraya", "anis@alpinesoft.com.my", "019-7788990", "1", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR006", "STAFF_HAJAR", "Siti Hajar", "hajar@alpinesoft.com.my", "011-2233445", "2", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR007", "STAFF_ABU", "Abu Bakar", "abu@alpinesoft.com.my", "014-6677889", "1", "INACTIVE", "staff123"});
-        session.setAttribute("staffAccountList", staffList);
+    List<String[]> staffList = (List<String[]>) request.getAttribute("staffAccountList");
+    if (staffList == null) {
+        @SuppressWarnings("unchecked")
+        List<String[]> sessionList = (List<String[]>) session.getAttribute("staffAccountList");
+        staffList = (sessionList != null) ? sessionList : new ArrayList<>();
     }
 
     int totalStaff  = staffList.size();
@@ -54,8 +49,8 @@
     <title>Staff Directory - Alpine Software Solutions</title>
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css">
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/serviceRequest.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-       
         .sd-wrapper { max-width: 1080px; }
 
         .sd-header {
@@ -63,13 +58,12 @@
         }
         .sd-subtitle { font-size: 13px; color: #5A6599; font-weight: 500; margin-top: 4px; }
 
-     
         .sd-toolbar {
             display: flex; justify-content: space-between; align-items: center;
             flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
         }
         .sd-search-box { position: relative; flex: 1; min-width: 240px; max-width: 380px; }
-        .sd-search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #5A6599; }
+        .sd-search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #5A6599; font-size: 14px; }
         .sd-search-box input {
             width: 100%; padding: 11px 14px 11px 40px; border-radius: 18px;
             border: 1.5px solid #C7D2FE; background-color: #FFFFFF; font-size: 13px;
@@ -85,7 +79,6 @@
         }
         .sd-tab:hover, .sd-tab.active { background-color: #292678; border-color: #292678; color: #FFFFFF; }
 
-      
         .sd-list-container { display: flex; flex-direction: column; gap: 10px; }
         .sd-grid-row {
             display: grid; grid-template-columns: 1.8fr 1.5fr 155px 110px;
@@ -144,19 +137,14 @@
     <main class="main-content">
         <div class="sd-wrapper">
 
-         
             <div class="sd-header">
                 <h1 class="page-title" style="margin-bottom: 2px;">STAFF DIRECTORY</h1>
                 <p class="sd-subtitle">Viewing <strong><%= activeCount %> active</strong> personnel out of <%= totalStaff %> registered team members.</p>
             </div>
 
-          
             <div class="sd-toolbar">
                 <div class="sd-search-box">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
+                    <i class="fa-solid fa-magnifying-glass"></i>
                     <input type="text" id="staffSearchInput" placeholder="Search colleague by name, ID, or email..." onkeyup="filterStaffDirectory()">
                 </div>
 
@@ -168,7 +156,6 @@
                 </div>
             </div>
 
-        
             <div class="sd-list-container" id="staffDirectoryList">
                 <div class="sd-grid-row sd-header-row">
                     <span>STAFF PROFILE</span>
@@ -177,34 +164,39 @@
                     <span style="text-align: right;">STATUS</span>
                 </div>
 
-                <% for (String[] s : staffList) {
-                    String uId    = safeVal(s, 0, "USR001");
-                    String uName  = safeVal(s, 1, "STAFF_USER");
-                    String fName  = safeVal(s, 2, "Staff Member");
-                    String uEmail = safeVal(s, 3, "-");
-                    String uPhone = safeVal(s, 4, "-");
-                    String uLevel = safeVal(s, 5, "1");
-                    String uStat  = safeVal(s, 6, "ACTIVE");
+                <% if (staffList.isEmpty()) { %>
+                    <div class="sd-empty-state">
+                        No staff records available at the moment.
+                    </div>
+                <% } else {
+                    for (String[] s : staffList) {
+                        String uId    = safeVal(s, 0, "-");
+                        String uName  = safeVal(s, 1, "-");
+                        String fName  = safeVal(s, 2, "Staff Member");
+                        String uEmail = safeVal(s, 3, "-");
+                        String uPhone = safeVal(s, 4, "-");
+                        String uLevel = safeVal(s, 5, "1");
+                        String uStat  = safeVal(s, 6, "ACTIVE");
 
-                    boolean isActive = "ACTIVE".equalsIgnoreCase(uStat);
-                    boolean isCurrentUser = loggedUser.equalsIgnoreCase(uName);
+                        boolean isActive = "ACTIVE".equalsIgnoreCase(uStat);
+                        boolean isCurrentUser = loggedUser.equalsIgnoreCase(uName);
 
-                    String levelBadgeText = "Level 1 • Junior";
-                    String levelBadgeCss  = "lvl-1";
-                    if ("2".equals(uLevel)) {
-                        levelBadgeText = "Level 2 • Senior";
-                        levelBadgeCss  = "lvl-2";
-                    } else if ("3".equals(uLevel)) {
-                        levelBadgeText = "Level 3 • Admin";
-                        levelBadgeCss  = "lvl-3";
-                    }
+                        String levelBadgeText = "Level 1 • Junior";
+                        String levelBadgeCss  = "lvl-1";
+                        if ("2".equals(uLevel)) {
+                            levelBadgeText = "Level 2 • Senior";
+                            levelBadgeCss  = "lvl-2";
+                        } else if ("3".equals(uLevel)) {
+                            levelBadgeText = "Level 3 • Admin";
+                            levelBadgeCss  = "lvl-3";
+                        }
                 %>
                 <div class="sd-grid-row sd-data-row staff-row-item <%= isCurrentUser ? "is-me" : "" %>"
                      data-level="<%= escHtml(uLevel) %>"
                      data-search="<%= escHtml((uId + " " + uName + " " + fName + " " + uEmail).toLowerCase()) %>">
 
                     <div class="sd-user-cell">
-                        <div class="sd-avatar"><%= escHtml(fName.substring(0, 1).toUpperCase()) %></div>
+                        <div class="sd-avatar"><%= escHtml(fName.isEmpty() ? "S" : fName.substring(0, 1).toUpperCase()) %></div>
                         <div>
                             <div class="sd-fullname">
                                 <span><%= escHtml(fName) %></span>
@@ -231,7 +223,7 @@
                         </span>
                     </div>
                 </div>
-                <% } %>
+                <% } } %>
 
                 <div id="staffEmptyState" class="sd-empty-state" style="display: none;">
                     No staff accounts match your current search or level filter.

@@ -20,29 +20,22 @@
 <%
     String loggedStaff = (String) session.getAttribute("username");
     if (loggedStaff == null || loggedStaff.trim().isEmpty()) {
-        loggedStaff = "STAFF_CHAQI";
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
     }
 
-    
     LocalDate today = LocalDate.now();
     String todayDisplay = today.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     String todayHeader  = today.format(DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale.ENGLISH));
 
     @SuppressWarnings("unchecked")
-    List<String[]> srList = (List<String[]>) session.getAttribute("serviceRequestList");
-
-    // dummy data
-    if (srList == null || srList.isEmpty() || srList.get(0) == null || srList.get(0).length < 20) {
-        srList = new ArrayList<>();
-        srList.add(new String[]{"SR001", todayDisplay, today.toString(), "INSTALLATION SQL ACCOUNTING", "STAFF_CHAQI", "NEW REQUEST", "IN PROCESS", "ABC Sdn Bhd", "New installation for 5 user terminals at client HQ.", todayDisplay, "", "", "SQL ACCOUNT", "ACC001 - admin_abc", "019-2404247", "client_floorplan.pdf", "Medium", "", "", ""});
-        srList.add(new String[]{"SR008", todayDisplay, today.toString(), "INSTALLATION SQL ACCOUNTING", "STAFF_CHAQI", "FOLLOW-UP REQUEST", "FOLLOW UP", "ABC Sdn Bhd", "New installation for 5 user terminals at client HQ.", todayDisplay, "", "", "SQL ACCOUNT", "ACC001 - admin_abc", "019-2404247", "sst_mapping_note.pdf", "High", "SR001", "1", "Client requested additional SST tax mapping and receipt printer setup."});
-        srList.add(new String[]{"SR009", "20/07/2026", "2026-07-20", "DATABASE MIGRATION", "STAFF_CHAQI", "NEW REQUEST", "PENDING", "TechNova Sdn Bhd", "Backup and migrate SQL Accounting database to new server.", "28/11/2026", "", "", "SQL ACCOUNT", "ACC002 - finance_abc", "012-3456789", "server_specs.pdf", "Low", "", "", ""});
-        srList.add(new String[]{"SR002", "20/07/2026", "2026-07-20", "INSTALLATION SQL ACCOUNTING", "STAFF_MAIRA", "NEW REQUEST", "PENDING", "TechNova Sdn Bhd", "Setup SQL Accounting server and client workstation.", "21/07/2026", "", "", "SQL ACCOUNT", "ACC002 - finance_abc", "012-3456789", "network_layout.pdf", "High", "", "", ""});
-        srList.add(new String[]{"SR005", "16/07/2026", "2026-07-16", "USER TRAINING & SETUP", "STAFF_CHAQI", "NEW REQUEST", "COMPLETED", "Sinaran Global", "Module setup and user training.", "16/07/2026", "training_signoff.pdf", "Training completed for 4 staff.", "SQL ACCOUNT", "ACC002 - finance_abc", "019-7788990", "No file attached", "Medium", "", "", ""});
-        session.setAttribute("serviceRequestList", srList);
+    List<String[]> srList = (List<String[]>) request.getAttribute("serviceRequestList");
+    if (srList == null) {
+        @SuppressWarnings("unchecked")
+        List<String[]> sessionSrList = (List<String[]>) session.getAttribute("serviceRequestList");
+        srList = (sessionSrList != null) ? sessionSrList : new ArrayList<>();
     }
 
-    
     List<String[]> myTasks = new ArrayList<>();
     int dueTodayCount  = 0;
     int followUpCount  = 0;
@@ -91,7 +84,6 @@
     <main class="main-content">
         <div class="dash-wrapper">
 
-         
             <div class="dash-header">
                 <div>
                     <h1 class="page-title" style="margin-bottom: 0;">HI, <%= escHtml(loggedStaff) %>!</h1>
@@ -103,7 +95,6 @@
                 </div>
             </div>
 
-         
             <div class="kpi-grid">
                 <div class="kpi-card" onclick="filterDailyTasks('TODAY')" style="cursor: pointer;" title="Click to filter tasks due today">
                     <div>
@@ -130,15 +121,14 @@
                 </div>
 
                 <a href="${pageContext.request.contextPath}/Staff/serviceRequest.jsp" class="kpi-card" title="View all completed history">
-                    <div>
+                    <span style="display: block;">
                         <span class="kpi-label">Completed</span>
                         <span class="kpi-num"><%= completedCount %></span>
-                    </div>
-                    <div class="kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
+                    </span>
+                    <span class="kpi-icon"><i class="fa-solid fa-circle-check"></i></span>
                 </a>
             </div>
 
-          
             <div class="shortcut-bar">
                 <span class="shortcut-title">
                     <i class="fa-solid fa-clock"></i> Daily Task Schedule (<%= todayDisplay %>)
@@ -153,7 +143,6 @@
                 </div>
             </div>
 
-       
             <div class="dash-section-head">
                 <h2 id="dailyTableTitle">MY RECENT &amp; DAILY SERVICE REQUESTS</h2>
                 <a href="${pageContext.request.contextPath}/Staff/serviceRequest.jsp" class="btn-view-all">VIEW ALL</a>
@@ -172,15 +161,15 @@
                 <%
                     int activeShown = 0;
                     for (String[] sr : myTasks) {
-                        String srIdVal      = safeVal(sr, 0, "SR001");
-                        String titleVal     = safeVal(sr, 3, "INSTALLATION SQL ACCOUNTING");
+                        String srIdVal      = safeVal(sr, 0, "-");
+                        String titleVal     = safeVal(sr, 3, "-");
                         String reqTypeVal   = safeVal(sr, 5, "NEW REQUEST");
                         String statusVal    = safeVal(sr, 6, "PENDING");
-                        String companyVal   = safeVal(sr, 7, "ABC Sdn Bhd");
+                        String companyVal   = safeVal(sr, 7, "-");
                         String dueDateVal   = safeVal(sr, 9, safeVal(sr, 1, todayDisplay));
 
                         boolean isCompleted = "COMPLETED".equalsIgnoreCase(statusVal);
-                        if (isCompleted) continue; // Paparkan tugasan harian yang masih aktif sahaja di dashboard
+                        if (isCompleted) continue;
 
                         activeShown++;
                         boolean isDueToday  = todayDisplay.equals(dueDateVal);
@@ -229,7 +218,6 @@
             const btnToday  = document.getElementById("btn-filter-today");
             const titleEl   = document.getElementById("dailyTableTitle");
 
-        
             if (mode === "TODAY") {
                 btnToday.classList.remove("secondary");
                 btnActive.classList.add("secondary");

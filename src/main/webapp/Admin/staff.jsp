@@ -20,21 +20,19 @@
 <%
     request.setCharacterEncoding("UTF-8");
 
-    // Struktur rekod staf dalam session:
+    // Semak session pengguna yang sedang login
+    String loggedUser = (String) session.getAttribute("username");
+    if (loggedUser == null || loggedUser.trim().isEmpty()) {
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
+    }
+
+    // Struktur rekod staf dalam session / database:
     // [0]=userID, [1]=username, [2]=fullName, [3]=email, [4]=phone, [5]=assignLevel ("1","2","3"), [6]=status ("ACTIVE","INACTIVE"), [7]=password
     @SuppressWarnings("unchecked")
     List<String[]> staffList = (List<String[]>) session.getAttribute("staffAccountList");
-
-    if (staffList == null || staffList.isEmpty()) {
+    if (staffList == null) {
         staffList = new ArrayList<>();
-        staffList.add(new String[]{"USR001", "ADMIN_NATRA", "Natrah Binti Ahmad", "natra@alpinesoft.com.my", "019-2404247", "3", "ACTIVE", "admin123"});
-        staffList.add(new String[]{"USR002", "STAFF_CHAQI", "Muhammad Chaqi", "chaqi@alpinesoft.com.my", "012-3456789", "1", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR003", "STAFF_MAIRA", "Nurul Humaira", "maira@alpinesoft.com.my", "013-8899001", "2", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR004", "STAFF_IMAN", "Iman Hakim", "iman@alpinesoft.com.my", "017-5544332", "2", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR005", "STAFF_ANIS", "Anis Suraya", "anis@alpinesoft.com.my", "019-7788990", "1", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR006", "STAFF_HAJAR", "Siti Hajar", "hajar@alpinesoft.com.my", "011-2233445", "2", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR007", "STAFF_ABU", "Abu Bakar", "abu@alpinesoft.com.my", "014-6677889", "1", "INACTIVE", "staff123"});
-        session.setAttribute("staffAccountList", staffList);
     }
 
     String toastMsg  = null;
@@ -124,8 +122,8 @@
     <title>Staff Management - Alpine Software Solutions</title>
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css">
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/serviceRequest.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-    
         .sm-wrapper { max-width: 1080px; }
 
         /* Header Halaman & Butang Utama Register Staff */
@@ -165,7 +163,7 @@
             flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
         }
         .sm-search-box { position: relative; flex: 1; min-width: 240px; max-width: 380px; }
-        .sm-search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #5A6599; }
+        .sm-search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #5A6599; font-size: 14px; }
         .sm-search-box input {
             width: 100%; padding: 11px 14px 11px 40px; border-radius: 18px;
             border: 1.5px solid #C7D2FE; background-color: #FFFFFF; font-size: 13px;
@@ -181,7 +179,7 @@
         }
         .sm-tab:hover, .sm-tab.active { background-color: #292678; border-color: #292678; color: #FFFFFF; }
 
-        /* Jadual Direktori Staf (Full Width & Kemas) */
+        /* Jadual Direktori Staf */
         .sm-list-container { display: flex; flex-direction: column; gap: 10px; }
         .sm-grid-row {
             display: grid; grid-template-columns: 1.7fr 1.4fr 145px 100px 115px;
@@ -220,7 +218,7 @@
 
         .sm-empty-state { background-color: #EEF2FF; color: #4B5589; text-align: center; padding: 28px; border-radius: 18px; font-size: 13px; font-weight: 600; }
 
-        
+        /* Modal Register Staff */
         .sm-modal-backdrop {
             position: fixed; inset: 0; background-color: rgba(15, 23, 42, 0.55);
             backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center;
@@ -261,7 +259,7 @@
         .sm-modal-close:hover { background-color: #292678; color: #FFFFFF; }
 
         .sm-field { margin-bottom: 14px; }
-        .sm-field label { display: block; font-size: 11.5px; font-weight: 700; color: #292678; margin-bottom: 5px; }
+        .sm-field > label { display: block; font-size: 11.5px; font-weight: 700; color: #292678; margin-bottom: 5px; }
         .sm-field .req { color: #DC2626; }
         .sm-input {
             width: 100%; padding: 11px 14px; border-radius: 14px;
@@ -273,10 +271,10 @@
         .sm-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
         .sm-level-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        .sm-lvl-option { cursor: pointer; margin: 0 !important; position: relative; }
+        .sm-lvl-option { display: block; cursor: pointer; margin: 0 !important; position: relative; }
         .sm-lvl-option input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
         .sm-lvl-box {
-            background-color: #FFFFFF; border: 1.5px solid #C7D2FE;
+            display: block; background-color: #FFFFFF; border: 1.5px solid #C7D2FE;
             border-radius: 12px; padding: 9px 6px; text-align: center; transition: 0.18s ease;
         }
         .sm-lvl-box strong { display: block; font-size: 12px; font-weight: 800; color: #292678; }
@@ -320,7 +318,6 @@
     <main class="main-content">
         <div class="sm-wrapper">
 
-            
             <div class="sm-header">
                 <div>
                     <h1 class="page-title" style="margin-bottom: 2px;">STAFF MANAGEMENT</h1>
@@ -334,21 +331,14 @@
 
             <% if (toastMsg != null && !keepModalOpen) { %>
                 <div class="sm-toast <%= toastType %>">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                    </svg>
+                    <i class="fa-regular fa-circle-check" style="font-size: 18px;"></i>
                     <span><%= escHtml(toastMsg) %></span>
                 </div>
             <% } %>
 
-         
             <div class="sm-toolbar">
                 <div class="sm-search-box">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
+                    <i class="fa-solid fa-magnifying-glass"></i>
                     <input type="text" id="staffSearchInput" placeholder="Search name, username, or email..." onkeyup="filterStaffDirectory()">
                 </div>
 
@@ -370,32 +360,37 @@
                     <span style="text-align: right;">ACTION</span>
                 </div>
 
-                <% for (String[] s : staffList) {
-                    String uId    = safeVal(s, 0, "USR001");
-                    String uName  = safeVal(s, 1, "STAFF_USER");
-                    String fName  = safeVal(s, 2, "Staff Member");
-                    String uEmail = safeVal(s, 3, "-");
-                    String uPhone = safeVal(s, 4, "-");
-                    String uLevel = safeVal(s, 5, "1");
-                    String uStat  = safeVal(s, 6, "ACTIVE");
+                <% if (staffList.isEmpty()) { %>
+                    <div class="sm-empty-state">
+                        No staff accounts registered yet. Click <strong>+ REGISTER STAFF</strong> to create an account.
+                    </div>
+                <% } else {
+                    for (String[] s : staffList) {
+                        String uId    = safeVal(s, 0, "-");
+                        String uName  = safeVal(s, 1, "-");
+                        String fName  = safeVal(s, 2, "Staff Member");
+                        String uEmail = safeVal(s, 3, "-");
+                        String uPhone = safeVal(s, 4, "-");
+                        String uLevel = safeVal(s, 5, "1");
+                        String uStat  = safeVal(s, 6, "ACTIVE");
 
-                    boolean isActive = "ACTIVE".equalsIgnoreCase(uStat);
-                    String levelBadgeText = "Level 1 • Junior";
-                    String levelBadgeCss  = "lvl-1";
-                    if ("2".equals(uLevel)) {
-                        levelBadgeText = "Level 2 • Senior";
-                        levelBadgeCss  = "lvl-2";
-                    } else if ("3".equals(uLevel)) {
-                        levelBadgeText = "Level 3 • Admin";
-                        levelBadgeCss  = "lvl-3";
-                    }
+                        boolean isActive = "ACTIVE".equalsIgnoreCase(uStat);
+                        String levelBadgeText = "Level 1 • Junior";
+                        String levelBadgeCss  = "lvl-1";
+                        if ("2".equals(uLevel)) {
+                            levelBadgeText = "Level 2 • Senior";
+                            levelBadgeCss  = "lvl-2";
+                        } else if ("3".equals(uLevel)) {
+                            levelBadgeText = "Level 3 • Admin";
+                            levelBadgeCss  = "lvl-3";
+                        }
                 %>
                 <div class="sm-grid-row sm-data-row staff-row-item"
                      data-level="<%= escHtml(uLevel) %>"
                      data-search="<%= escHtml((uId + " " + uName + " " + fName + " " + uEmail).toLowerCase()) %>">
 
                     <div class="sm-user-cell">
-                        <div class="sm-avatar"><%= escHtml(fName.substring(0, 1).toUpperCase()) %></div>
+                        <div class="sm-avatar"><%= escHtml(fName.isEmpty() ? "S" : fName.substring(0, 1).toUpperCase()) %></div>
                         <div>
                             <div class="sm-fullname"><%= escHtml(fName) %></div>
                             <div class="sm-username"><%= escHtml(uName) %> &bull; <span style="opacity:0.75;"><%= escHtml(uId) %></span></div>
@@ -427,7 +422,7 @@
                         </form>
                     </div>
                 </div>
-                <% } %>
+                <% } } %>
 
                 <div id="staffEmptyState" class="sm-empty-state" style="display: none;">
                     No staff accounts match your current search or level filter.
@@ -443,12 +438,7 @@
             <div class="sm-modal-top">
                 <div class="sm-modal-title-group">
                     <div class="sm-head-icon">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="8.5" cy="7" r="4"></circle>
-                            <line x1="20" y1="8" x2="20" y2="14"></line>
-                            <line x1="23" y1="11" x2="17" y2="11"></line>
-                        </svg>
+                        <i class="fa-solid fa-user-plus" style="font-size: 16px;"></i>
                     </div>
                     <div>
                         <h2>REGISTER STAFF ACCOUNT</h2>
@@ -495,24 +485,24 @@
                     <div class="sm-level-grid">
                         <label class="sm-lvl-option">
                             <input type="radio" name="assignLevel" value="1" <%= "1".equals(prevLevel) ? "checked" : "" %>>
-                            <div class="sm-lvl-box">
+                            <span class="sm-lvl-box">
                                 <strong>Level 1</strong>
                                 <span>Junior Staff</span>
-                            </div>
+                            </span>
                         </label>
                         <label class="sm-lvl-option">
                             <input type="radio" name="assignLevel" value="2" <%= "2".equals(prevLevel) ? "checked" : "" %>>
-                            <div class="sm-lvl-box">
+                            <span class="sm-lvl-box">
                                 <strong>Level 2</strong>
                                 <span>Senior Staff</span>
-                            </div>
+                            </span>
                         </label>
                         <label class="sm-lvl-option">
                             <input type="radio" name="assignLevel" value="3" <%= "3".equals(prevLevel) ? "checked" : "" %>>
-                            <div class="sm-lvl-box">
+                            <span class="sm-lvl-box">
                                 <strong>Level 3</strong>
                                 <span>Admin</span>
-                            </div>
+                            </span>
                         </label>
                     </div>
                 </div>
@@ -520,10 +510,9 @@
                 <div class="sm-field" style="margin-bottom: 0;">
                     <label for="reg-password">Initial Password <span class="req">*</span></label>
                     <div class="sm-pw-wrap">
-                        <input type="password" id="reg-password" name="password" class="sm-input" value="staff123" placeholder="Set temporary password" required>
+                        <input type="password" id="reg-password" name="password" class="sm-input" placeholder="Set temporary password" required>
                         <button type="button" class="sm-pw-toggle" onclick="toggleRegPassword()" id="pwToggleBtn">SHOW</button>
                     </div>
-                    <span class="sm-hint">Default temporary password pre-filled (<code>staff123</code>).</span>
                 </div>
 
                 <div class="sm-modal-actions">

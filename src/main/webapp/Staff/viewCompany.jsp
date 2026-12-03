@@ -1,30 +1,41 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.util.*, model.Company, dao.CompanyDAO" %>
 <%
-    String compId = request.getParameter("id");
-    if (compId == null || compId.trim().isEmpty()) {
-        compId = "comp001";
+    String compIdParam = request.getParameter("id");
+    int compId = 1; // Default ID jika parameter kosong
+    if (compIdParam != null && !compIdParam.trim().isEmpty()) {
+        try {
+            compId = Integer.parseInt(compIdParam.trim());
+        } catch (NumberFormatException e) {
+            compId = 1;
+        }
     }
 
     CompanyDAO dao = new CompanyDAO();
     Company company = null;
     for (Company c : dao.getAllCompanies()) {
-        if (c.getCompanyId().equalsIgnoreCase(compId)) {
+        if (c.getCompID() == compId) {
             company = c;
             break;
         }
     }
 
-    String compName    = (company != null) ? company.getCompanyName() : "ABC Sdn Bhd";
-    String phoneNumber = (company != null) ? company.getPhoneNumber() : "019-2404247";
-    String salesPerson = (company != null) ? company.getSalesPerson() : "Admin Natra";
-    String status      = (company != null) ? company.getStatus() : "ACTIVE";
+    String compName    = (company != null) ? company.getCompName()      : "ABC Sdn Bhd";
+    String phoneNumber = (company != null) ? company.getCompNoPhone()   : "019-2404247";
+    String address     = (company != null && company.getCompAddress() != null) 
+                         ? company.getCompAddress() 
+                         : "Lot 12, Jalan Teknologi 3/4, Taman Sains Selangor, 47810 Petaling Jaya, Selangor";
+    String salesPerson = (company != null) ? company.getContactPerson() : "Admin Natra";
+    
+    // Kolum status tiada dalam Company.java / table Company, guna default "ACTIVE"
+    String status      = "ACTIVE";
     boolean isActive   = "ACTIVE".equalsIgnoreCase(status);
 
-    
+    String compIdKey = String.valueOf(compId);
+    @SuppressWarnings("unchecked")
     Map<String, List<String[]>> companyPackages = (Map<String, List<String[]>>) session.getAttribute("companyPackages");
-    List<String[]> pkgList = (companyPackages != null && companyPackages.containsKey(compId)) 
-                             ? companyPackages.get(compId) 
+    List<String[]> pkgList = (companyPackages != null && companyPackages.containsKey(compIdKey)) 
+                             ? companyPackages.get(compIdKey) 
                              : new ArrayList<>();
 
     if (pkgList.isEmpty()) {
@@ -65,7 +76,7 @@
             <h4>COMPANY INFORMATION</h4>
             <p><strong>Company ID:</strong> <%= compId %></p>
             <p><strong>Phone Number:</strong> <%= phoneNumber %></p>
-            <p><strong>Address:</strong> Lot 12, Jalan Teknologi 3/4, Taman Sains Selangor, 47810 Petaling Jaya, Selangor</p>
+            <p><strong>Address:</strong> <%= address %></p>
             <p><strong>Sales Person:</strong> <%= salesPerson %></p>
         </div>
 

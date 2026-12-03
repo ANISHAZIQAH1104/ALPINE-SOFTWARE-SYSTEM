@@ -20,24 +20,17 @@
 <%
     request.setCharacterEncoding("UTF-8");
 
+    // Semak session pengguna yang sedang login (tiada lagi fallback ADMIN_NATRA)
     String loggedUser = (String) session.getAttribute("username");
     if (loggedUser == null || loggedUser.trim().isEmpty()) {
-        loggedUser = "ADMIN_NATRA";
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
     }
 
     @SuppressWarnings("unchecked")
     List<String[]> staffList = (List<String[]>) session.getAttribute("staffAccountList");
-
-    if (staffList == null || staffList.isEmpty()) {
+    if (staffList == null) {
         staffList = new ArrayList<>();
-        staffList.add(new String[]{"USR001", "ADMIN_NATRA", "Natrah Binti Ahmad", "natra@alpinesoft.com.my", "019-2404247", "3", "ACTIVE", "admin123"});
-        staffList.add(new String[]{"USR002", "STAFF_CHAQI", "Muhammad Chaqi", "chaqi@alpinesoft.com.my", "012-3456789", "1", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR003", "STAFF_MAIRA", "Nurul Humaira", "maira@alpinesoft.com.my", "013-8899001", "2", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR004", "STAFF_IMAN", "Iman Hakim", "iman@alpinesoft.com.my", "017-5544332", "2", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR005", "STAFF_ANIS", "Anis Suraya", "anis@alpinesoft.com.my", "019-7788990", "1", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR006", "STAFF_HAJAR", "Siti Hajar", "hajar@alpinesoft.com.my", "011-2233445", "2", "ACTIVE", "staff123"});
-        staffList.add(new String[]{"USR007", "STAFF_ABU", "Abu Bakar", "abu@alpinesoft.com.my", "014-6677889", "1", "INACTIVE", "staff123"});
-        session.setAttribute("staffAccountList", staffList);
     }
 
     int userIndex = -1;
@@ -48,9 +41,16 @@
         }
     }
 
+    // Jika data tiada dalam session list, ambil terus dari attribute session login semasa
+    String sessionId       = session.getAttribute("userId") != null ? String.valueOf(session.getAttribute("userId")) : "-";
+    String sessionFullName = session.getAttribute("fullName") != null ? (String) session.getAttribute("fullName") : loggedUser;
+    String sessionEmail    = session.getAttribute("email") != null ? (String) session.getAttribute("email") : "-";
+    String sessionPhone    = session.getAttribute("phone") != null ? (String) session.getAttribute("phone") : "-";
+    String sessionPassword = session.getAttribute("password") != null ? (String) session.getAttribute("password") : "";
+
     String[] currentAdmin = (userIndex >= 0)
             ? staffList.get(userIndex)
-            : new String[]{"USR001", loggedUser, "Natrah Binti Ahmad", "natra@alpinesoft.com.my", "019-2404247", "3", "ACTIVE", "admin123"};
+            : new String[]{sessionId, loggedUser, sessionFullName, sessionEmail, sessionPhone, "3", "ACTIVE", sessionPassword};
 
     String toastMsg  = null;
     String toastType = "success";
@@ -72,6 +72,11 @@
                 currentAdmin[2] = newFullName;
                 currentAdmin[3] = newEmail;
                 currentAdmin[4] = newPhone;
+
+                session.setAttribute("fullName", newFullName);
+                session.setAttribute("email", newEmail);
+                session.setAttribute("phone", newPhone);
+
                 if (userIndex >= 0) {
                     staffList.set(userIndex, currentAdmin);
                     session.setAttribute("staffAccountList", staffList);
@@ -85,9 +90,9 @@
             String currentPw = request.getParameter("currentPassword") != null ? request.getParameter("currentPassword").trim() : "";
             String newPw     = request.getParameter("newPassword") != null ? request.getParameter("newPassword").trim() : "";
             String confirmPw = request.getParameter("confirmPassword") != null ? request.getParameter("confirmPassword").trim() : "";
-            String storedPw  = safeVal(currentAdmin, 7, "admin123");
+            String storedPw  = safeVal(currentAdmin, 7, "");
 
-            if (!storedPw.equals(currentPw)) {
+            if (!storedPw.isEmpty() && !storedPw.equals(currentPw)) {
                 toastMsg  = "Current password is incorrect.";
                 toastType = "error";
             } else if (newPw.length() < 6) {
@@ -98,6 +103,8 @@
                 toastType = "error";
             } else {
                 currentAdmin[7] = newPw;
+                session.setAttribute("password", newPw);
+
                 if (userIndex >= 0) {
                     staffList.set(userIndex, currentAdmin);
                     session.setAttribute("staffAccountList", staffList);
@@ -108,11 +115,11 @@
         }
     }
 
-    String adminId       = safeVal(currentAdmin, 0, "USR001");
-    String adminUsername = safeVal(currentAdmin, 1, "ADMIN_NATRA");
-    String adminFullName = safeVal(currentAdmin, 2, "Natrah Binti Ahmad");
-    String adminEmail    = safeVal(currentAdmin, 3, "natra@alpinesoft.com.my");
-    String adminPhone    = safeVal(currentAdmin, 4, "019-2404247");
+    String adminId       = safeVal(currentAdmin, 0, "-");
+    String adminUsername = safeVal(currentAdmin, 1, loggedUser);
+    String adminFullName = safeVal(currentAdmin, 2, loggedUser);
+    String adminEmail    = safeVal(currentAdmin, 3, "-");
+    String adminPhone    = safeVal(currentAdmin, 4, "-");
     String adminStatus   = safeVal(currentAdmin, 6, "ACTIVE");
     String avatarInitial = adminFullName.isEmpty() ? "A" : adminFullName.substring(0, 1).toUpperCase();
 %>
@@ -123,6 +130,7 @@
     <title>Admin Profile - Alpine Software Solutions</title>
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css">
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/adminProfile.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
 
@@ -141,21 +149,15 @@
 
             <% if (toastMsg != null) { %>
                 <div class="pf-toast <%= toastType %>">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                        <% if ("error".equals(toastType)) { %>
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="12" y1="8" x2="12" y2="12"></line>
-                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                        <% } else { %>
-                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                        <% } %>
-                    </svg>
+                    <% if ("error".equals(toastType)) { %>
+                        <i class="fa-solid fa-circle-exclamation" style="font-size: 18px;"></i>
+                    <% } else { %>
+                        <i class="fa-regular fa-circle-check" style="font-size: 18px;"></i>
+                    <% } %>
                     <span><%= escHtml(toastMsg) %></span>
                 </div>
             <% } %>
 
-          
             <div class="pf-hero-card">
                 <div class="pf-hero-left">
                     <div class="pf-avatar-lg"><%= escHtml(avatarInitial) %></div>
@@ -173,18 +175,12 @@
             <!-- (ACCOUNT DETAILS/CHANGE PASSWORD) -->
             <div class="pf-tabs">
                 <button type="button" class="pf-tab-btn <%= "details".equals(activeTab) ? "active" : "" %>" id="tab-btn-details" onclick="switchProfileTab('details')">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="12" cy="7" r="4"></circle>
-                    </svg>
+                    <i class="fa-regular fa-user" style="font-size: 14px;"></i>
                     <span>Account Details</span>
                 </button>
 
                 <button type="button" class="pf-tab-btn <%= "security".equals(activeTab) ? "active" : "" %>" id="tab-btn-security" onclick="switchProfileTab('security')">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg>
+                    <i class="fa-solid fa-lock" style="font-size: 14px;"></i>
                     <span>Change Password</span>
                 </button>
             </div>
@@ -193,10 +189,7 @@
             <section class="pf-section-card" id="panel-details" style="<%= "details".equals(activeTab) ? "" : "display: none;" %>">
                 <div class="pf-card-head">
                     <div class="pf-head-icon">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
+                        <i class="fa-regular fa-user" style="font-size: 17px;"></i>
                     </div>
                     <div>
                         <h3>ACCOUNT INFORMATION</h3>
@@ -245,10 +238,7 @@
             <section class="pf-section-card" id="panel-security" style="<%= "security".equals(activeTab) ? "" : "display: none;" %>">
                 <div class="pf-card-head">
                     <div class="pf-head-icon">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                        </svg>
+                        <i class="fa-solid fa-lock" style="font-size: 17px;"></i>
                     </div>
                     <div>
                         <h3>CHANGE PASSWORD</h3>
@@ -294,11 +284,7 @@
             <!-- LOG OUT BUTTON -->
             <div class="pf-bottom-logout">
                 <a href="${pageContext.request.contextPath}/login.jsp?logout=true" class="btn-logout-clean" onclick="return confirm('Are you sure you want to sign out?');">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                        <polyline points="16 17 21 12 16 7"></polyline>
-                        <line x1="21" y1="12" x2="9" y2="12"></line>
-                    </svg>
+                    <i class="fa-solid fa-right-from-bracket" style="font-size: 15px;"></i>
                     <span>LOG OUT</span>
                 </a>
             </div>

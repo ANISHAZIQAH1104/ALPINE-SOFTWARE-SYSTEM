@@ -1,5 +1,12 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.util.List, java.util.ArrayList, model.Company, dao.CompanyDAO" %>
+<%
+    String loggedUser = (String) session.getAttribute("username");
+    if (loggedUser == null || loggedUser.trim().isEmpty()) {
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
+    }
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -22,23 +29,19 @@
         <!-- Search Bar  -->
         <form action="${pageContext.request.contextPath}/Staff/companyPack.jsp" method="get" class="search-container">
             <div class="search-wrapper">
-                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
+                <i class="fa-solid fa-magnifying-glass search-icon" style="font-size: 15px;"></i>
                 <input type="text" name="search" class="search-input" placeholder="Search company name" 
                        value="<%= request.getParameter("search") != null ? request.getParameter("search") : "" %>">
             </div>
         </form>
 
-        
         <div class="list-header">
             <h3>COMPANY LIST</h3>
         </div>
 
-       
         <div class="company-list">
             <%
+                @SuppressWarnings("unchecked")
                 List<Company> companyList = (List<Company>) request.getAttribute("companyList");
                 
                 if (companyList == null) {
@@ -51,7 +54,7 @@
                     String kw = searchKeyword.trim().toLowerCase();
                     List<Company> filtered = new ArrayList<>();
                     for (Company item : companyList) {
-                        if (item.getCompanyName() != null && item.getCompanyName().toLowerCase().contains(kw)) {
+                        if (item.getCompName() != null && item.getCompName().toLowerCase().contains(kw)) {
                             filtered.add(item);
                         }
                     }
@@ -59,20 +62,22 @@
                 }
 
                 for (Company c : companyList) {
-                    boolean isActive = "ACTIVE".equalsIgnoreCase(c.getStatus());
+                    // Kolum status tiada dalam Company.java / table Company, jadi set default "ACTIVE"
+                    String status = "ACTIVE";
+                    boolean isActive = "ACTIVE".equalsIgnoreCase(status);
             %>
             <div class="company-card">
                 <div class="company-info">
-                    <h4><%= c.getCompanyName() %></h4>
-                    <p>Company ID: <%= c.getCompanyId() %></p>
-                    <p>Phone Number: <%= c.getPhoneNumber() %></p>
-                    <p>Sales Person : <%= c.getSalesPerson() %></p>
+                    <h4><%= c.getCompName() %></h4>
+                    <p>Company ID: <%= c.getCompID() %></p>
+                    <p>Phone Number: <%= c.getCompNoPhone() %></p>
+                    <p>Sales Person : <%= c.getContactPerson() %></p>
                 </div>
                 <div class="company-actions">
                     <span class="badge <%= isActive ? "badge-active" : "badge-inactive" %>">
-                        <%= c.getStatus() %>
+                        <%= status %>
                     </span>
-                    <a href="${pageContext.request.contextPath}/Staff/viewCompany.jsp?id=<%= c.getCompanyId() %>" class="btn-action">VIEW</a>
+                    <a href="${pageContext.request.contextPath}/Staff/viewCompany.jsp?id=<%= c.getCompID() %>" class="btn-action">VIEW</a>
                 </div>
             </div>
             <% } %>
