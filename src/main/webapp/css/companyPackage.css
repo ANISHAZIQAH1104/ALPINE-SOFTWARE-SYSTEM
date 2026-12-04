@@ -86,7 +86,6 @@ body {
     text-decoration: none;
 }
 
-
 .main-content {
     margin-left: 240px;
     flex: 1;
@@ -155,40 +154,44 @@ body {
     color: #000;
 }
 
-/* Button Add Company & Package */
+/* Button Add Company & Package (Seragam dengan Service Request, Category & Package) */
 .btn-add-company {
     display: inline-flex;
     align-items: center;
-    gap: 12px;
-    background-color: white;
-    border: 1.5px solid #000000;
-    border-radius: 14px;
-    padding: 8px 18px;
+    justify-content: center;
+    gap: 8px;
+    background-color: #292678;
+    border: none;
+    border-radius: 16px;
+    padding: 10px 24px;
     text-decoration: none;
-    color: #292678;
+    color: #FFFFFF;
     font-weight: 700;
-    font-size: 12px;
-    line-height: 1.2;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    box-shadow: 0 3px 8px rgba(41, 38, 120, 0.2);
     transition: 0.2s ease;
     cursor: pointer;
 }
 
 .btn-add-company:hover {
-    background-color: #E0E7FF;
-    transform: translateY(-2px);
+    background-color: #1D1A5B;
+    transform: translateY(-1px);
 }
 
 .btn-add-company .plus-circle {
-    width: 28px;
-    height: 28px;
-    border: 2px solid #000000;
-    border-radius: 50%;
-    display: flex;
+    width: auto;
+    height: auto;
+    border: none;
+    border-radius: 0;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
-    color: #000000;
-    font-weight: bold;
+    font-size: 16px;
+    line-height: 1;
+    color: #FFFFFF;
+    font-weight: 700;
 }
 
 /* --- LIST COMPANY --- */
@@ -321,7 +324,6 @@ body {
     background-color: #5E5CE6;
 }
 
-
 .form-card {
     background-color: #C7D4FF;
     border-radius: 20px;
@@ -383,7 +385,6 @@ body {
     width: 110px;
 }
 
-
 .confirm-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -425,7 +426,6 @@ body {
     cursor: pointer;
 }
 
-
 .title-header {
     display: flex;
     align-items: center;
@@ -458,7 +458,7 @@ body {
     color: white;
 }
 
-/*HALAMAN VIEW COMPANY & PACKAGE */
+/* HALAMAN VIEW COMPANY & PACKAGE */
 .back-arrow-top {
     display: inline-flex;
     align-items: center;
@@ -544,32 +544,40 @@ body {
 .btn-add-pkg-pill {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    background-color: white;
-    border: 1.5px solid #000000;
-    border-radius: 20px;
-    padding: 5px 15px;
+    background-color: #292678;
+    border: none;
+    border-radius: 16px;
+    padding: 9px 20px;
     text-decoration: none;
-    color: #292678;
+    color: #FFFFFF;
     font-weight: 700;
-    font-size: 11px;
-    transition: 0.2s;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    box-shadow: 0 3px 8px rgba(41, 38, 120, 0.2);
+    transition: 0.2s ease;
+    cursor: pointer;
 }
 
 .btn-add-pkg-pill:hover {
-    background-color: #E0E7FF;
+    background-color: #1D1A5B;
+    transform: translateY(-1px);
 }
 
 .btn-add-pkg-pill .plus-mini {
-    width: 18px;
-    height: 18px;
-    border: 1.5px solid #000000;
-    border-radius: 50%;
-    display: flex;
+    width: auto;
+    height: auto;
+    border: none;
+    border-radius: 0;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
-    color: #000000;
+    font-size: 15px;
+    line-height: 1;
+    color: #FFFFFF;
+    font-weight: 700;
 }
 
 /* Kad Pakej Syarikat */
@@ -648,7 +656,7 @@ body {
     background-color: #4F46E5;
 }
 
-/* VIEW ACCOUNTS*/
+/* VIEW ACCOUNTS */
 .acc-header-card {
     background-color: #C7D4FF;
     border-radius: 20px;
