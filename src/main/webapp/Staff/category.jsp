@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.List" %>
+<%@ page import="java.util.*" %>
 <%@ page import="java.lang.reflect.Method" %>
 <%!
 // Escape text for HTML body and HTML attribute values
@@ -21,28 +21,6 @@ public String esc(Object val) {
     return sb.toString();
 }
 
-// Escape text for use inside a single-quoted JavaScript string in a <script> block
-public String jsEsc(Object val) {
-    if (val == null) return "";
-    String str = String.valueOf(val);
-    StringBuilder sb = new StringBuilder(str.length() + 16);
-    for (int i = 0; i < str.length(); i++) {
-        char c = str.charAt(i);
-        switch (c) {
-            case '\\': sb.append("\\\\"); break;
-            case '\'': sb.append("\\'");  break;
-            case '"':  sb.append("\\\"");  break;
-            case '<':  sb.append("\\u003c"); break;
-            case '>':  sb.append("\\u003e"); break;
-            case '&':  sb.append("\\u0026"); break;
-            case '\n': sb.append("\\n");  break;
-            case '\r': sb.append("\\r");  break;
-            default:   sb.append(c);
-        }
-    }
-    return sb.toString();
-}
-
 // Read a getter (e.g. "getCategoryName") from the Category bean by reflection
 public String getProp(Object obj, String getterName) {
     if (obj == null) return "";
@@ -56,11 +34,11 @@ public String getProp(Object obj, String getterName) {
 }
 %>
 <%
-String staffUsername = session.getAttribute("username") != null
-? String.valueOf(session.getAttribute("username"))
-: "STAFF_CHAQI";
+    request.setCharacterEncoding("UTF-8");
+    String ctx = request.getContextPath();
 
-List<?> categoryList = (List<?>) request.getAttribute("categoryList");
+    @SuppressWarnings("unchecked")
+    List<Object> categoryList = (List<Object>) request.getAttribute("categoryList");
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -68,54 +46,14 @@ List<?> categoryList = (List<?>) request.getAttribute("categoryList");
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Alpine Software Solutions - Staff Category Management</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/category.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="<%= ctx %>/css/category.css?v=<%= System.currentTimeMillis() %>">
 </head>
 <body>
-<!-- ================================================================== -->
-<!-- PERSISTENT FIXED LEFT SIDEBAR                                      -->
-<!-- ================================================================== -->
-<aside class="alpine-sidebar">
-    <div>
-        <!-- Brand Header -->
-        <div class="alpine-brand">
-            <div class="alpine-brand-logo">
-                <span class="alpine-brand-title">ALPINE</span>
-                <svg class="alpine-brand-swoosh" viewBox="0 0 36 16" fill="none">
-                    <path d="M2 13C9 6 20 5 32 9" stroke="#f97316" stroke-width="2.5" stroke-linecap="round"/>
-                </svg>
-            </div>
-            <p class="alpine-brand-subtitle">SOFTWARE SOLUTIONS</p>
-        </div>
 
-        <!-- Staff Sidebar Navigation Links -->
-        <nav class="alpine-nav" aria-label="Staff Sidebar Navigation">
-            <a href="${pageContext.request.contextPath}/StaffDashboardServlet" class="alpine-nav-link">DASHBOARD</a>
-            <a href="${pageContext.request.contextPath}/StaffCompanyServlet" class="alpine-nav-link">COMPANY<br>MANAGEMENT</a>
-            <a href="${pageContext.request.contextPath}/StaffServiceRequestServlet" class="alpine-nav-link">SERVICE<br>REQUEST</a>
-            <a href="${pageContext.request.contextPath}/CategoryStaffServlet" onclick="resetSearch(); return false;" class="alpine-nav-link active">CATEGORY</a>
-            <a href="${pageContext.request.contextPath}/StaffPackageServlet" class="alpine-nav-link">PACKAGE</a>
-            <a href="${pageContext.request.contextPath}/StaffListServlet" class="alpine-nav-link">STAFF</a>
-        </nav>
-    </div>
-
-    <!-- Bottom Staff Profile Card -->
-    <div class="alpine-profile-wrapper">
-        <div class="alpine-profile-card">
-            <div class="alpine-profile-avatar">
-                <svg fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
-                </svg>
-            </div>
-            <div class="alpine-profile-info">
-                <p class="alpine-profile-name"><%= esc(staffUsername) %></p>
-                <p class="alpine-profile-role">Staff Account &bull;<br>Profile</p>
-            </div>
-        </div>
-    </div>
-</aside>
+    <jsp:include page="/includes/sidebar.jsp">
+        <jsp:param name="activeMenu" value="category" />
+    </jsp:include>
 
 <!-- ================================================================== -->
 <!-- MAIN CONTENT AREA                                                  -->
@@ -195,7 +133,6 @@ List<?> categoryList = (List<?>) request.getAttribute("categoryList");
                 </article>
             <%  }
                } else { %>
-                <!-- Default Sample Data jika dibuka terus tanpa Servlet -->
                 <article class="category-card" data-search="cat001 technical support issue related to system errors, bugs and technical problem">
                     <div class="category-card-left">
                         <h2 class="category-card-title">Technical Support</h2>
@@ -255,8 +192,8 @@ List<?> categoryList = (List<?>) request.getAttribute("categoryList");
 
             <!-- Empty Search State -->
             <div id="emptySearchState" class="empty-state-box hidden">
-                <p style="font-size: 1rem; font-weight: 700; color: var(--alpine-navy); margin: 0;">No matching categories found</p>
-                <p style="font-size: 0.875rem; color: var(--alpine-muted-indigo); margin: 0.25rem 0 1rem;">Try searching with a different category ID, name, or keyword.</p>
+                <p style="font-size: 14px; font-weight: 700; color: var(--alpine-navy); margin: 0;">No matching categories found</p>
+                <p style="font-size: 13px; color: var(--alpine-muted-indigo); margin: 4px 0 16px;">Try searching with a different category ID, name, or keyword.</p>
                 <button type="button" onclick="resetSearch()" class="btn-view-details">Clear Search</button>
             </div>
         </div>
@@ -278,20 +215,20 @@ List<?> categoryList = (List<?>) request.getAttribute("categoryList");
             </button>
         </div>
 
-        <div class="review-box" style="margin-bottom: 1.5rem;">
+        <div class="review-box" style="margin-bottom: 20px;">
             <div>
                 <p class="review-field-label">Category ID</p>
                 <span id="modalCatCode" class="category-id-badge">CAT001</span>
             </div>
 
-            <div style="border-top: 1px solid #e0e7ff; padding-top: 0.75rem;">
+            <div style="border-top: 1px solid rgba(41, 38, 120, 0.16); padding-top: 12px;">
                 <p class="review-field-label">Category Name</p>
                 <p id="modalCatName" class="review-field-value">-</p>
             </div>
 
-            <div style="border-top: 1px solid #e0e7ff; padding-top: 0.75rem;">
+            <div style="border-top: 1px solid rgba(41, 38, 120, 0.16); padding-top: 12px;">
                 <p class="review-field-label">Full Description</p>
-                <p id="modalCatDesc" class="review-field-value" style="font-size: 0.875rem; font-weight: 500;">-</p>
+                <p id="modalCatDesc" class="review-field-value" style="font-size: 13px; font-weight: 500;">-</p>
             </div>
         </div>
 

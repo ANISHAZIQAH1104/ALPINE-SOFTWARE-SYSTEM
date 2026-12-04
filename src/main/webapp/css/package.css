@@ -1,6 +1,6 @@
 /* ==========================================================================
    ALPINE SOFTWARE SOLUTIONS - PACKAGE MANAGEMENT STYLESHEET (package.css)
-   Selaras sepenuhnya dengan tipografi, warna & skala Service Request
+   Selaras sepenuhnya dengan tipografi, warna & skala Service Request (240px)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 
@@ -39,7 +39,7 @@ body {
 }
 
 /* ==========================================================================
-   SIDEBAR (Dipadankan dengan /includes/sidebar.jsp & font Poppins)
+   SIDEBAR (240px - Sama seperti Dashboard, Service Request & Category)
    ========================================================================== */
 .sidebar {
   position: fixed;
@@ -47,13 +47,13 @@ body {
   left: 0;
   bottom: 0;
   z-index: 40;
-  width: 210px;
+  width: 240px;
   background-color: var(--sr-navy);
   color: #FFFFFF;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 24px 12px 12px;
+  padding: 28px 16px 14px;
   overflow-y: auto;
   user-select: none;
 }
@@ -100,7 +100,7 @@ body {
   display: block;
   width: 100%;
   text-align: center;
-  padding: 10px 12px;
+  padding: 11px 14px;
   border-radius: 14px;
   font-size: 12px;
   font-weight: 700;
@@ -126,10 +126,10 @@ body {
    MAIN CONTENT CANVAS & PAGE HEADER
    ========================================================================== */
 .main {
-  margin-left: 210px;
+  margin-left: 240px;
   min-height: 100vh;
-  padding: 34px 40px;
-  width: calc(100% - 210px);
+  padding: 36px 42px;
+  width: calc(100% - 240px);
 }
 
 .main h2 {
@@ -142,7 +142,7 @@ body {
 }
 
 /* ==========================================================================
-   TOOLBAR, SEARCH & FILTER (Sama skala dengan Service Request)
+   TOOLBAR, SEARCH & FILTER
    ========================================================================== */
 .toolbar {
   display: flex;
@@ -261,7 +261,7 @@ body {
 }
 
 /* ==========================================================================
-   PACKAGE LIST TABLE (Sama gaya dengan .sr-grid-row)
+   PACKAGE LIST TABLE
    ========================================================================== */
 .table-wrap {
   overflow-x: auto;
@@ -319,7 +319,6 @@ body {
   color: var(--sr-muted);
 }
 
-/* Status Badges Semantik (Sama dengan .sr-status) */
 .badge {
   display: inline-block;
   padding: 4px 12px;
@@ -528,7 +527,7 @@ body {
 }
 
 /* ==========================================================================
-   ADD / EDIT PACKAGE & CONFIRMATION WIZARD (Sama dengan .sr-wizard-card)
+   ADD / EDIT PACKAGE & CONFIRMATION WIZARD
    ========================================================================== */
 .title-row {
   display: flex;
@@ -564,7 +563,6 @@ body {
   background: var(--sr-pill);
 }
 
-/* Stepper sama dengan .sr-stepper */
 .stepper {
   display: flex;
   align-items: flex-start;
@@ -621,7 +619,6 @@ body {
   background-color: var(--sr-indigo);
 }
 
-/* Kad Borang Periwinkle (#C7D4FF) sama seperti .sr-wizard-card */
 .form-card {
   background-color: var(--sr-pill);
   border-radius: 26px;
@@ -752,7 +749,6 @@ body {
   background-color: var(--sr-pill-head);
 }
 
-/* Confirmation Summary (Sama seperti .sr-summary-item & .sr-summary-value) */
 .confirm-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

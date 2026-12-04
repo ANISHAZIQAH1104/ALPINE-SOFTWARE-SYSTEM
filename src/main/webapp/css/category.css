@@ -1,6 +1,6 @@
 /* ==========================================================================
    ALPINE SOFTWARE SOLUTIONS - CATEGORY MANAGEMENT STYLESHEET (category.css)
-   Selaras sepenuhnya dengan tipografi, warna & skala Service Request + sidebar.jsp
+   Selaras sepenuhnya dengan tipografi, warna & skala Service Request (240px)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 
@@ -65,7 +65,7 @@ body {
 }
 
 /* ==========================================================================
-   PERSISTENT FIXED LEFT SIDEBAR (Dipadankan dengan /includes/sidebar.jsp)
+   PERSISTENT FIXED LEFT SIDEBAR (240px - Sama seperti Dashboard & Service Request)
    ========================================================================== */
 .sidebar,
 .alpine-sidebar {
@@ -74,13 +74,13 @@ body {
   left: 0;
   bottom: 0;
   z-index: 40;
-  width: 210px;
+  width: 240px;
   background-color: var(--alpine-navy);
   color: #FFFFFF;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 24px 12px 12px;
+  padding: 28px 16px 14px;
   overflow-y: auto;
   user-select: none;
 }
@@ -148,7 +148,7 @@ body {
   display: block;
   width: 100%;
   text-align: center;
-  padding: 10px 12px;
+  padding: 11px 14px;
   border-radius: 14px;
   font-size: 12px;
   font-weight: 700;
@@ -177,10 +177,10 @@ body {
    ========================================================================== */
 .main,
 .alpine-main {
-  margin-left: 210px;
+  margin-left: 240px;
   min-height: 100vh;
-  padding: 34px 40px;
-  width: calc(100% - 210px);
+  padding: 36px 42px;
+  width: calc(100% - 240px);
 }
 
 .alpine-container {

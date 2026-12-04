@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.List" %>
+<%@ page import="java.util.*" %>
 <%@ page import="java.lang.reflect.Method" %>
 <%!
 // Escape text for HTML body and HTML attribute values
@@ -56,22 +56,22 @@ public String getProp(Object obj, String getterName) {
 }
 %>
 <%
-String adminUsername = session.getAttribute("username") != null
-? String.valueOf(session.getAttribute("username"))
-: "ADMIN_NATRA";
+    request.setCharacterEncoding("UTF-8");
+    String ctx = request.getContextPath();
 
-String successMessage = session.getAttribute("successMessage") != null 
-    ? String.valueOf(session.getAttribute("successMessage")) 
-    : null;
-if (successMessage != null) {
-    session.removeAttribute("successMessage");
-}
+    String successMessage = session.getAttribute("successMessage") != null 
+        ? String.valueOf(session.getAttribute("successMessage")) 
+        : null;
+    if (successMessage != null) {
+        session.removeAttribute("successMessage");
+    }
 
-String nextCategoryId = request.getAttribute("nextCategoryId") != null 
-    ? String.valueOf(request.getAttribute("nextCategoryId")) 
-    : "CAT005";
+    String nextCategoryId = request.getAttribute("nextCategoryId") != null 
+        ? String.valueOf(request.getAttribute("nextCategoryId")) 
+        : "CAT005";
 
-List<?> categoryList = (List<?>) request.getAttribute("categoryList");
+    @SuppressWarnings("unchecked")
+    List<Object> categoryList = (List<Object>) request.getAttribute("categoryList");
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -79,55 +79,14 @@ List<?> categoryList = (List<?>) request.getAttribute("categoryList");
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Alpine Software Solutions - Category Management</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/category.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="<%= ctx %>/css/category.css?v=<%= System.currentTimeMillis() %>">
 </head>
 <body>
-<!-- ================================================================== -->
-<!-- PERSISTENT FIXED LEFT SIDEBAR                                      -->
-<!-- ================================================================== -->
-<aside class="alpine-sidebar">
-    <div>
-        <!-- Brand Header -->
-        <div class="alpine-brand">
-            <div class="alpine-brand-logo">
-                <span class="alpine-brand-title">ALPINE</span>
-                <svg class="alpine-brand-swoosh" viewBox="0 0 36 16" fill="none">
-                    <path d="M2 13C9 6 20 5 32 9" stroke="#f97316" stroke-width="2.5" stroke-linecap="round"/>
-                </svg>
-            </div>
-            <p class="alpine-brand-subtitle">SOFTWARE SOLUTIONS</p>
-        </div>
 
-        <!-- Navigation Links -->
-        <nav class="alpine-nav" aria-label="Sidebar Navigation">
-            <a href="${pageContext.request.contextPath}/DashboardServlet" class="alpine-nav-link">DASHBOARD</a>
-            <a href="${pageContext.request.contextPath}/CompanyServlet" class="alpine-nav-link">COMPANY</a>
-            <a href="${pageContext.request.contextPath}/CompanyPackageServlet" class="alpine-nav-link">COMPANY<br>PACKAGE</a>
-            <a href="${pageContext.request.contextPath}/ServiceRequestServlet" class="alpine-nav-link">SERVICE<br>REQUEST</a>
-            <a href="${pageContext.request.contextPath}/CategoryServlet?action=list" onclick="switchView('list'); return false;" class="alpine-nav-link active">CATEGORY</a>
-            <a href="${pageContext.request.contextPath}/PackageServlet" class="alpine-nav-link">PACKAGE</a>
-            <a href="${pageContext.request.contextPath}/StaffServlet" class="alpine-nav-link">STAFF</a>
-        </nav>
-    </div>
-
-    <!-- Bottom Admin Profile Card -->
-    <div class="alpine-profile-wrapper">
-        <div class="alpine-profile-card">
-            <div class="alpine-profile-avatar">
-                <svg fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
-                </svg>
-            </div>
-            <div class="alpine-profile-info">
-                <p class="alpine-profile-name"><%= esc(adminUsername) %></p>
-                <p class="alpine-profile-role">Administrator &bull; Profile</p>
-            </div>
-        </div>
-    </div>
-</aside>
+    <jsp:include page="/includes/sidebar.jsp">
+        <jsp:param name="activeMenu" value="category" />
+    </jsp:include>
 
 <!-- ================================================================== -->
 <!-- MAIN CONTENT CANVAS                                                -->
@@ -186,7 +145,7 @@ List<?> categoryList = (List<?>) request.getAttribute("categoryList");
                                 data-desc="<%= esc(cDesc) %>"
                                 onclick="openEditViewFromDataset(this)"
                                 class="btn-edit">
-                                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                 </svg>
                                 <span>Edit</span>
@@ -197,7 +156,7 @@ List<?> categoryList = (List<?>) request.getAttribute("categoryList");
                                 data-name="<%= esc(cName) %>"
                                 onclick="openDeleteModalFromDataset(this)"
                                 class="btn-delete">
-                                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                                 </svg>
                                 <span>Delete</span>
@@ -206,7 +165,6 @@ List<?> categoryList = (List<?>) request.getAttribute("categoryList");
                     </div>
                 <%  } 
                    } else { %>
-                    <!-- Default Sample Data jika dibuka terus tanpa Servlet -->
                     <div class="category-card">
                         <div class="category-card-left">
                             <h3 class="category-card-title">Technical Support</h3>
@@ -438,14 +396,14 @@ List<?> categoryList = (List<?>) request.getAttribute("categoryList");
             </div>
 
             <!-- Confirmation Card -->
-            <form action="${pageContext.request.contextPath}/CategoryServlet" method="post" class="periwinkle-card">
+            <form action="<%= ctx %>/CategoryServlet" method="post" class="periwinkle-card">
                 <input type="hidden" name="action" id="servletActionInput" value="add">
                 <input type="hidden" name="categoryId" id="servletCatIdInput" value="">
                 <input type="hidden" name="categoryName" id="servletCatNameInput" value="">
                 <input type="hidden" name="categoryDesc" id="servletCatDescInput" value="">
 
                 <h2 id="confirmCardHeading" class="modal-title">New Category</h2>
-                <p style="font-size: 0.875rem; color: #1e293b; margin: 0.25rem 0 1.5rem;">
+                <p style="font-size: 13px; color: #1e293b; margin: 4px 0 20px;">
                     Please review the category details before saving
                 </p>
 
@@ -482,19 +440,19 @@ List<?> categoryList = (List<?>) request.getAttribute("categoryList");
 <!-- DELETE CONFIRMATION MODAL                                          -->
 <!-- ================================================================== -->
 <div id="deleteModal" class="modal-backdrop hidden">
-    <form action="${pageContext.request.contextPath}/CategoryServlet" method="post" class="modal-card view-fade">
+    <form action="<%= ctx %>/CategoryServlet" method="post" class="modal-card view-fade">
         <input type="hidden" name="action" value="delete">
         <input type="hidden" name="categoryId" id="deleteCatIdInput" value="">
 
         <div class="modal-header">
             <h3 class="modal-title">Delete Category</h3>
         </div>
-        <div class="review-box" style="margin-bottom: 1.5rem;">
-            <p style="font-size: 0.875rem; color: #1e293b; margin: 0; line-height: 1.6;">
+        <div class="review-box" style="margin-bottom: 20px;">
+            <p style="font-size: 13px; color: #1e293b; margin: 0; line-height: 1.6;">
                 Are you sure you want to delete <strong id="deleteTargetName" style="color: var(--alpine-navy);">this category</strong>? This action cannot be undone.
             </p>
         </div>
-        <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <div style="display: flex; justify-content: flex-end; gap: 12px;">
             <button type="button" onclick="closeDeleteModal()" class="btn-pill-outline">Cancel</button>
             <button type="submit" class="btn-pill-danger">Confirm Delete</button>
         </div>
