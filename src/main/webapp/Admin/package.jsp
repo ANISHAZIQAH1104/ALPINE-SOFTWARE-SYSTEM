@@ -112,7 +112,7 @@
 </head>
 <body>
 
-    <%@ include file="/includes/sidebar.jspf" %>
+    <%@ include file="/includes/sidebar.jsp" %>
 
     <main class="main">
 
