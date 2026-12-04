@@ -1,15 +1,22 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="controller.AuthServlet" %>
 <%
+    String loggedUser = (session != null) ? (String) session.getAttribute("username") : null;
+    if (loggedUser == null || loggedUser.trim().isEmpty()) {
+        if (!response.isCommitted()) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+        } else {
+%>
+            <script>window.location.replace('<%= request.getContextPath() %>/login.jsp');</script>
+<%
+        }
+        return;
+    }
+
     String activeMenu = request.getParameter("activeMenu");
     if (activeMenu == null) activeMenu = "";
 
     boolean isAdminLvl3 = AuthServlet.isAdminLevel3(session);
-
-    String loggedUser = (String) session.getAttribute("username");
-    if (loggedUser == null || loggedUser.trim().isEmpty()) {
-        loggedUser = "Guest";
-    }
     String roleLabel = isAdminLvl3 ? "Administrator" : "Staff Account";
 %>
 <aside class="sidebar">
