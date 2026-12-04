@@ -1,18 +1,16 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="controller.AuthServlet" %>
 <%
     String activeMenu = request.getParameter("activeMenu");
     if (activeMenu == null) activeMenu = "";
 
-    String role = (String) session.getAttribute("role");
-    String currentUri = request.getRequestURI();
-
-    boolean isStaff = "STAFF".equalsIgnoreCase(role) || (currentUri != null && currentUri.contains("/Staff/"));
+    boolean isAdminLvl3 = AuthServlet.isAdminLevel3(session);
 
     String loggedUser = (String) session.getAttribute("username");
     if (loggedUser == null || loggedUser.trim().isEmpty()) {
         loggedUser = "Guest";
     }
-    String roleLabel = isStaff ? "Staff Account" : "Administrator";
+    String roleLabel = isAdminLvl3 ? "Administrator" : "Staff Account";
 %>
 <aside class="sidebar">
     <div>
@@ -42,12 +40,10 @@
                 <a href="${pageContext.request.contextPath}/PackageServlet" 
                    class="<%= "package".equals(activeMenu) ? "active" : "" %>">PACKAGE</a>
             </li>
-            <% if (!isStaff) { %>
             <li>
                 <a href="${pageContext.request.contextPath}/StaffServlet" 
                    class="<%= "staff".equals(activeMenu) ? "active" : "" %>">STAFF</a>
             </li>
-            <% } %>
         </ul>
     </div>
 
