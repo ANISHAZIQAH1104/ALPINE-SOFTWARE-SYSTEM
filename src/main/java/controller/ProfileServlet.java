@@ -16,16 +16,24 @@ public class ProfileServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         HttpSession session = request.getSession(false);
-        if (session == null || session.getAttribute("userID") == null) {
+        if (session == null || session.getAttribute("username") == null || session.getAttribute("userID") == null) {
             response.sendRedirect(request.getContextPath() + "/login.jsp");
             return;
         }
+
         int userID = (int) session.getAttribute("userID");
         User user = userDAO.getUserById(userID);
+        if (user == null) {
+            session.invalidate();
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
+
         request.setAttribute("userProfile", user);
 
-        String role = (String) session.getAttribute("role");
-        String target = "STAFF".equalsIgnoreCase(role) ? "/Staff/profile.jsp" : "/Admin/profile.jsp";
+        String target = AuthServlet.isAdminLevel3(session)
+                ? "/Admin/profile.jsp"
+                : "/Staff/profile.jsp";
         request.getRequestDispatcher(target).forward(request, response);
     }
 
@@ -34,8 +42,12 @@ public class ProfileServlet extends HttpServlet {
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
         HttpSession session = request.getSession(false);
-        int userID = (int) session.getAttribute("userID");
+        if (session == null || session.getAttribute("username") == null || session.getAttribute("userID") == null) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
 
+        int userID = (int) session.getAttribute("userID");
         String userContact = request.getParameter("userContact");
         String userPass = request.getParameter("userPass");
 

@@ -1,13 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*" %>
+<%@ page import="java.lang.reflect.Method" %>
 <%!
-    private String safeVal(String[] arr, int idx, String fallback) {
-        if (arr != null && idx >= 0 && idx < arr.length && arr[idx] != null && !arr[idx].trim().isEmpty()) {
-            return arr[idx].trim();
-        }
-        return fallback;
-    }
-
     private String escHtml(String text) {
         if (text == null) return "";
         return text.replace("&", "&amp;")
@@ -16,121 +9,89 @@
                    .replace("\"", "&quot;")
                    .replace("'", "&#x27;");
     }
+
+    private String getProp(Object obj, String... getterNames) {
+        if (obj == null) return "";
+        for (String name : getterNames) {
+            try {
+                Method m = obj.getClass().getMethod(name);
+                Object res = m.invoke(obj);
+                if (res != null && !String.valueOf(res).trim().isEmpty()) {
+                    return String.valueOf(res).trim();
+                }
+            } catch (Exception ignored) {}
+        }
+        return "";
+    }
 %>
 <%
     request.setCharacterEncoding("UTF-8");
+    String ctx = request.getContextPath();
 
-    // Semak session pengguna yang sedang login (tiada lagi fallback STAFF_CHAQI)
-    String loggedUser = (String) session.getAttribute("username");
+    // 1. Pastikan sesi sah
+    String loggedUser = (session != null) ? (String) session.getAttribute("username") : null;
     if (loggedUser == null || loggedUser.trim().isEmpty()) {
-        response.sendRedirect(request.getContextPath() + "/login.jsp");
+        response.sendRedirect(ctx + "/login.jsp");
         return;
     }
 
-    @SuppressWarnings("unchecked")
-    List<String[]> staffList = (List<String[]>) session.getAttribute("staffAccountList");
-    if (staffList == null) {
-        staffList = new ArrayList<>();
+    // 2. Pastikan halaman dimuatkan melalui ProfileServlet supaya data DB terkini diperoleh
+    Object userProfile = request.getAttribute("userProfile");
+    if (userProfile == null) {
+        response.sendRedirect(ctx + "/ProfileServlet");
+        return;
     }
 
-    int userIndex = -1;
-    for (int i = 0; i < staffList.size(); i++) {
-        if (loggedUser.equalsIgnoreCase(safeVal(staffList.get(i), 1, ""))) {
-            userIndex = i;
-            break;
-        }
+    String staffId = getProp(userProfile, "getUserID", "getId");
+    if (staffId.isEmpty() && session.getAttribute("userID") != null) {
+        staffId = String.valueOf(session.getAttribute("userID"));
     }
+    if (staffId.isEmpty()) staffId = "-";
 
-    // Ambil data profil terus daripada attribute session login semasa jika tiada dalam list
-    String sessionId       = session.getAttribute("userId") != null ? String.valueOf(session.getAttribute("userId")) : "-";
-    String sessionFullName = session.getAttribute("fullName") != null ? (String) session.getAttribute("fullName") : loggedUser;
-    String sessionEmail    = session.getAttribute("email") != null ? (String) session.getAttribute("email") : "-";
-    String sessionPhone    = session.getAttribute("phone") != null ? (String) session.getAttribute("phone") : "-";
-    String sessionLevel    = session.getAttribute("assignLevel") != null ? String.valueOf(session.getAttribute("assignLevel")) : "1";
-    String sessionPassword = session.getAttribute("password") != null ? (String) session.getAttribute("password") : "";
+    String staffUsername = getProp(userProfile, "getUsername", "getUserName");
+    if (staffUsername.isEmpty()) staffUsername = loggedUser;
 
-    String[] currentStaff = (userIndex >= 0)
-            ? staffList.get(userIndex)
-            : new String[]{sessionId, loggedUser, sessionFullName, sessionEmail, sessionPhone, sessionLevel, "ACTIVE", sessionPassword};
+    String staffFullName = getProp(userProfile, "getFullName", "getUserFullName", "getName");
+    if (staffFullName.isEmpty()) staffFullName = staffUsername;
 
-    String toastMsg  = null;
-    String toastType = "success";
-    String activeTab = "details";
+    String staffEmail = getProp(userProfile, "getEmail", "getUserEmail");
+    if (staffEmail.isEmpty()) staffEmail = "-";
 
-    if ("POST".equalsIgnoreCase(request.getMethod())) {
-        String action = request.getParameter("action");
+    String staffPhone = getProp(userProfile, "getUserContact", "getPhone", "getContact", "getPhoneNo");
+    if (staffPhone.isEmpty()) staffPhone = "-";
 
-        if ("updateProfile".equals(action)) {
-            activeTab = "details";
-            String newFullName = request.getParameter("fullName") != null ? request.getParameter("fullName").trim() : "";
-            String newEmail    = request.getParameter("email") != null ? request.getParameter("email").trim() : "";
-            String newPhone    = request.getParameter("phone") != null ? request.getParameter("phone").trim() : "";
-
-            if (newFullName.isEmpty() || newEmail.isEmpty()) {
-                toastMsg  = "Full Name and Work Email cannot be empty.";
-                toastType = "error";
-            } else {
-                currentStaff[2] = newFullName;
-                currentStaff[3] = newEmail;
-                currentStaff[4] = newPhone;
-
-                session.setAttribute("fullName", newFullName);
-                session.setAttribute("email", newEmail);
-                session.setAttribute("phone", newPhone);
-
-                if (userIndex >= 0) {
-                    staffList.set(userIndex, currentStaff);
-                    session.setAttribute("staffAccountList", staffList);
-                }
-                toastMsg  = "Profile details updated successfully.";
-                toastType = "success";
-            }
-
-        } else if ("changePassword".equals(action)) {
-            activeTab = "security";
-            String currentPw = request.getParameter("currentPassword") != null ? request.getParameter("currentPassword").trim() : "";
-            String newPw     = request.getParameter("newPassword") != null ? request.getParameter("newPassword").trim() : "";
-            String confirmPw = request.getParameter("confirmPassword") != null ? request.getParameter("confirmPassword").trim() : "";
-            String storedPw  = safeVal(currentStaff, 7, "");
-
-            if (!storedPw.isEmpty() && !storedPw.equals(currentPw)) {
-                toastMsg  = "Current password is incorrect.";
-                toastType = "error";
-            } else if (newPw.length() < 6) {
-                toastMsg  = "New password must be at least 6 characters long.";
-                toastType = "error";
-            } else if (!newPw.equals(confirmPw)) {
-                toastMsg  = "New password and confirmation do not match.";
-                toastType = "error";
-            } else {
-                currentStaff[7] = newPw;
-                session.setAttribute("password", newPw);
-
-                if (userIndex >= 0) {
-                    staffList.set(userIndex, currentStaff);
-                    session.setAttribute("staffAccountList", staffList);
-                }
-                toastMsg  = "Password changed successfully.";
-                toastType = "success";
-            }
-        }
+    String staffLevel = getProp(userProfile, "getUserLevel", "getAssignLevel", "getLevel");
+    if (staffLevel.isEmpty() && session.getAttribute("userLevel") != null) {
+        staffLevel = String.valueOf(session.getAttribute("userLevel"));
     }
+    if (staffLevel.isEmpty() && session.getAttribute("assignLevel") != null) {
+        staffLevel = String.valueOf(session.getAttribute("assignLevel"));
+    }
+    if (staffLevel.isEmpty()) staffLevel = "1";
 
-    String staffId       = safeVal(currentStaff, 0, "-");
-    String staffUsername = safeVal(currentStaff, 1, loggedUser);
-    String staffFullName = safeVal(currentStaff, 2, loggedUser);
-    String staffEmail    = safeVal(currentStaff, 3, "-");
-    String staffPhone    = safeVal(currentStaff, 4, "-");
-    String staffLevel    = safeVal(currentStaff, 5, "1");
-    String staffStatus   = safeVal(currentStaff, 6, "ACTIVE");
+    String staffStatus = getProp(userProfile, "getUserStatus", "getStatus");
+    if (staffStatus.isEmpty()) staffStatus = "ACTIVE";
+
     String avatarInitial = staffFullName.isEmpty() ? "S" : staffFullName.substring(0, 1).toUpperCase();
 
     String roleBadgeLabel = "LEVEL 1 • JUNIOR STAFF";
     if ("2".equals(staffLevel)) {
         roleBadgeLabel = "LEVEL 2 • SENIOR STAFF";
     } else if ("3".equals(staffLevel)) {
-        roleBadgeLabel = "LEVEL 3 • ADMINISTRATOR";
+        roleBadgeLabel = "LEVEL 3 • STAFF";
     }
+
+    String toastMsg  = null;
+    String toastType = "success";
+    if ("1".equals(request.getParameter("updated"))) {
+        toastMsg  = "Profile details updated successfully.";
+        toastType = "success";
+    } else if (request.getAttribute("errorMsg") != null) {
+        toastMsg  = String.valueOf(request.getAttribute("errorMsg"));
+        toastType = "error";
+    }
+
+    String activeTab = "security".equals(request.getParameter("tab")) ? "security" : "details";
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -180,7 +141,7 @@
                 </div>
             </div>
 
-            <!-- ACCOUNT DETAILS vs CHANGE PASSWORD-->
+            <!-- ACCOUNT DETAILS vs CHANGE PASSWORD -->
             <div class="pf-tabs">
                 <button type="button" class="pf-tab-btn <%= "details".equals(activeTab) ? "active" : "" %>" id="tab-btn-details" onclick="switchProfileTab('details')">
                     <i class="fa-regular fa-user" style="font-size: 14px;"></i>
@@ -205,7 +166,7 @@
                     </div>
                 </div>
 
-                <form action="${pageContext.request.contextPath}/Staff/profile.jsp" method="post">
+                <form action="${pageContext.request.contextPath}/ProfileServlet" method="post">
                     <input type="hidden" name="action" value="updateProfile">
 
                     <div class="pf-two-col">
@@ -227,12 +188,12 @@
                     <div class="pf-two-col">
                         <div class="pf-field">
                             <label for="pf-email">Work Email <span class="req">*</span></label>
-                            <input type="email" id="pf-email" name="email" class="pf-input" value="<%= escHtml(staffEmail) %>" required>
+                            <input type="email" id="pf-email" name="email" class="pf-input" value="<%= "-".equals(staffEmail) ? "" : escHtml(staffEmail) %>" required>
                         </div>
 
                         <div class="pf-field">
                             <label for="pf-phone">Phone Number</label>
-                            <input type="text" id="pf-phone" name="phone" class="pf-input" value="<%= escHtml(staffPhone) %>">
+                            <input type="text" id="pf-phone" name="userContact" class="pf-input" value="<%= "-".equals(staffPhone) ? "" : escHtml(staffPhone) %>">
                         </div>
                     </div>
 
@@ -254,7 +215,7 @@
                     </div>
                 </div>
 
-                <form action="${pageContext.request.contextPath}/Staff/profile.jsp" method="post" autocomplete="off">
+                <form action="${pageContext.request.contextPath}/ProfileServlet" method="post" autocomplete="off">
                     <input type="hidden" name="action" value="changePassword">
 
                     <div class="pf-field">
@@ -269,7 +230,7 @@
                         <div class="pf-field">
                             <label for="new-pw">New Password <span class="req">*</span></label>
                             <div class="pf-pw-wrap">
-                                <input type="password" id="new-pw" name="newPassword" class="pf-input" placeholder="Minimum 6 characters" required>
+                                <input type="password" id="new-pw" name="userPass" class="pf-input" placeholder="Minimum 6 characters" minlength="6" required>
                                 <button type="button" class="pf-pw-toggle" onclick="togglePwField('new-pw', this)">SHOW</button>
                             </div>
                         </div>
@@ -277,7 +238,7 @@
                         <div class="pf-field">
                             <label for="cfm-pw">Confirm New Password <span class="req">*</span></label>
                             <div class="pf-pw-wrap">
-                                <input type="password" id="cfm-pw" name="confirmPassword" class="pf-input" placeholder="Re-enter new password" required>
+                                <input type="password" id="cfm-pw" name="confirmPassword" class="pf-input" placeholder="Re-enter new password" minlength="6" required>
                                 <button type="button" class="pf-pw-toggle" onclick="togglePwField('cfm-pw', this)">SHOW</button>
                             </div>
                         </div>
@@ -289,9 +250,9 @@
                 </form>
             </section>
 
-            <!-- logout -->
+            <!-- LOG OUT -->
             <div class="pf-bottom-logout">
-                <a href="${pageContext.request.contextPath}/login.jsp?logout=true" class="btn-logout-clean" onclick="return confirm('Are you sure you want to sign out?');">
+                <a href="${pageContext.request.contextPath}/AuthServlet?action=logout" class="btn-logout-clean" onclick="return confirm('Are you sure you want to sign out?');">
                     <i class="fa-solid fa-right-from-bracket" style="font-size: 15px;"></i>
                     <span>LOG OUT</span>
                 </a>
