@@ -1,9 +1,7 @@
 /* ==========================================================================
    ALPINE SOFTWARE SOLUTIONS - PACKAGE MANAGEMENT STYLESHEET (package.css)
-   Selaras sepenuhnya dengan tipografi, warna & skala Service Request (240px)
+   Menggunakan sidebar & layout utama daripada companyPackage.css
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
-
 :root {
   --sr-navy: #292678;
   --sr-navy-hover: #1D1A5B;
@@ -16,134 +14,6 @@
   --sr-muted: #5A6599;
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-button,
-input,
-select,
-textarea {
-  font-family: 'Poppins', sans-serif;
-}
-
-body {
-  font-family: 'Poppins', sans-serif;
-  background-color: var(--sr-bg);
-  color: #111111;
-  margin: 0;
-  padding: 0;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* ==========================================================================
-   SIDEBAR (240px - Sama seperti Dashboard, Service Request & Category)
-   ========================================================================== */
-.sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  z-index: 40;
-  width: 240px;
-  background-color: var(--sr-navy);
-  color: #FFFFFF;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 28px 16px 14px;
-  overflow-y: auto;
-  user-select: none;
-}
-
-.logo-box {
-  text-align: center;
-  margin-bottom: 28px;
-  padding: 0 4px;
-}
-
-.logo-box h2 {
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  color: #FFFFFF;
-  line-height: 1;
-  margin: 0;
-}
-
-.logo-box span {
-  display: block;
-  font-size: 8.5px;
-  font-weight: 600;
-  letter-spacing: 2px;
-  color: rgba(255, 255, 255, 0.8);
-  margin-top: 6px;
-  text-transform: uppercase;
-}
-
-.nav-menu {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0;
-  margin: 0;
-}
-
-.nav-menu li {
-  list-style: none;
-}
-
-.nav-menu a {
-  display: block;
-  width: 100%;
-  text-align: center;
-  padding: 11px 14px;
-  border-radius: 14px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  color: #FFFFFF;
-  text-decoration: none;
-  line-height: 1.35;
-  transition: 0.2s ease;
-}
-
-.nav-menu a:hover {
-  background-color: rgba(255, 255, 255, 0.14);
-}
-
-.nav-menu a.active {
-  background-color: var(--sr-pill);
-  color: var(--sr-navy);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-}
-
-/* ==========================================================================
-   MAIN CONTENT CANVAS & PAGE HEADER
-   ========================================================================== */
-.main {
-  margin-left: 240px;
-  min-height: 100vh;
-  padding: 36px 42px;
-  width: calc(100% - 240px);
-}
-
-.main h2 {
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--sr-navy);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  margin-bottom: 22px;
-}
-
-/* ==========================================================================
-   TOOLBAR, SEARCH & FILTER
-   ========================================================================== */
 .toolbar {
   display: flex;
   align-items: center;
@@ -260,9 +130,6 @@ body {
   transform: translateY(-1px);
 }
 
-/* ==========================================================================
-   PACKAGE LIST TABLE
-   ========================================================================== */
 .table-wrap {
   overflow-x: auto;
   max-width: 1050px;
@@ -413,9 +280,6 @@ body {
   color: var(--sr-navy);
 }
 
-/* ==========================================================================
-   TOAST / FLASH BANNERS & DELETE POPUP
-   ========================================================================== */
 .flash {
   max-width: 1050px;
   background-color: #DCFCE7;
@@ -526,18 +390,11 @@ body {
   background: #B91C1C;
 }
 
-/* ==========================================================================
-   ADD / EDIT PACKAGE & CONFIRMATION WIZARD
-   ========================================================================== */
 .title-row {
   display: flex;
   align-items: center;
   gap: 14px;
   margin-bottom: 20px;
-}
-
-.title-row h2 {
-  margin-bottom: 0;
 }
 
 .btn-back {
@@ -792,18 +649,7 @@ body {
   line-height: 1.4;
 }
 
-/* ==========================================================================
-   RESPONSIVE ADJUSTMENTS
-   ========================================================================== */
 @media (max-width: 960px) {
-  .sidebar {
-    width: 185px;
-  }
-  .main {
-    margin-left: 185px;
-    width: calc(100% - 185px);
-    padding: 24px 20px;
-  }
   .btn-add {
     margin-left: 0;
   }

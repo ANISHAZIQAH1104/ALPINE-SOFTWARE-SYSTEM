@@ -31,8 +31,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Packages - Alpine</title>
+    <link rel="stylesheet" type="text/css" href="<%= ctx %>/css/companyPackage.css">
+    <link rel="stylesheet" type="text/css" href="<%= ctx %>/css/package.css?v=<%= System.currentTimeMillis() %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="<%= ctx %>/css/package.css?v=<%= System.currentTimeMillis() %>">
 </head>
 <body>
 
@@ -40,8 +41,8 @@
         <jsp:param name="activeMenu" value="package" />
     </jsp:include>
 
-    <main class="main">
-        <h2>Package Management</h2>
+    <main class="main-content">
+        <h1 class="page-title">PACKAGE MANAGEMENT</h1>
 
         <% if (flashError != null) { %>
         <div class="flash error"><%= esc(flashError) %></div>

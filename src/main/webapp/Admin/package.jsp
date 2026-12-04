@@ -131,8 +131,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><%= esc(pageTitle) %> - Alpine</title>
+    <link rel="stylesheet" type="text/css" href="<%= ctx %>/css/companyPackage.css">
+    <link rel="stylesheet" type="text/css" href="<%= ctx %>/css/package.css?v=<%= System.currentTimeMillis() %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="<%= ctx %>/css/package.css?v=<%= System.currentTimeMillis() %>">
 </head>
 <body>
 
@@ -140,7 +141,7 @@
         <jsp:param name="activeMenu" value="package" />
     </jsp:include>
 
-    <main class="main">
+    <main class="main-content">
 
 <% if (isForm) { %>
         <!-- ===================== ADD / EDIT FORM ===================== -->
@@ -148,7 +149,7 @@
             <a href="<%= servletUrl %>" class="btn-back" title="Back to packages">
                 <svg viewBox="0 0 24 24" width="16" height="16"><path d="M15 5l-7 7 7 7"/></svg>
             </a>
-            <h2>Package Management</h2>
+            <h1 class="page-title" style="margin-bottom: 0;">PACKAGE MANAGEMENT</h1>
         </div>
 
         <% if (!isEdit) { %>
@@ -281,7 +282,7 @@
             <a href="<%= servletUrl %>?view=add" class="btn-back" title="Previous">
                 <svg viewBox="0 0 24 24" width="16" height="16"><path d="M15 5l-7 7 7 7"/></svg>
             </a>
-            <h2>Package Management</h2>
+            <h1 class="page-title" style="margin-bottom: 0;">PACKAGE MANAGEMENT</h1>
         </div>
 
         <div class="stepper">
@@ -315,7 +316,7 @@
 
 <% } else { %>
         <!-- ===================== PACKAGE LIST ===================== -->
-        <h2>Package Management</h2>
+        <h1 class="page-title">PACKAGE MANAGEMENT</h1>
 
         <% if (flashSuccess != null) { %>
         <div class="flash"><%= esc(flashSuccess) %></div>

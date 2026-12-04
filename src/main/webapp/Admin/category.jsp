@@ -79,8 +79,9 @@ public String getProp(Object obj, String getterName) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Alpine Software Solutions - Category Management</title>
+    <link rel="stylesheet" type="text/css" href="<%= ctx %>/css/companyPackage.css">
+    <link rel="stylesheet" type="text/css" href="<%= ctx %>/css/category.css?v=<%= System.currentTimeMillis() %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="<%= ctx %>/css/category.css?v=<%= System.currentTimeMillis() %>">
 </head>
 <body>
 
@@ -91,7 +92,7 @@ public String getProp(Object obj, String getterName) {
 <!-- ================================================================== -->
 <!-- MAIN CONTENT CANVAS                                                -->
 <!-- ================================================================== -->
-<main class="alpine-main">
+<main class="main-content">
     <div class="alpine-container">
 
         <!-- Session Success Alert -->

@@ -1,9 +1,7 @@
 /* ==========================================================================
    ALPINE SOFTWARE SOLUTIONS - CATEGORY MANAGEMENT STYLESHEET (category.css)
-   Selaras sepenuhnya dengan tipografi, warna & skala Service Request (240px)
+   Menggunakan sidebar & layout utama daripada companyPackage.css
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
-
 :root {
   --alpine-navy: #292678;
   --alpine-navy-dark: #1E1B5E;
@@ -16,33 +14,6 @@
   --alpine-bg: #F4F5FF;
   --alpine-border: #C7D2FE;
   --alpine-border-hover: #B4C5FF;
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-button,
-input,
-select,
-textarea {
-  font-family: 'Poppins', sans-serif;
-}
-
-body {
-  font-family: 'Poppins', sans-serif;
-  background-color: var(--alpine-bg);
-  color: #111111;
-  margin: 0;
-  padding: 0;
-  -webkit-font-smoothing: antialiased;
-}
-
-::selection {
-  background-color: var(--alpine-periwinkle);
-  color: var(--alpine-navy);
 }
 
 .hidden {
@@ -64,128 +35,8 @@ body {
   }
 }
 
-/* ==========================================================================
-   PERSISTENT FIXED LEFT SIDEBAR (240px - Sama seperti Dashboard & Service Request)
-   ========================================================================== */
-.sidebar,
-.alpine-sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  z-index: 40;
-  width: 240px;
-  background-color: var(--alpine-navy);
-  color: #FFFFFF;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 28px 16px 14px;
-  overflow-y: auto;
-  user-select: none;
-}
-
-.logo-box,
-.alpine-brand {
-  text-align: center;
-  margin-bottom: 28px;
-  padding: 0 4px;
-}
-
-.logo-box h2,
-.alpine-brand-title {
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  color: #FFFFFF;
-  line-height: 1;
-  margin: 0;
-}
-
-.alpine-brand-logo {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.alpine-brand-swoosh {
-  width: 28px;
-  height: 14px;
-  position: absolute;
-  left: -6px;
-  bottom: 2px;
-  pointer-events: none;
-}
-
-.logo-box span,
-.alpine-brand-subtitle {
-  display: block;
-  font-size: 8.5px;
-  font-weight: 600;
-  letter-spacing: 2px;
-  color: rgba(255, 255, 255, 0.8);
-  margin-top: 6px;
-  text-transform: uppercase;
-}
-
-.nav-menu,
-.alpine-nav {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0;
-  margin: 0;
-}
-
-.nav-menu li {
-  list-style: none;
-}
-
-.nav-menu a,
-.alpine-nav-link {
-  display: block;
-  width: 100%;
-  text-align: center;
-  padding: 11px 14px;
-  border-radius: 14px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  color: #FFFFFF;
-  text-decoration: none;
-  line-height: 1.35;
-  transition: 0.2s ease;
-}
-
-.nav-menu a:hover,
-.alpine-nav-link:hover {
-  background-color: rgba(255, 255, 255, 0.14);
-}
-
-.nav-menu a.active,
-.alpine-nav-link.active {
-  background-color: var(--alpine-periwinkle);
-  color: var(--alpine-navy);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-}
-
-/* ==========================================================================
-   MAIN CONTENT CANVAS & HEADERS
-   ========================================================================== */
-.main,
-.alpine-main {
-  margin-left: 240px;
-  min-height: 100vh;
-  padding: 36px 42px;
-  width: calc(100% - 240px);
-}
-
 .alpine-container {
   max-width: 1050px;
-  margin: 0 auto;
 }
 
 .page-header-row {
@@ -204,16 +55,6 @@ body {
   margin-bottom: 24px;
 }
 
-.page-title {
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--alpine-navy);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  line-height: 1.2;
-  margin: 0;
-}
-
 .page-subtitle {
   font-size: 13px;
   color: var(--alpine-muted-indigo);
@@ -226,7 +67,7 @@ body {
 }
 
 /* ==========================================================================
-   BUTTONS & BADGES (Seragam dengan Service Request)
+   BUTTONS & BADGES
    ========================================================================== */
 .btn-add-primary {
   display: inline-flex;
@@ -457,7 +298,7 @@ body {
 }
 
 /* ==========================================================================
-   CATEGORY CARDS LIST (Seragam dengan .sr-grid-row)
+   CATEGORY CARDS LIST
    ========================================================================== */
 .category-list {
   display: flex;
@@ -540,7 +381,7 @@ body {
 }
 
 /* ==========================================================================
-   2-STEP PROGRESS STEPPER (Sama dengan .sr-stepper)
+   2-STEP PROGRESS STEPPER
    ========================================================================== */
 .stepper-wrapper {
   max-width: 360px;
@@ -614,7 +455,7 @@ body {
 }
 
 /* ==========================================================================
-   PERIWINKLE FORM CARD & CONFIRMATION CARD (Sama dengan .sr-wizard-card)
+   PERIWINKLE FORM CARD & CONFIRMATION CARD
    ========================================================================== */
 .periwinkle-card {
   background-color: var(--alpine-periwinkle);
@@ -809,16 +650,6 @@ body {
    RESPONSIVE ADJUSTMENTS
    ========================================================================== */
 @media (max-width: 960px) {
-  .sidebar,
-  .alpine-sidebar {
-    width: 185px;
-  }
-  .main,
-  .alpine-main {
-    margin-left: 185px;
-    width: calc(100% - 185px);
-    padding: 24px 20px;
-  }
   .category-card {
     flex-direction: column;
     align-items: flex-start;
