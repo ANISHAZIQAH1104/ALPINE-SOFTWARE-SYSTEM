@@ -98,31 +98,42 @@
   background-color: var(--sr-navy);
   color: #FFFFFF;
   text-decoration: none;
-  padding: 10px 24px;
+  padding: 10px 26px;
   border-radius: 16px;
   font-size: 13px;
   font-weight: 700;
+  text-align: center;
   letter-spacing: 0.5px;
   text-transform: uppercase;
+  box-shadow: 0 3px 8px rgba(41, 38, 120, 0.2);
+  transition: 0.2s;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 3px 8px rgba(41, 38, 120, 0.2);
-  transition: 0.2s;
 }
 
 .btn-add br {
   display: none;
 }
 
+.btn-add svg circle,
+.btn-add .plus-circle {
+  display: none;
+}
+
 .btn-add svg {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: #FFFFFF;
-  stroke-width: 2.2;
+  stroke-width: 3.4;
   flex-shrink: 0;
+}
+
+.btn-add i {
+  font-size: 15px;
+  color: #FFFFFF;
 }
 
 .btn-add:hover {

@@ -120,8 +120,8 @@
 <head>
     <meta charset="UTF-8">
     <title>Staff Management - Alpine Software Solutions</title>
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css">
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/serviceRequest.css">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css?v=<%= System.currentTimeMillis() %>">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/serviceRequest.css?v=<%= System.currentTimeMillis() %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         .sm-wrapper { max-width: 1080px; }
@@ -134,19 +134,32 @@
         .sm-subtitle { font-size: 13px; color: #5A6599; font-weight: 500; margin-top: 4px; }
 
         .btn-open-register {
-            background-color: #292678; color: #FFFFFF; border: none;
-            padding: 12px 22px; border-radius: 22px; font-size: 12.5px; font-weight: 800;
-            letter-spacing: 0.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 9px;
-            box-shadow: 0 6px 14px rgba(41, 38, 120, 0.22); transition: all 0.2s ease;
+            background-color: #292678;
+            color: #FFFFFF;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 16px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 3px 8px rgba(41, 38, 120, 0.2);
+            transition: all 0.2s ease;
         }
         .btn-open-register:hover {
-            background-color: #1B1854; transform: translateY(-2px);
-            box-shadow: 0 8px 18px rgba(41, 38, 120, 0.28);
+            background-color: #1D1A5B;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px rgba(41, 38, 120, 0.24);
         }
-        .btn-open-register .plus-circle {
-            width: 20px; height: 20px; border-radius: 50%; background-color: #FFFFFF;
-            color: #292678; display: inline-flex; align-items: center; justify-content: center;
-            font-size: 14px; font-weight: 900; line-height: 1;
+        .btn-open-register i {
+            font-size: 15px;
+            color: #FFFFFF;
         }
 
         /* Toast Maklum Balas */
@@ -325,7 +338,8 @@
                 </div>
 
                 <button type="button" class="btn-open-register" onclick="openRegisterModal()">
-                    <span class="plus-circle">+</span> REGISTER STAFF
+                    <i class="fa-solid fa-plus"></i>
+                    <span>REGISTER STAFF</span>
                 </button>
             </div>
 

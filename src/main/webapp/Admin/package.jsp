@@ -131,8 +131,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><%= esc(pageTitle) %> - Alpine</title>
-    <link rel="stylesheet" type="text/css" href="<%= ctx %>/css/companyPackage.css">
-    <link rel="stylesheet" type="text/css" href="<%= ctx %>/css/package.css?v=<%= System.currentTimeMillis() %>">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css?v=<%= System.currentTimeMillis() %>">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/package.css?v=<%= System.currentTimeMillis() %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 <body>
@@ -340,8 +340,8 @@
             </div>
 
             <a href="<%= servletUrl %>?view=add&new=1" class="btn-add">
-                <svg viewBox="0 0 24 24" width="22" height="20"><circle cx="12" cy="12" r="10"/><path d="M12 7v10M7 12h10"/></svg>
-                <span>Add<br>Package</span>
+                <i class="fa-solid fa-plus"></i>
+                <span>ADD PACKAGE</span>
             </a>
         </div>
 
