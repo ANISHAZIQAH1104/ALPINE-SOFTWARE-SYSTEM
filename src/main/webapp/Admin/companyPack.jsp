@@ -31,39 +31,8 @@
 <head>
     <meta charset="UTF-8">
     <title>Company Management - Alpine Software Solutions</title>
-    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css?v=<%= System.currentTimeMillis() %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        .search-wrapper {
-            position: relative;
-            width: 100%;
-            max-width: 420px;
-        }
-        .search-wrapper .search-icon {
-            position: absolute;
-            left: 16px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #5A6599;
-            pointer-events: none;
-        }
-        .search-wrapper .search-input {
-            width: 100%;
-            padding: 11px 16px 11px 42px;
-            border-radius: 20px;
-            border: 1.5px solid #C7D2FE;
-            background-color: #FFFFFF;
-            font-size: 13px;
-            color: #1E1B4B;
-            outline: none;
-            box-sizing: border-box;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-        .search-wrapper .search-input:focus {
-            border-color: #292678;
-            box-shadow: 0 0 0 3px rgba(41, 38, 120, 0.1);
-        }
-    </style>
 </head>
 <body>
 
@@ -95,9 +64,9 @@
         <!-- Header & Button Add -->
         <div class="list-header">
             <h3>COMPANY LIST</h3>
-            <a href="${pageContext.request.contextPath}/CompanyServlet?action=addForm" class="btn-add-company">
+            <a href="${pageContext.request.contextPath}/Admin/addFormComp.jsp" class="btn-add-company">
                 <span class="plus-circle">+</span>
-                <span>ADD<br>COMPANY &amp; PACKAGE</span>
+                <span>ADD COMPANY &amp; PACKAGE</span>
             </a>
         </div>
 
