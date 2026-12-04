@@ -25,14 +25,15 @@ public class AuthServlet extends HttpServlet {
         User user = userDAO.authenticate(username, password);
 
         if (user != null) {
-            HttpSession session = request.getSession();
+            HttpSession session = request.getSession(true);
             session.setAttribute("loggedUser", user);
             session.setAttribute("userID", user.getUserID());
             session.setAttribute("username", user.getUsername());
             session.setAttribute("userRole", user.getUserRole());
+            session.setAttribute("role", user.getUserRole());
             session.setAttribute("userLevel", user.getUserLevel());
 
-            if ("Admin".equalsIgnoreCase(user.getUserRole())) {
+            if ("Admin".equalsIgnoreCase(user.getUserRole()) && user.getUserLevel() == 3) {
                 response.sendRedirect(request.getContextPath() + "/Admin/dashboard.jsp");
             } else {
                 response.sendRedirect(request.getContextPath() + "/Staff/dashboard.jsp");
@@ -54,5 +55,26 @@ public class AuthServlet extends HttpServlet {
             }
             response.sendRedirect(request.getContextPath() + "/login.jsp");
         }
+    }
+
+    public static boolean isAdminLevel3(HttpSession session) {
+        if (session == null) return false;
+
+        Object roleObj = session.getAttribute("userRole") != null
+                ? session.getAttribute("userRole")
+                : session.getAttribute("role");
+        Object lvlObj = session.getAttribute("userLevel");
+
+        String role = (roleObj != null) ? roleObj.toString().trim() : "";
+        int level = 0;
+        if (lvlObj instanceof Integer) {
+            level = (Integer) lvlObj;
+        } else if (lvlObj != null) {
+            try {
+                level = Integer.parseInt(lvlObj.toString().trim());
+            } catch (NumberFormatException ignored) {}
+        }
+
+        return "ADMIN".equalsIgnoreCase(role) && level == 3;
     }
 }

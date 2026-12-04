@@ -24,13 +24,12 @@ public class CategoryServlet extends HttpServlet {
         request.setAttribute("categoryList", categoryDAO.getAllCategories());
         request.setAttribute("nextCategoryId", categoryDAO.getNextCategoryID());
 
-        String role = (String) session.getAttribute("role");
-        boolean isStaff = "STAFF".equalsIgnoreCase(role)
-                || request.getServletPath().equalsIgnoreCase("/CategoryStaffServlet");
+        boolean canManage = AuthServlet.isAdminLevel3(session)
+                && !request.getServletPath().equalsIgnoreCase("/CategoryStaffServlet");
 
-        String target = isStaff
-                ? resolveJspPath(request, "/Staff/category.jsp", "/staff/category.jsp")
-                : resolveJspPath(request, "/Admin/category.jsp", "/admin/category.jsp");
+        String target = canManage
+                ? resolveJspPath(request, "/Admin/category.jsp", "/admin/category.jsp")
+                : resolveJspPath(request, "/Staff/category.jsp", "/staff/category.jsp");
 
         request.getRequestDispatcher(target).forward(request, response);
     }
@@ -46,9 +45,8 @@ public class CategoryServlet extends HttpServlet {
             return;
         }
 
-        String role = (String) session.getAttribute("role");
-        if ("STAFF".equalsIgnoreCase(role)) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Staff cannot modify categories.");
+        if (!AuthServlet.isAdminLevel3(session)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Only Level 3 Admin can modify categories.");
             return;
         }
 

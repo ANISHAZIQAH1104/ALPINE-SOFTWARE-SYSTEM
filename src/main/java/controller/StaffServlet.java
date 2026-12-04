@@ -21,8 +21,9 @@ public class StaffServlet extends HttpServlet {
             return;
         }
         request.setAttribute("staffList", userDAO.getAllUsers());
-        String role = (String) session.getAttribute("role");
-        String target = "STAFF".equalsIgnoreCase(role) ? "/Staff/staff.jsp" : "/Admin/staff.jsp";
+        String target = AuthServlet.isAdminLevel3(session)
+                ? "/Admin/staff.jsp"
+                : "/Staff/staff.jsp";
         request.getRequestDispatcher(target).forward(request, response);
     }
 
@@ -36,9 +37,10 @@ public class StaffServlet extends HttpServlet {
             return;
         }
 
-        // Sekat sebarang tindakan daftar / ubah status jika pengguna bukan ADMIN
-        String role = (String) session.getAttribute("role");
-        if (!"ADMIN".equalsIgnoreCase(role)) {
+        // Sekat sebarang tindakan daftar / ubah status jika bukan Admin Level 3
+        if (!AuthServlet.isAdminLevel3(session)) {
+            session.setAttribute("toastMsg", "Access Denied: Only Level 3 Admin can perform this action.");
+            session.setAttribute("toastType", "error");
             response.sendRedirect(request.getContextPath() + "/StaffServlet");
             return;
         }

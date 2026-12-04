@@ -25,8 +25,9 @@ public class PackageServlet extends HttpServlet {
         List<Package> packageList = packageDAO.getAllPackages();
         request.setAttribute("packageList", packageList);
 
-        String role = (String) session.getAttribute("role");
-        String target = "STAFF".equalsIgnoreCase(role) ? "/Staff/package.jsp" : "/Admin/package.jsp";
+        String target = AuthServlet.isAdminLevel3(session)
+                ? "/Admin/package.jsp"
+                : "/Staff/package.jsp";
         request.getRequestDispatcher(target).forward(request, response);
     }
 
@@ -40,9 +41,8 @@ public class PackageServlet extends HttpServlet {
             return;
         }
 
-        String role = (String) session.getAttribute("role");
-        if ("STAFF".equalsIgnoreCase(role)) {
-            session.setAttribute("flashError", "You do not have permission to perform this action.");
+        if (!AuthServlet.isAdminLevel3(session)) {
+            session.setAttribute("flashError", "Only Level 3 Admin can perform this action.");
             response.sendRedirect(request.getContextPath() + "/PackageServlet");
             return;
         }

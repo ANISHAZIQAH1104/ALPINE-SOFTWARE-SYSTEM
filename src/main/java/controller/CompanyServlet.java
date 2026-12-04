@@ -25,29 +25,43 @@ public class CompanyServlet extends HttpServlet {
             return;
         }
 
+        boolean canManage = AuthServlet.isAdminLevel3(session);
         String action = request.getParameter("action");
 
         if ("addForm".equals(action)) {
+            if (!canManage) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Only Level 3 Admin can add companies.");
+                return;
+            }
             request.setAttribute("packageList", packageDAO.getAllPackages());
             request.getRequestDispatcher("/Admin/addFormComp.jsp").forward(request, response);
             return;
+
+        } else if ("edit".equals(action)) {
+            if (!canManage) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Only Level 3 Admin can edit companies.");
+                return;
+            }
+            int compID = Integer.parseInt(request.getParameter("id"));
+            request.setAttribute("company", companyDAO.getCompanyById(compID));
+            request.getRequestDispatcher("/Admin/editCompanyPack.jsp").forward(request, response);
+            return;
+
         } else if ("view".equals(action)) {
             int compID = Integer.parseInt(request.getParameter("id"));
             request.setAttribute("company", companyDAO.getCompanyById(compID));
             request.setAttribute("companyPackageList", companyDAO.getCompanyPackagesByCompId(compID));
             request.setAttribute("packageList", packageDAO.getAllPackages());
-            request.getRequestDispatcher("/Admin/viewCompany.jsp").forward(request, response);
+            String viewTarget = canManage ? "/Admin/viewCompany.jsp" : "/Staff/viewCompany.jsp";
+            request.getRequestDispatcher(viewTarget).forward(request, response);
             return;
-        } else if ("edit".equals(action)) {
-            int compID = Integer.parseInt(request.getParameter("id"));
-            request.setAttribute("company", companyDAO.getCompanyById(compID));
-            request.getRequestDispatcher("/Admin/editCompanyPack.jsp").forward(request, response);
-            return;
+
         } else if ("viewAccounts".equals(action)) {
             int compID = Integer.parseInt(request.getParameter("id"));
             request.setAttribute("company", companyDAO.getCompanyById(compID));
             request.setAttribute("companyPackageList", companyDAO.getCompanyPackagesByCompId(compID));
-            request.getRequestDispatcher("/Admin/viewAccounts.jsp").forward(request, response);
+            String accTarget = canManage ? "/Admin/viewAccounts.jsp" : "/Staff/viewAccounts.jsp";
+            request.getRequestDispatcher(accTarget).forward(request, response);
             return;
         }
 
@@ -60,8 +74,7 @@ public class CompanyServlet extends HttpServlet {
         request.setAttribute("companyPackageList", companyDAO.getAllCompanyPackages());
         request.setAttribute("packageList", packageDAO.getAllPackages());
 
-        String role = (String) session.getAttribute("role");
-        String target = "STAFF".equalsIgnoreCase(role) ? "/Staff/companyPack.jsp" : "/Admin/companyPack.jsp";
+        String target = canManage ? "/Admin/companyPack.jsp" : "/Staff/companyPack.jsp";
         request.getRequestDispatcher(target).forward(request, response);
     }
 
@@ -70,7 +83,17 @@ public class CompanyServlet extends HttpServlet {
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
         HttpSession session = request.getSession(false);
-        int userID = (session != null && session.getAttribute("userID") != null) ? (int) session.getAttribute("userID") : 1;
+        if (session == null || session.getAttribute("username") == null) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
+
+        if (!AuthServlet.isAdminLevel3(session)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Only Level 3 Admin can modify company records.");
+            return;
+        }
+
+        int userID = (session.getAttribute("userID") != null) ? (int) session.getAttribute("userID") : 1;
         String action = request.getParameter("action");
 
         if ("addCompany".equals(action)) {
@@ -83,6 +106,7 @@ public class CompanyServlet extends HttpServlet {
             companyDAO.addCompany(c);
             response.sendRedirect(request.getContextPath() + "/CompanyServlet?msg=Company+added+successfully");
             return;
+
         } else if ("updateCompany".equals(action)) {
             Company c = new Company();
             c.setCompID(Integer.parseInt(request.getParameter("compID")));
@@ -93,6 +117,7 @@ public class CompanyServlet extends HttpServlet {
             companyDAO.updateCompany(c);
             response.sendRedirect(request.getContextPath() + "/CompanyServlet?msg=Company+details+updated+successfully");
             return;
+
         } else if ("assignPackage".equals(action)) {
             CompanyPackage cp = new CompanyPackage();
             cp.setCompAcc(request.getParameter("compAcc"));

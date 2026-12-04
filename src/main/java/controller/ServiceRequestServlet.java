@@ -28,11 +28,15 @@ public class ServiceRequestServlet extends HttpServlet {
             return;
         }
 
-        String role   = (String) session.getAttribute("role");
-        String folder = "STAFF".equalsIgnoreCase(role) ? "/Staff" : "/Admin";
+        boolean canManage = AuthServlet.isAdminLevel3(session);
+        String folder = canManage ? "/Admin" : "/Staff";
         String action = request.getParameter("action");
 
         if ("newForm".equals(action)) {
+            if (!canManage) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Only Level 3 Admin can create new service requests.");
+                return;
+            }
             request.setAttribute("requestList", srDAO.getAllRequests());
             request.setAttribute("companyPackageList", companyDAO.getAllCompanyPackages());
             request.setAttribute("categoryList", categoryDAO.getAllCategories());
@@ -67,7 +71,17 @@ public class ServiceRequestServlet extends HttpServlet {
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
         HttpSession session = request.getSession(false);
-        int userID = (session != null && session.getAttribute("userID") != null) ? (int) session.getAttribute("userID") : 1;
+        if (session == null || session.getAttribute("username") == null) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
+
+        if (!AuthServlet.isAdminLevel3(session)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Only Level 3 Admin can create or modify service requests.");
+            return;
+        }
+
+        int userID = (session.getAttribute("userID") != null) ? (int) session.getAttribute("userID") : 1;
         String action = request.getParameter("action");
 
         if ("createNew".equals(action)) {
