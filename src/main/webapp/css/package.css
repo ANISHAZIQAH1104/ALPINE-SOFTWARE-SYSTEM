@@ -103,13 +103,14 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #fff;
-  border: 1px solid #c7d2fe;
+  background: #fff;             
   border-radius: 24px;
   padding: 6px 8px 6px 16px;
   width: 100%;
   max-width: 420px;
+  border: 1px solid #c7d2fe;
 }
+
 .search-box svg { fill: none; stroke: #222; stroke-width: 2; flex-shrink: 0; }
 .search-box input {
   flex: 1;
@@ -239,7 +240,7 @@ body {
   .btn-add { margin-left: 0; }
 }
 
-/* ---------- Message banner (used by several pages) ---------- */
+/* ---------- Message banner ---------- */
 .flash {
   background: #dff5e0;
   border: 1px solid var(--green);
