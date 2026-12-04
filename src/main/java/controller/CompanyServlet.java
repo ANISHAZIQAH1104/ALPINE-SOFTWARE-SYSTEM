@@ -83,7 +83,7 @@ public class CompanyServlet extends HttpServlet {
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
         HttpSession session = request.getSession(false);
-        if (session == null || session.getAttribute("username") == null) {
+        if (session == null || session.getAttribute("username") == null || session.getAttribute("userID") == null) {
             response.sendRedirect(request.getContextPath() + "/login.jsp");
             return;
         }
@@ -93,7 +93,7 @@ public class CompanyServlet extends HttpServlet {
             return;
         }
 
-        int userID = (session.getAttribute("userID") != null) ? (int) session.getAttribute("userID") : 1;
+        int userID = (int) session.getAttribute("userID");
         String action = request.getParameter("action");
 
         if ("addCompany".equals(action)) {
