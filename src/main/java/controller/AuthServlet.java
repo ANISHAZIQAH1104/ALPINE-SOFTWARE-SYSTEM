@@ -25,19 +25,23 @@ public class AuthServlet extends HttpServlet {
         User user = userDAO.authenticate(username, password);
 
         if (user != null) {
+            String role = (user.getUserRole() != null) ? user.getUserRole().trim().toUpperCase() : "STAFF";
+            boolean isAdmin = "ADMIN".equals(role);
+            int level = isAdmin ? 3 : user.getUserLevel();
+
+            // Selaraskan objek user supaya ADMIN sentiasa dianggap Level 3 tanpa mengira userID
+            user.setUserRole(role);
+            user.setUserLevel(level);
+
             HttpSession session = request.getSession(true);
             session.setAttribute("loggedUser", user);
             session.setAttribute("userID", user.getUserID());
             session.setAttribute("username", user.getUsername());
-            session.setAttribute("userRole", user.getUserRole());
-            session.setAttribute("role", user.getUserRole());
-            session.setAttribute("userLevel", user.getUserLevel());
+            session.setAttribute("userRole", role);
+            session.setAttribute("role", role);
+            session.setAttribute("userLevel", level);
 
-            if ("Admin".equalsIgnoreCase(user.getUserRole()) && user.getUserLevel() == 3) {
-                response.sendRedirect(request.getContextPath() + "/Admin/dashboard.jsp");
-            } else {
-                response.sendRedirect(request.getContextPath() + "/Staff/dashboard.jsp");
-            }
+            response.sendRedirect(request.getContextPath() + "/DashboardServlet");
         } else {
             request.setAttribute("errorMsg", "Invalid username or password!");
             request.getRequestDispatcher("/login.jsp").forward(request, response);
@@ -54,7 +58,9 @@ public class AuthServlet extends HttpServlet {
                 session.invalidate();
             }
             response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
         }
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
     }
 
     public static boolean isAdminLevel3(HttpSession session) {
@@ -66,6 +72,10 @@ public class AuthServlet extends HttpServlet {
         Object lvlObj = session.getAttribute("userLevel");
 
         String role = (roleObj != null) ? roleObj.toString().trim() : "";
+        if ("ADMIN".equalsIgnoreCase(role)) {
+            return true;
+        }
+
         int level = 0;
         if (lvlObj instanceof Integer) {
             level = (Integer) lvlObj;
@@ -75,6 +85,6 @@ public class AuthServlet extends HttpServlet {
             } catch (NumberFormatException ignored) {}
         }
 
-        return "ADMIN".equalsIgnoreCase(role) && level == 3;
+        return level == 3;
     }
 }
