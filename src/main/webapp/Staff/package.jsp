@@ -36,7 +36,7 @@
 </head>
 <body>
 
-    <%@ include file="/WEB-INF/includes/sidebar.jspf" %>
+    <%@ include file="/includes/sidebar.jsp" %>
 
     <main class="main">
         <h2>Package Management</h2>
