@@ -20,7 +20,6 @@
 
     String ctx = request.getContextPath();
     String servletUrl = ctx + "/PackageServlet";
-    String activePage = "package";
 
     @SuppressWarnings("unchecked")
     List<Package> packageList = (List<Package>) request.getAttribute("packageList");
@@ -43,6 +42,33 @@
 
     if ("add".equals(view) && request.getParameter("new") != null) {
         session.removeAttribute("draftPackage");
+    }
+
+    if ("POST".equalsIgnoreCase(request.getMethod()) && "draft".equals(request.getParameter("stage"))) {
+        try {
+            String n = request.getParameter("packageName");
+            String desc = request.getParameter("packageDesc");
+            double pr = Double.parseDouble(request.getParameter("packagePrice"));
+            int days = Integer.parseInt(request.getParameter("durationDays"));
+            String st = "UNACTIVE".equals(request.getParameter("packageStatus")) ? "UNACTIVE" : "ACTIVE";
+            int uid = (session.getAttribute("userID") != null) ? (int) session.getAttribute("userID") : 1;
+
+            Package dObj = new Package();
+            dObj.setPackageName(n != null ? n.trim() : "");
+            dObj.setPackagePrice(pr);
+            dObj.setPackageDesc(desc != null ? desc.trim() : "");
+            dObj.setDurationDays(days);
+            dObj.setPackageStatus(st);
+            dObj.setUserID(uid);
+            session.setAttribute("draftPackage", dObj);
+            response.sendRedirect(servletUrl + "?view=confirm");
+            return;
+        } catch (Exception ex) {
+            flashError = "Please enter valid values before proceeding.";
+            view = "add";
+            isForm = true;
+            isEdit = false;
+        }
     }
 
     Package draft = (Package) session.getAttribute("draftPackage");
@@ -105,14 +131,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><%= esc(pageTitle) %> - Alpine</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="<%= ctx %>/css/package.css?v=<%= System.currentTimeMillis() %>">
-    <% if (!"list".equals(view)) { %>
-    <link rel="stylesheet" href="<%= ctx %>/css/addPackage.css?v=<%= System.currentTimeMillis() %>">
-    <% } %>
 </head>
 <body>
 
-    <%@ include file="/includes/sidebar.jsp" %>
+    <jsp:include page="/includes/sidebar.jsp">
+        <jsp:param name="activeMenu" value="package" />
+    </jsp:include>
 
     <main class="main">
 
@@ -203,7 +229,7 @@
                 </div>
             </form>
             <% } else { %>
-            <form id="addDraftForm" action="<%= servletUrl %>?view=confirm" method="post">
+            <form id="addDraftForm" action="<%= servletUrl %>?view=add&stage=draft" method="post">
                 <div class="form-grid">
                     <div class="field">
                         <label for="packageName">Package Name</label>
@@ -246,32 +272,6 @@
                     <button type="submit" class="btn-primary">Next</button>
                 </div>
             </form>
-
-            <%
-                if ("POST".equalsIgnoreCase(request.getMethod()) && "add".equals(request.getParameter("stage"))) {
-                    try {
-                        String n = request.getParameter("packageName");
-                        String desc = request.getParameter("packageDesc");
-                        double pr = Double.parseDouble(request.getParameter("packagePrice"));
-                        int days = Integer.parseInt(request.getParameter("durationDays"));
-                        String st = "UNACTIVE".equals(request.getParameter("packageStatus")) ? "UNACTIVE" : "ACTIVE";
-                        int uid = (session.getAttribute("userID") != null) ? (int) session.getAttribute("userID") : 1;
-
-                        Package dObj = new Package();
-                        dObj.setPackageName(n != null ? n.trim() : "");
-                        dObj.setPackagePrice(pr);
-                        dObj.setPackageDesc(desc != null ? desc.trim() : "");
-                        dObj.setDurationDays(days);
-                        dObj.setPackageStatus(st);
-                        dObj.setUserID(uid);
-                        session.setAttribute("draftPackage", dObj);
-                        response.sendRedirect(servletUrl + "?view=confirm");
-                        return;
-                    } catch (Exception ex) {
-                        flashError = "Please enter valid values before proceeding.";
-                    }
-                }
-            %>
             <% } %>
         </div>
 
@@ -411,13 +411,6 @@
     </div>
 
     <script>
-        (function () {
-            var addForm = document.getElementById('addDraftForm');
-            if (addForm) {
-                addForm.action = '<%= servletUrl %>?view=add&stage=draft';
-            }
-        })();
-
         function filterPackages() {
             var keyword = document.getElementById('searchInput').value.toLowerCase();
             var status  = document.getElementById('statusFilter').value;

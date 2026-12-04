@@ -15,7 +15,6 @@
     request.setCharacterEncoding("UTF-8");
 
     String ctx = request.getContextPath();
-    String activePage = "package";
 
     @SuppressWarnings("unchecked")
     List<Package> packageList = (List<Package>) request.getAttribute("packageList");
@@ -32,11 +31,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Packages - Alpine</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="<%= ctx %>/css/package.css?v=<%= System.currentTimeMillis() %>">
 </head>
 <body>
 
-    <%@ include file="/includes/sidebar.jsp" %>
+    <jsp:include page="/includes/sidebar.jsp">
+        <jsp:param name="activeMenu" value="package" />
+    </jsp:include>
 
     <main class="main">
         <h2>Package Management</h2>
@@ -62,7 +64,7 @@
 
         <div class="table-wrap">
             <div class="table">
-                <div class="row head">
+                <div class="row head" style="grid-template-columns: 1.7fr .8fr 2.5fr 1fr .9fr;">
                     <div>Package</div>
                     <div>Price</div>
                     <div>Description</div>
@@ -76,6 +78,7 @@
                     String pStatus = "UNACTIVE".equals(p.getPackageStatus()) ? "UNACTIVE" : "ACTIVE";
                 %>
                 <div class="row item package-row"
+                     style="grid-template-columns: 1.7fr .8fr 2.5fr 1fr .9fr;"
                      data-name="<%= esc(pName.toLowerCase()) %>"
                      data-status="<%= esc(pStatus) %>">
                     <div class="pkg-name">
