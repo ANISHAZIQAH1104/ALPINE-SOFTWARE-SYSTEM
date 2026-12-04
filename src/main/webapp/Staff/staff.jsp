@@ -162,6 +162,13 @@
                         String uRole  = u.getUserRole() != null ? u.getUserRole().toUpperCase() : "STAFF";
                         int uLevel    = u.getUserLevel();
 
+                        // Pastikan ADMIN sentiasa diselaraskan ke Level 3 untuk lencana dan penapis
+                        if ("ADMIN".equals(uRole)) {
+                            uLevel = 3;
+                        } else if (uLevel != 1 && uLevel != 2 && uLevel != 3) {
+                            uLevel = 1;
+                        }
+
                         String rawContact = u.getUserContact() != null ? u.getUserContact().trim() : "";
                         String fName  = uName;
                         String uEmail = "-";
@@ -173,7 +180,6 @@
                             if (parts.length > 1 && !parts[1].isEmpty()) uEmail = parts[1];
                             if (parts.length > 2 && !parts[2].isEmpty()) uPhone = parts[2];
                         } else if (!rawContact.isEmpty()) {
-                            // Untuk rekod lama yang hanya menyimpan nombor telefon dalam userContact
                             uPhone = rawContact;
                         }
 
@@ -185,7 +191,7 @@
                         if (uLevel == 2) {
                             levelBadgeText = "Level 2 • Senior";
                             levelBadgeCss  = "lvl-2";
-                        } else if (uLevel == 3 || "ADMIN".equals(uRole)) {
+                        } else if (uLevel == 3) {
                             levelBadgeText = "Level 3 • Admin";
                             levelBadgeCss  = "lvl-3";
                         }
