@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="controller.AuthServlet" %>
 <%@ page import="java.util.*, model.CompanyPackage, model.Category, model.User, model.ServiceRequest" %>
 <%!
     private String escHtml(String text) {
@@ -20,9 +21,14 @@
     }
 %>
 <%
-    String loggedUser = (String) session.getAttribute("username");
+    String loggedUser = (session != null) ? (String) session.getAttribute("username") : null;
     if (loggedUser == null || loggedUser.trim().isEmpty()) {
         response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
+    }
+
+    if (!AuthServlet.isAdminLevel3(session)) {
+        response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
         return;
     }
 
@@ -42,6 +48,8 @@
         response.sendRedirect(target);
         return;
     }
+
+    boolean hasCategories = !catList.isEmpty();
 
     String mode   = request.getParameter("mode");
     String prevId = request.getParameter("prevId");
@@ -172,6 +180,18 @@
             </div>
         </div>
 
+        <% if (!hasCategories) { %>
+            <div style="max-width: 960px; background-color: #FEE2E2; border: 1.5px solid #EF4444; color: #B91C1C; padding: 14px 20px; border-radius: 16px; font-size: 13px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="fa-solid fa-triangle-exclamation" style="font-size: 17px;"></i>
+                    <span>No Category exists in the database yet. You cannot submit a Service Request until at least one Category is created.</span>
+                </div>
+                <a href="${pageContext.request.contextPath}/CategoryServlet" style="background-color: #B91C1C; color: #FFFFFF; padding: 8px 16px; border-radius: 12px; font-size: 11.5px; font-weight: 700; text-decoration: none; white-space: nowrap;">
+                    + CREATE CATEGORY NOW
+                </a>
+            </div>
+        <% } %>
+
         <!-- STEP PROGRESS BAR -->
         <div class="sr-stepper">
             <div class="sr-step-item active" id="ind-1">
@@ -196,7 +216,7 @@
         </div>
 
         <!-- MAIN FORM -->
-        <form action="${pageContext.request.contextPath}/ServiceRequestServlet" method="post" id="srWizardForm">
+        <form action="${pageContext.request.contextPath}/ServiceRequestServlet" method="post" id="srWizardForm" onsubmit="return validateBeforeSubmit();">
             <input type="hidden" name="action" value="<%= isFollowUp ? "createFollowUp" : "createNew" %>">
             <input type="hidden" name="requestEvidence" id="in-evidence-name" value="">
 
@@ -326,12 +346,16 @@
                         <!-- FORM NEW REQUEST -->
                         <div class="sr-field">
                             <label>Category <span style="color:#DC2626;">*</span></label>
-                            <select name="categoryID" id="in-category" class="sr-pill-input" onchange="syncCategoryTitle()" required>
-                                <option value="" disabled selected>Select Category</option>
-                                <% for (Category cat : catList) { %>
-                                    <option value="<%= cat.getCategoryID() %>" data-catname="<%= escHtml(cat.getCategoryName()) %>">
-                                        <%= escHtml(cat.getCategoryName()) %>
-                                    </option>
+                            <select name="categoryID" id="in-category" class="sr-pill-input" onchange="syncCategoryTitle()" required <%= !hasCategories ? "disabled" : "" %>>
+                                <% if (!hasCategories) { %>
+                                    <option value="" disabled selected>No Category Available — Create a Category First</option>
+                                <% } else { %>
+                                    <option value="" disabled selected>Select Category</option>
+                                    <% for (Category cat : catList) { %>
+                                        <option value="<%= cat.getCategoryID() %>" data-catname="<%= escHtml(cat.getCategoryName()) %>">
+                                            <%= escHtml(cat.getCategoryName()) %>
+                                        </option>
+                                    <% } %>
                                 <% } %>
                             </select>
                         </div>
@@ -515,7 +539,13 @@
 
                 <div class="sr-wizard-footer" style="justify-content: space-between;">
                     <button type="button" class="btn-wizard-back" onclick="showStep(3)">BACK</button>
-                    <button type="submit" class="btn-wizard-next">SUBMIT</button>
+                    <% if (hasCategories) { %>
+                        <button type="submit" class="btn-wizard-next">SUBMIT</button>
+                    <% } else { %>
+                        <button type="button" class="btn-wizard-next" disabled style="opacity: 0.5; cursor: not-allowed;" title="Create at least one Category first">
+                            SUBMIT LOCKED
+                        </button>
+                    <% } %>
                 </div>
             </div>
 
@@ -524,8 +554,8 @@
 
     <script>
         const isFollowUpMode = <%= isFollowUp %>;
+        const hasCategories  = <%= hasCategories %>;
 
-        // Senarai pengguna daripada Oracle DB (UserDAO)
         const dbUsers = [
             <% for (int i = 0; i < staffList.size(); i++) {
                 User u = staffList.get(i);
@@ -587,85 +617,130 @@
             const labelSpan = document.getElementById("upload-filename");
             const hiddenEvidence = document.getElementById("in-evidence-name");
             if (input.files && input.files.length > 0) {
-                const fileName = input.files[0].name;
-                labelSpan.textContent = fileName;
-                if (hiddenEvidence) hiddenEvidence.value = fileName;
+                labelSpan.textContent = input.files[0].name;
+                hiddenEvidence.value = input.files[0].name;
             } else {
                 labelSpan.textContent = "Upload file";
-                if (hiddenEvidence) hiddenEvidence.value = "";
+                hiddenEvidence.value = "";
             }
         }
 
         function showStep(stepNum) {
             for (let i = 1; i <= 4; i++) {
                 const card = document.getElementById("step-" + i);
-                if (card) card.style.display = (i === stepNum) ? "flex" : "none";
-
+                if (card) {
+                    card.style.display = (i === stepNum) ? "flex" : "none";
+                }
                 const ind = document.getElementById("ind-" + i);
-                if (ind) ind.classList.toggle("active", i <= stepNum);
-
+                if (ind) {
+                    ind.classList.toggle("active", i <= stepNum);
+                }
                 if (i < 4) {
                     const line = document.getElementById("line-" + i);
-                    if (line) line.classList.toggle("active", i < stepNum);
-                }
-            }
-            if (stepNum === 4) {
-                populateSummary();
-            }
-        }
-
-        function nextStep(currentStep, targetStep) {
-            const currentCard = document.getElementById("step-" + currentStep);
-            if (currentCard) {
-                const reqInputs = currentCard.querySelectorAll("[required]");
-                for (let inp of reqInputs) {
-                    if (!inp.value || !inp.value.trim()) {
-                        inp.reportValidity();
-                        return;
+                    if (line) {
+                        line.classList.toggle("active", i < stepNum);
                     }
                 }
             }
-            showStep(targetStep);
+        }
+
+        function nextStep(current, target) {
+            if (current === 1) {
+                const cpSelect = document.getElementById("in-cp");
+                if (!cpSelect || !cpSelect.value) {
+                    alert("Please select a Company Subscription Account first.");
+                    return;
+                }
+            } else if (current === 2) {
+                if (!isFollowUpMode) {
+                    if (!hasCategories) {
+                        alert("Cannot proceed: Please create at least one Category first.");
+                        return;
+                    }
+                    const catSelect = document.getElementById("in-category");
+                    const titleInput = document.getElementById("in-title");
+                    if (!catSelect || !catSelect.value) {
+                        alert("Please select a Category.");
+                        return;
+                    }
+                    if (!titleInput || !titleInput.value.trim()) {
+                        alert("Please enter a Request Title.");
+                        return;
+                    }
+                }
+                const remarkInput = document.getElementById("in-remark");
+                if (!remarkInput || !remarkInput.value.trim()) {
+                    alert("Please enter the request remark / follow-up reason.");
+                    return;
+                }
+            } else if (current === 3) {
+                const staffSelect = document.getElementById("in-staff");
+                if (!staffSelect || !staffSelect.value) {
+                    alert("Please select an assigned person.");
+                    return;
+                }
+                if (!isFollowUpMode) {
+                    const dateInput = document.getElementById("in-complete-by");
+                    if (!dateInput || !dateInput.value) {
+                        alert("Please select a Preferred Completion Date.");
+                        return;
+                    }
+                }
+                populateSummary();
+            }
+
+            showStep(target);
         }
 
         function populateSummary() {
             const cpSelect = document.getElementById("in-cp");
-            const cpOpt = cpSelect ? cpSelect.options[cpSelect.selectedIndex] : null;
+            if (cpSelect && cpSelect.selectedIndex >= 0) {
+                const opt = cpSelect.options[cpSelect.selectedIndex];
+                document.getElementById("sum-company").textContent = opt.getAttribute("data-company") || "-";
+                document.getElementById("sum-package").textContent = opt.getAttribute("data-package") || "-";
+                document.getElementById("sum-account").textContent = opt.getAttribute("data-account") || "-";
+            }
 
-            document.getElementById("sum-company").textContent = cpOpt ? (cpOpt.getAttribute("data-company") || "-") : "<%= escJs(prevCompany) %>";
-            document.getElementById("sum-package").textContent = cpOpt ? (cpOpt.getAttribute("data-package") || "-") : "<%= escJs(prevPackage) %>";
-            document.getElementById("sum-account").textContent = cpOpt ? (cpOpt.getAttribute("data-account") || "-") : "<%= escJs(prevAccount) %>";
+            if (isFollowUpMode) {
+                document.getElementById("sum-category").textContent = "<%= escJs(prevCategory) %>";
+            } else {
+                const catSelect = document.getElementById("in-category");
+                const catName = (catSelect && catSelect.selectedIndex >= 0)
+                    ? (catSelect.options[catSelect.selectedIndex].getAttribute("data-catname") || "")
+                    : "";
+                const titleVal = document.getElementById("in-title").value.trim();
+                document.getElementById("sum-category").textContent = catName ? (catName + " — " + titleVal) : titleVal;
+            }
 
-            const titleVal = document.getElementById("in-title") ? document.getElementById("in-title").value : "-";
-            document.getElementById("sum-category").textContent = titleVal || "-";
+            document.getElementById("sum-remark").textContent = document.getElementById("in-remark").value.trim() || "-";
 
-            const remarkVal = document.getElementById("in-remark") ? document.getElementById("in-remark").value : "-";
-            document.getElementById("sum-remark").textContent = remarkVal || "-";
-
-            const evVal = document.getElementById("in-evidence-name") ? document.getElementById("in-evidence-name").value : "";
+            const evVal = document.getElementById("in-evidence-name").value;
             document.getElementById("sum-evidence").textContent = evVal ? evVal : "No file uploaded";
 
             const lvlRadio = document.querySelector('input[name="assignLevel"]:checked');
-            const lvlNum = lvlRadio ? parseInt(lvlRadio.value) : 1;
-            document.getElementById("sum-assign-level").textContent = levelDescriptions[lvlNum] || ("Level " + lvlNum);
+            const lvlVal = lvlRadio ? parseInt(lvlRadio.value, 10) : 1;
+            document.getElementById("sum-assign-level").textContent = levelDescriptions[lvlVal] || ("Level " + lvlVal);
 
-            const staffVal = document.getElementById("in-staff") ? document.getElementById("in-staff").value : "-";
-            document.getElementById("sum-staff").textContent = staffVal || "-";
+            const staffSelect = document.getElementById("in-staff");
+            document.getElementById("sum-staff").textContent = staffSelect ? staffSelect.value : "-";
 
             if (!isFollowUpMode) {
                 const prioRadio = document.querySelector('input[name="priorityLevel"]:checked');
                 document.getElementById("sum-priority").textContent = prioRadio ? prioRadio.value : "Medium";
-
-                const compBy = document.getElementById("in-complete-by") ? document.getElementById("in-complete-by").value : "-";
-                document.getElementById("sum-complete-by").textContent = compBy || "-";
+                document.getElementById("sum-complete-by").textContent = document.getElementById("in-complete-by").value || "-";
             }
         }
 
-        window.addEventListener("DOMContentLoaded", function() {
-            filterStaffByLevel(1);
-            if (!isFollowUpMode) {
-                syncCompanyInfo();
+        function validateBeforeSubmit() {
+            if (!hasCategories) {
+                alert("Service Request cannot be created because no Category exists yet.");
+                return false;
             }
+            return true;
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            filterStaffByLevel(1);
         });
     </script>
 

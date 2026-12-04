@@ -1,4 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="controller.AuthServlet" %>
 <%@ page import="java.util.*, model.ServiceRequest" %>
 <%!
     private String escHtml(String text) {
@@ -13,9 +14,14 @@
 <%
     request.setCharacterEncoding("UTF-8");
 
-    String loggedUser = (String) session.getAttribute("username");
+    String loggedUser = (session != null) ? (String) session.getAttribute("username") : null;
     if (loggedUser == null || loggedUser.trim().isEmpty()) {
         response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
+    }
+
+    if (!AuthServlet.isAdminLevel3(session)) {
+        response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
         return;
     }
 
@@ -28,6 +34,10 @@
     }
 
     String msg = request.getParameter("msg");
+    String flashError = (String) session.getAttribute("flashError");
+    if (flashError != null) {
+        session.removeAttribute("flashError");
+    }
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -51,6 +61,18 @@
             <div style="max-width: 1050px; background-color: #DCFCE7; border: 1.5px solid #22C55E; color: #15803D; padding: 12px 20px; border-radius: 16px; font-size: 13px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 10px;">
                 <i class="fa-solid fa-circle-check" style="font-size: 16px;"></i>
                 <span><%= escHtml(msg) %></span>
+            </div>
+        <% } %>
+
+        <% if (flashError != null && !flashError.trim().isEmpty()) { %>
+            <div style="max-width: 1050px; background-color: #FEE2E2; border: 1.5px solid #EF4444; color: #B91C1C; padding: 12px 20px; border-radius: 16px; font-size: 13px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="fa-solid fa-triangle-exclamation" style="font-size: 16px;"></i>
+                    <span><%= escHtml(flashError) %></span>
+                </div>
+                <a href="${pageContext.request.contextPath}/CategoryServlet" style="background-color: #B91C1C; color: #FFFFFF; padding: 6px 14px; border-radius: 12px; font-size: 11.5px; font-weight: 700; text-decoration: none; white-space: nowrap;">
+                    CREATE CATEGORY
+                </a>
             </div>
         <% } %>
 
