@@ -2,7 +2,6 @@
 <%@ page import="java.util.*" %>
 <%@ page import="java.lang.reflect.Method" %>
 <%!
-// Escape text for HTML body and HTML attribute values
 public String esc(Object val) {
     if (val == null) return "";
     String str = String.valueOf(val);
@@ -21,7 +20,6 @@ public String esc(Object val) {
     return sb.toString();
 }
 
-// Read a getter (e.g. "getCategoryName") from the Category bean by reflection
 public String getProp(Object obj, String getterName) {
     if (obj == null) return "";
     try {
@@ -37,8 +35,19 @@ public String getProp(Object obj, String getterName) {
     request.setCharacterEncoding("UTF-8");
     String ctx = request.getContextPath();
 
+    // 1. Sahkan sesi pengguna
+    if (session == null || session.getAttribute("username") == null) {
+        response.sendRedirect(ctx + "/login.jsp");
+        return;
+    }
+
+    // 2. Pastikan halaman sentiasa melalui CategoryServlet untuk data sebenar dari DB
     @SuppressWarnings("unchecked")
     List<Object> categoryList = (List<Object>) request.getAttribute("categoryList");
+    if (categoryList == null) {
+        response.sendRedirect(ctx + "/CategoryServlet");
+        return;
+    }
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -56,9 +65,6 @@ public String getProp(Object obj, String getterName) {
         <jsp:param name="activeMenu" value="category" />
     </jsp:include>
 
-<!-- ================================================================== -->
-<!-- MAIN CONTENT AREA                                                  -->
-<!-- ================================================================== -->
 <main class="main-content">
     <div class="alpine-container view-fade">
 
@@ -70,7 +76,7 @@ public String getProp(Object obj, String getterName) {
             </div>
         </div>
 
-        <!-- Search Filter Row (White Background) -->
+        <!-- Search Filter Row -->
         <div class="search-bar-row">
             <div class="search-input-wrap">
                 <span class="search-icon">
@@ -100,9 +106,9 @@ public String getProp(Object obj, String getterName) {
             </div>
         </div>
 
-        <!-- Category Cards Container -->
+        <!-- Category Cards Container (Data Sebenar Sahaja) -->
         <div id="categoryListContainer" class="category-list">
-            <% if (categoryList != null && !categoryList.isEmpty()) {
+            <% if (!categoryList.isEmpty()) {
                 for (Object cat : categoryList) {
                     String cId = getProp(cat, "getCategoryID");
                     String cName = getProp(cat, "getCategoryName");
@@ -134,61 +140,10 @@ public String getProp(Object obj, String getterName) {
                 </article>
             <%  }
                } else { %>
-                <article class="category-card" data-search="cat001 technical support issue related to system errors, bugs and technical problem">
-                    <div class="category-card-left">
-                        <h2 class="category-card-title">Technical Support</h2>
-                        <span class="category-id-badge">CAT001</span>
-                    </div>
-                    <div class="category-card-divider"></div>
-                    <div class="category-card-desc">Issue related to system errors, bugs and technical problem</div>
-                    <div class="category-card-actions">
-                        <button type="button" data-id="CAT001" data-name="Technical Support" data-desc="Issue related to system errors, bugs and technical problem" onclick="openDetailModalFromDataset(this)" class="btn-view-details">
-                            <span>VIEW DETAILS</span>
-                        </button>
-                    </div>
-                </article>
-
-                <article class="category-card" data-search="cat002 installation request for software installation and setup">
-                    <div class="category-card-left">
-                        <h2 class="category-card-title">Installation</h2>
-                        <span class="category-id-badge">CAT002</span>
-                    </div>
-                    <div class="category-card-divider"></div>
-                    <div class="category-card-desc">Request for software installation and setup</div>
-                    <div class="category-card-actions">
-                        <button type="button" data-id="CAT002" data-name="Installation" data-desc="Request for software installation and setup" onclick="openDetailModalFromDataset(this)" class="btn-view-details">
-                            <span>VIEW DETAILS</span>
-                        </button>
-                    </div>
-                </article>
-
-                <article class="category-card" data-search="cat003 account issues questions or issues related to payments and invoices">
-                    <div class="category-card-left">
-                        <h2 class="category-card-title">Account Issues</h2>
-                        <span class="category-id-badge">CAT003</span>
-                    </div>
-                    <div class="category-card-divider"></div>
-                    <div class="category-card-desc">Questions or issues related to payments and invoices</div>
-                    <div class="category-card-actions">
-                        <button type="button" data-id="CAT003" data-name="Account Issues" data-desc="Questions or issues related to payments and invoices" onclick="openDetailModalFromDataset(this)" class="btn-view-details">
-                            <span>VIEW DETAILS</span>
-                        </button>
-                    </div>
-                </article>
-
-                <article class="category-card" data-search="cat004 general inquiry general questions about product and services">
-                    <div class="category-card-left">
-                        <h2 class="category-card-title">General Inquiry</h2>
-                        <span class="category-id-badge">CAT004</span>
-                    </div>
-                    <div class="category-card-divider"></div>
-                    <div class="category-card-desc">General questions about product and services</div>
-                    <div class="category-card-actions">
-                        <button type="button" data-id="CAT004" data-name="General Inquiry" data-desc="General questions about product and services" onclick="openDetailModalFromDataset(this)" class="btn-view-details">
-                            <span>VIEW DETAILS</span>
-                        </button>
-                    </div>
-                </article>
+                <div class="empty-state-box" style="display: block;">
+                    <p style="font-size: 14px; font-weight: 700; color: var(--alpine-navy); margin: 0;">No categories available</p>
+                    <p style="font-size: 13px; color: var(--alpine-muted-indigo); margin: 4px 0 0;">No support request categories were found in the database.</p>
+                </div>
             <% } %>
 
             <!-- Empty Search State -->
@@ -202,9 +157,7 @@ public String getProp(Object obj, String getterName) {
     </div>
 </main>
 
-<!-- ================================================================== -->
-<!-- CATEGORY DETAILS MODAL (CLOSE BUTTON ONLY)                         -->
-<!-- ================================================================== -->
+<!-- CATEGORY DETAILS MODAL -->
 <div id="detailModal" class="modal-backdrop hidden" onclick="handleBackdropClick(event)">
     <div class="modal-card view-fade" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-header">
@@ -219,7 +172,7 @@ public String getProp(Object obj, String getterName) {
         <div class="review-box" style="margin-bottom: 20px;">
             <div>
                 <p class="review-field-label">Category ID</p>
-                <span id="modalCatCode" class="category-id-badge">CAT001</span>
+                <span id="modalCatCode" class="category-id-badge">-</span>
             </div>
 
             <div style="border-top: 1px solid rgba(41, 38, 120, 0.16); padding-top: 12px;">
@@ -255,7 +208,10 @@ public String getProp(Object obj, String getterName) {
             if (match) visibleCount++;
         });
 
-        document.getElementById('emptySearchState').classList.toggle('hidden', visibleCount > 0);
+        const emptySearchEl = document.getElementById('emptySearchState');
+        if (cards.length > 0) {
+            emptySearchEl.classList.toggle('hidden', visibleCount > 0);
+        }
     }
 
     function resetSearch() {

@@ -1,8 +1,8 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.util.*" %>
 <%@ page import="java.lang.reflect.Method" %>
+<%@ page import="controller.AuthServlet" %>
 <%!
-// Escape text for HTML body and HTML attribute values
 public String esc(Object val) {
     if (val == null) return "";
     String str = String.valueOf(val);
@@ -21,7 +21,6 @@ public String esc(Object val) {
     return sb.toString();
 }
 
-// Escape text for use inside a single-quoted JavaScript string in a <script> block
 public String jsEsc(Object val) {
     if (val == null) return "";
     String str = String.valueOf(val);
@@ -43,7 +42,6 @@ public String jsEsc(Object val) {
     return sb.toString();
 }
 
-// Read a getter (e.g. "getCategoryName") from the Category bean by reflection
 public String getProp(Object obj, String getterName) {
     if (obj == null) return "";
     try {
@@ -59,6 +57,24 @@ public String getProp(Object obj, String getterName) {
     request.setCharacterEncoding("UTF-8");
     String ctx = request.getContextPath();
 
+    // 1. Sahkan sesi & peranan Admin Level 3
+    if (session == null || session.getAttribute("username") == null) {
+        response.sendRedirect(ctx + "/login.jsp");
+        return;
+    }
+    if (!AuthServlet.isAdminLevel3(session)) {
+        response.sendRedirect(ctx + "/CategoryServlet");
+        return;
+    }
+
+    // 2. Pastikan sentiasa melalui CategoryServlet untuk data sebenar dari DB
+    @SuppressWarnings("unchecked")
+    List<Object> categoryList = (List<Object>) request.getAttribute("categoryList");
+    if (categoryList == null) {
+        response.sendRedirect(ctx + "/CategoryServlet");
+        return;
+    }
+
     String successMessage = session.getAttribute("successMessage") != null 
         ? String.valueOf(session.getAttribute("successMessage")) 
         : null;
@@ -68,10 +84,7 @@ public String getProp(Object obj, String getterName) {
 
     String nextCategoryId = request.getAttribute("nextCategoryId") != null 
         ? String.valueOf(request.getAttribute("nextCategoryId")) 
-        : "CAT005";
-
-    @SuppressWarnings("unchecked")
-    List<Object> categoryList = (List<Object>) request.getAttribute("categoryList");
+        : "Auto-generated";
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -89,9 +102,6 @@ public String getProp(Object obj, String getterName) {
         <jsp:param name="activeMenu" value="category" />
     </jsp:include>
 
-<!-- ================================================================== -->
-<!-- MAIN CONTENT CANVAS                                                -->
-<!-- ================================================================== -->
 <main class="main-content">
     <div class="alpine-container">
 
@@ -119,9 +129,9 @@ public String getProp(Object obj, String getterName) {
                 </button>
             </div>
 
-            <!-- Category Cards List -->
+            <!-- Category Cards List (Data Sebenar Sahaja) -->
             <div class="category-list">
-                <% if (categoryList != null && !categoryList.isEmpty()) { 
+                <% if (!categoryList.isEmpty()) { 
                     for (Object cat : categoryList) {
                         String cId = getProp(cat, "getCategoryID");
                         String cName = getProp(cat, "getCategoryName");
@@ -166,72 +176,8 @@ public String getProp(Object obj, String getterName) {
                     </div>
                 <%  } 
                    } else { %>
-                    <div class="category-card">
-                        <div class="category-card-left">
-                            <h3 class="category-card-title">Technical Support</h3>
-                            <span class="category-id-badge">CAT001</span>
-                        </div>
-                        <div class="category-card-divider"></div>
-                        <div class="category-card-desc">Issue related to system errors, bugs and technical problem</div>
-                        <div class="category-card-actions">
-                            <button type="button" data-id="CAT001" data-name="Technical Support" data-desc="Issue related to system errors, bugs and technical problem" onclick="openEditViewFromDataset(this)" class="btn-edit">
-                                <span>Edit</span>
-                            </button>
-                            <button type="button" data-id="CAT001" data-name="Technical Support" onclick="openDeleteModalFromDataset(this)" class="btn-delete">
-                                <span>Delete</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="category-card">
-                        <div class="category-card-left">
-                            <h3 class="category-card-title">Installation</h3>
-                            <span class="category-id-badge">CAT002</span>
-                        </div>
-                        <div class="category-card-divider"></div>
-                        <div class="category-card-desc">Request for software installation and setup</div>
-                        <div class="category-card-actions">
-                            <button type="button" data-id="CAT002" data-name="Installation" data-desc="Request for software installation and setup" onclick="openEditViewFromDataset(this)" class="btn-edit">
-                                <span>Edit</span>
-                            </button>
-                            <button type="button" data-id="CAT002" data-name="Installation" onclick="openDeleteModalFromDataset(this)" class="btn-delete">
-                                <span>Delete</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="category-card">
-                        <div class="category-card-left">
-                            <h3 class="category-card-title">Account Issues</h3>
-                            <span class="category-id-badge">CAT003</span>
-                        </div>
-                        <div class="category-card-divider"></div>
-                        <div class="category-card-desc">Questions or issues related to payments and invoices</div>
-                        <div class="category-card-actions">
-                            <button type="button" data-id="CAT003" data-name="Account Issues" data-desc="Questions or issues related to payments and invoices" onclick="openEditViewFromDataset(this)" class="btn-edit">
-                                <span>Edit</span>
-                            </button>
-                            <button type="button" data-id="CAT003" data-name="Account Issues" onclick="openDeleteModalFromDataset(this)" class="btn-delete">
-                                <span>Delete</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="category-card">
-                        <div class="category-card-left">
-                            <h3 class="category-card-title">General Inquiry</h3>
-                            <span class="category-id-badge">CAT004</span>
-                        </div>
-                        <div class="category-card-divider"></div>
-                        <div class="category-card-desc">General questions about product and services</div>
-                        <div class="category-card-actions">
-                            <button type="button" data-id="CAT004" data-name="General Inquiry" data-desc="General questions about product and services" onclick="openEditViewFromDataset(this)" class="btn-edit">
-                                <span>Edit</span>
-                            </button>
-                            <button type="button" data-id="CAT004" data-name="General Inquiry" onclick="openDeleteModalFromDataset(this)" class="btn-delete">
-                                <span>Delete</span>
-                            </button>
-                        </div>
+                    <div class="category-card" style="justify-content: center; padding: 32px; color: #4B5589; font-weight: 600;">
+                        No categories found in database. Click "Add Category" to create one.
                     </div>
                 <% } %>
             </div>
@@ -253,7 +199,6 @@ public String getProp(Object obj, String getterName) {
                 </div>
             </div>
 
-            <!-- 2-Step Progress Stepper -->
             <div class="stepper-wrapper">
                 <div class="stepper-track">
                     <div class="step-dot-active"></div>
@@ -270,7 +215,6 @@ public String getProp(Object obj, String getterName) {
                 </div>
             </div>
 
-            <!-- Form Card -->
             <div class="periwinkle-card">
                 <h2 class="form-card-heading">Add New Category</h2>
 
@@ -315,7 +259,6 @@ public String getProp(Object obj, String getterName) {
                 </div>
             </div>
 
-            <!-- 2-Step Progress Stepper -->
             <div class="stepper-wrapper">
                 <div class="stepper-track">
                     <div class="step-dot-active"></div>
@@ -332,7 +275,6 @@ public String getProp(Object obj, String getterName) {
                 </div>
             </div>
 
-            <!-- Form Card -->
             <div class="periwinkle-card">
                 <h2 class="form-card-heading">Edit Category</h2>
 
@@ -379,7 +321,6 @@ public String getProp(Object obj, String getterName) {
                 </div>
             </div>
 
-            <!-- 2-Step Progress Stepper -->
             <div class="stepper-wrapper">
                 <div class="stepper-track">
                     <div class="step-dot-active"></div>
@@ -396,7 +337,6 @@ public String getProp(Object obj, String getterName) {
                 </div>
             </div>
 
-            <!-- Confirmation Card -->
             <form action="<%= ctx %>/CategoryServlet" method="post" class="periwinkle-card">
                 <input type="hidden" name="action" id="servletActionInput" value="add">
                 <input type="hidden" name="categoryId" id="servletCatIdInput" value="">
@@ -437,9 +377,7 @@ public String getProp(Object obj, String getterName) {
     </div>
 </main>
 
-<!-- ================================================================== -->
-<!-- DELETE CONFIRMATION MODAL                                          -->
-<!-- ================================================================== -->
+<!-- DELETE CONFIRMATION MODAL -->
 <div id="deleteModal" class="modal-backdrop hidden">
     <form action="<%= ctx %>/CategoryServlet" method="post" class="modal-card view-fade">
         <input type="hidden" name="action" value="delete">
