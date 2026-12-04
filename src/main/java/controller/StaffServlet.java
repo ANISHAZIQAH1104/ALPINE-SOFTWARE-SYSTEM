@@ -45,32 +45,32 @@ public class StaffServlet extends HttpServlet {
                 if (targetUser != null) {
                     String nextRole;
                     if ("INACTIVE".equalsIgnoreCase(targetUser.getUserRole())) {
-                        nextRole = (targetUser.getUserLevel() == 3) ? "ADMIN" : "STAFF";
+                        nextRole = (targetUser.getUserLevel() == 3) ? "Admin" : "Staff";
                     } else {
                         nextRole = "INACTIVE";
                     }
-                    userDAO.updateUserRole(userId, nextRole);
-                    session.setAttribute("toastMsg", "Account " + targetUser.getUsername() + " updated to " + nextRole + ".");
-                    session.setAttribute("toastType", "success");
+                    if (userDAO.updateUserRole(userId, nextRole)) {
+                        session.setAttribute("toastMsg", "Account " + targetUser.getUsername() + " updated to " + nextRole + ".");
+                        session.setAttribute("toastType", "success");
+                    } else {
+                        session.setAttribute("toastMsg", "Failed to update status: " + userDAO.lastError);
+                        session.setAttribute("toastType", "error");
+                    }
                 }
             } catch (Exception e) {
                 e.printStackTrace();
-                session.setAttribute("toastMsg", "Failed to update account status.");
+                session.setAttribute("toastMsg", "Error: " + e.getMessage());
                 session.setAttribute("toastType", "error");
             }
             response.sendRedirect(request.getContextPath() + "/StaffServlet");
             return;
         }
 
-        // Default / action = registerStaff
         Integer adminID = (session.getAttribute("userID") != null) ? (Integer) session.getAttribute("userID") : 1;
 
         String rawUser  = request.getParameter("username") != null ? request.getParameter("username").trim().toUpperCase() : "";
-        String fullName = request.getParameter("fullName") != null ? request.getParameter("fullName").trim() : "";
-        String email    = request.getParameter("email") != null ? request.getParameter("email").trim() : "";
         String phone    = request.getParameter("phone") != null ? request.getParameter("phone").trim() : "";
 
-        // Sokong kedua-dua nama parameter sama ada dari borang baharu atau lama
         String password = request.getParameter("password") != null
                 ? request.getParameter("password").trim()
                 : (request.getParameter("userPass") != null ? request.getParameter("userPass").trim() : "");
@@ -106,14 +106,12 @@ public class StaffServlet extends HttpServlet {
 
         String userRole = request.getParameter("userRole");
         if (userRole == null || userRole.trim().isEmpty()) {
-            userRole = (userLevel == 3) ? "ADMIN" : "STAFF";
+            userRole = (userLevel == 3) ? "Admin" : "Staff";
         }
 
         String userContact = request.getParameter("userContact");
         if (userContact == null || userContact.trim().isEmpty()) {
-            userContact = fullName;
-            if (!email.isEmpty()) userContact += " | " + email;
-            if (!phone.isEmpty()) userContact += " | " + phone;
+            userContact = phone;
         }
 
         User u = new User();
@@ -122,14 +120,14 @@ public class StaffServlet extends HttpServlet {
         u.setUserRole(userRole);
         u.setUserContact(userContact);
         u.setUserLevel(userLevel);
-        u.setAdminID("ADMIN".equalsIgnoreCase(userRole) ? null : adminID);
+        u.setAdminID("Admin".equalsIgnoreCase(userRole) ? null : adminID);
 
         boolean added = userDAO.addUser(u);
         if (added) {
             session.setAttribute("toastMsg", "Staff account " + rawUser + " registered successfully!");
             session.setAttribute("toastType", "success");
         } else {
-            session.setAttribute("toastMsg", "Failed to save staff account to database.");
+            session.setAttribute("toastMsg", "Failed to save: " + userDAO.lastError);
             session.setAttribute("toastType", "error");
         }
 
