@@ -7,7 +7,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
 
-@WebServlet("/CategoryServlet")
+@WebServlet(urlPatterns = {"/CategoryServlet", "/CategoryStaffServlet"})
 public class CategoryServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private final CategoryDAO categoryDAO = new CategoryDAO();
@@ -20,9 +20,18 @@ public class CategoryServlet extends HttpServlet {
             response.sendRedirect(request.getContextPath() + "/login.jsp");
             return;
         }
+
         request.setAttribute("categoryList", categoryDAO.getAllCategories());
+        request.setAttribute("nextCategoryId", categoryDAO.getNextCategoryID());
+
         String role = (String) session.getAttribute("role");
-        String target = "STAFF".equalsIgnoreCase(role) ? "/Staff/category.jsp" : "/Admin/category.jsp";
+        boolean isStaff = "STAFF".equalsIgnoreCase(role)
+                || request.getServletPath().equalsIgnoreCase("/CategoryStaffServlet");
+
+        String target = isStaff
+                ? resolveJspPath(request, "/Staff/category.jsp", "/staff/category.jsp")
+                : resolveJspPath(request, "/Admin/category.jsp", "/admin/category.jsp");
+
         request.getRequestDispatcher(target).forward(request, response);
     }
 
@@ -30,15 +39,71 @@ public class CategoryServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
-        String action = request.getParameter("action");
-        if ("add".equals(action)) {
-            Category c = new Category();
-            c.setCategoryName(request.getParameter("categoryName"));
-            c.setCategoryDesc(request.getParameter("categoryDesc"));
-            categoryDAO.addCategory(c);
-        } else if ("delete".equals(action)) {
-            categoryDAO.deleteCategory(Integer.parseInt(request.getParameter("categoryID")));
+
+        HttpSession session = request.getSession(false);
+        if (session == null || session.getAttribute("username") == null) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
         }
+
+        String role = (String) session.getAttribute("role");
+        if ("STAFF".equalsIgnoreCase(role)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Staff cannot modify categories.");
+            return;
+        }
+
+        String action = request.getParameter("action");
+
+        if ("add".equals(action)) {
+            String name = request.getParameter("categoryName");
+            String desc = request.getParameter("categoryDesc");
+
+            if (name != null && !name.trim().isEmpty()) {
+                Category c = new Category();
+                c.setCategoryName(name.trim());
+                c.setCategoryDesc(desc != null ? desc.trim() : "");
+                if (categoryDAO.addCategory(c)) {
+                    session.setAttribute("successMessage", "Category added successfully!");
+                }
+            }
+
+        } else if ("edit".equals(action)) {
+            String idParam = request.getParameter("categoryId");
+            String name = request.getParameter("categoryName");
+            String desc = request.getParameter("categoryDesc");
+
+            if (idParam != null && idParam.matches("\\d+") && name != null && !name.trim().isEmpty()) {
+                Category c = new Category();
+                c.setCategoryID(Integer.parseInt(idParam));
+                c.setCategoryName(name.trim());
+                c.setCategoryDesc(desc != null ? desc.trim() : "");
+                if (categoryDAO.updateCategory(c)) {
+                    session.setAttribute("successMessage", "Category updated successfully!");
+                }
+            }
+
+        } else if ("delete".equals(action)) {
+            String idParam = request.getParameter("categoryId");
+            if (idParam != null && idParam.matches("\\d+")) {
+                if (categoryDAO.deleteCategory(Integer.parseInt(idParam))) {
+                    session.setAttribute("successMessage", "Category deleted successfully!");
+                }
+            }
+        }
+
         response.sendRedirect(request.getContextPath() + "/CategoryServlet");
+    }
+
+    private String resolveJspPath(HttpServletRequest request, String primaryPath, String fallbackPath) {
+        try {
+            if (getServletContext().getResource(primaryPath) != null) {
+                return primaryPath;
+            }
+            if (getServletContext().getResource(fallbackPath) != null) {
+                return fallbackPath;
+            }
+        } catch (Exception ignored) {
+        }
+        return primaryPath;
     }
 }

@@ -163,7 +163,7 @@ List<?> categoryList = (List<?>) request.getAttribute("categoryList");
             <div class="category-list">
                 <% if (categoryList != null && !categoryList.isEmpty()) { 
                     for (Object cat : categoryList) {
-                        String cId = getProp(cat, "getCategoryId");
+                        String cId = getProp(cat, "getCategoryID");
                         String cName = getProp(cat, "getCategoryName");
                         String cDesc = getProp(cat, "getCategoryDesc");
                 %>
