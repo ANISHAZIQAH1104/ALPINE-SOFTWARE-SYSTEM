@@ -36,6 +36,13 @@ public class StaffServlet extends HttpServlet {
             return;
         }
 
+        // Sekat sebarang tindakan daftar / ubah status jika pengguna bukan ADMIN
+        String role = (String) session.getAttribute("role");
+        if (!"ADMIN".equalsIgnoreCase(role)) {
+            response.sendRedirect(request.getContextPath() + "/StaffServlet");
+            return;
+        }
+
         String action = request.getParameter("action");
 
         if ("toggleStatus".equals(action)) {
@@ -69,6 +76,8 @@ public class StaffServlet extends HttpServlet {
         Integer adminID = (session.getAttribute("userID") != null) ? (Integer) session.getAttribute("userID") : 1;
 
         String rawUser  = request.getParameter("username") != null ? request.getParameter("username").trim().toUpperCase() : "";
+        String fullName = request.getParameter("fullName") != null ? request.getParameter("fullName").trim() : "";
+        String email    = request.getParameter("email") != null ? request.getParameter("email").trim() : "";
         String phone    = request.getParameter("phone") != null ? request.getParameter("phone").trim() : "";
 
         String password = request.getParameter("password") != null
@@ -111,7 +120,17 @@ public class StaffServlet extends HttpServlet {
 
         String userContact = request.getParameter("userContact");
         if (userContact == null || userContact.trim().isEmpty()) {
-            userContact = phone;
+            StringBuilder sb = new StringBuilder();
+            if (!fullName.isEmpty()) sb.append(fullName);
+            if (!email.isEmpty()) {
+                if (sb.length() > 0) sb.append(" | ");
+                sb.append(email);
+            }
+            if (!phone.isEmpty()) {
+                if (sb.length() > 0) sb.append(" | ");
+                sb.append(phone);
+            }
+            userContact = sb.toString();
         }
 
         User u = new User();
