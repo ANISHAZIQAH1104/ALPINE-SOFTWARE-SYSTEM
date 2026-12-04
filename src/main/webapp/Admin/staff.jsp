@@ -1,13 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*" %>
+<%@ page import="java.util.*, model.User" %>
 <%!
-    private String safeVal(String[] arr, int idx, String fallback) {
-        if (arr != null && idx >= 0 && idx < arr.length && arr[idx] != null && !arr[idx].trim().isEmpty()) {
-            return arr[idx].trim();
-        }
-        return fallback;
-    }
-
     private String escHtml(String text) {
         if (text == null) return "";
         return text.replace("&", "&amp;")
@@ -20,99 +13,32 @@
 <%
     request.setCharacterEncoding("UTF-8");
 
-    // Semak session pengguna yang sedang login
     String loggedUser = (String) session.getAttribute("username");
     if (loggedUser == null || loggedUser.trim().isEmpty()) {
         response.sendRedirect(request.getContextPath() + "/login.jsp");
         return;
     }
 
-    // Struktur rekod staf dalam session / database:
-    // [0]=userID, [1]=username, [2]=fullName, [3]=email, [4]=phone, [5]=assignLevel ("1","2","3"), [6]=status ("ACTIVE","INACTIVE"), [7]=password
+    // Jika dibuka terus melalui /Admin/staff.jsp tanpa lalu StaffServlet, redirect ke StaffServlet
     @SuppressWarnings("unchecked")
-    List<String[]> staffList = (List<String[]>) session.getAttribute("staffAccountList");
+    List<User> staffList = (List<User>) request.getAttribute("staffList");
     if (staffList == null) {
-        staffList = new ArrayList<>();
+        response.sendRedirect(request.getContextPath() + "/StaffServlet");
+        return;
     }
 
-    String toastMsg  = null;
-    String toastType = "success";
-    boolean keepModalOpen = false;
-
-    String prevFullName = "";
-    String prevUsername = "";
-    String prevEmail    = "";
-    String prevPhone    = "";
-    String prevLevel    = "1";
-
-    if ("POST".equalsIgnoreCase(request.getMethod())) {
-        String action = request.getParameter("action");
-
-        if ("registerStaff".equals(action)) {
-            String rawUser  = request.getParameter("username") != null ? request.getParameter("username").trim().toUpperCase() : "";
-            String fullName = request.getParameter("fullName") != null ? request.getParameter("fullName").trim() : "";
-            String email    = request.getParameter("email") != null ? request.getParameter("email").trim() : "";
-            String phone    = request.getParameter("phone") != null ? request.getParameter("phone").trim() : "";
-            String level    = request.getParameter("assignLevel") != null ? request.getParameter("assignLevel").trim() : "1";
-            String password = request.getParameter("password") != null ? request.getParameter("password").trim() : "";
-
-            prevFullName = fullName;
-            prevUsername = rawUser;
-            prevEmail    = email;
-            prevPhone    = phone;
-            prevLevel    = level;
-
-            if (!rawUser.isEmpty() && !rawUser.startsWith("STAFF_") && !rawUser.startsWith("ADMIN_")) {
-                rawUser = ("3".equals(level) ? "ADMIN_" : "STAFF_") + rawUser;
-            }
-
-            boolean duplicate = false;
-            for (String[] s : staffList) {
-                if (rawUser.equalsIgnoreCase(safeVal(s, 1, ""))) {
-                    duplicate = true;
-                    break;
-                }
-            }
-
-            if (rawUser.isEmpty() || fullName.isEmpty() || password.isEmpty()) {
-                toastMsg      = "Please fill in all required fields.";
-                toastType     = "error";
-                keepModalOpen = true;
-            } else if (duplicate) {
-                toastMsg      = "Username '" + rawUser + "' already exists. Please use a unique Staff ID.";
-                toastType     = "error";
-                keepModalOpen = true;
-            } else {
-                String nextUserId = String.format("USR%03d", staffList.size() + 1);
-                staffList.add(0, new String[]{nextUserId, rawUser, fullName, email, phone, level, "ACTIVE", password});
-                session.setAttribute("staffAccountList", staffList);
-                toastMsg  = "Staff account " + rawUser + " (" + fullName + ") registered successfully!";
-                toastType = "success";
-                prevFullName = prevUsername = prevEmail = prevPhone = "";
-                prevLevel = "1";
-            }
-
-        } else if ("toggleStatus".equals(action)) {
-            String targetId = request.getParameter("userId");
-            for (int i = 0; i < staffList.size(); i++) {
-                String[] s = staffList.get(i);
-                if (targetId != null && targetId.equalsIgnoreCase(safeVal(s, 0, ""))) {
-                    String currentSt = safeVal(s, 6, "ACTIVE");
-                    s[6] = "ACTIVE".equalsIgnoreCase(currentSt) ? "INACTIVE" : "ACTIVE";
-                    staffList.set(i, s);
-                    session.setAttribute("staffAccountList", staffList);
-                    toastMsg  = "Account " + safeVal(s, 1, targetId) + " status updated to " + s[6] + ".";
-                    toastType = "success";
-                    break;
-                }
-            }
-        }
-    }
+    String toastMsg  = (String) session.getAttribute("toastMsg");
+    String toastType = (String) session.getAttribute("toastType");
+    session.removeAttribute("toastMsg");
+    session.removeAttribute("toastType");
+    if (toastType == null) toastType = "success";
 
     int totalStaff  = staffList.size();
     int activeCount = 0;
-    for (String[] s : staffList) {
-        if ("ACTIVE".equalsIgnoreCase(safeVal(s, 6, "ACTIVE"))) activeCount++;
+    for (User u : staffList) {
+        if (!"INACTIVE".equalsIgnoreCase(u.getUserRole())) {
+            activeCount++;
+        }
     }
 %>
 <!DOCTYPE html>
@@ -126,7 +52,6 @@
     <style>
         .sm-wrapper { max-width: 1080px; }
 
-        /* Header Halaman & Butang Utama Register Staff */
         .sm-header {
             display: flex; justify-content: space-between; align-items: center;
             flex-wrap: wrap; gap: 16px; margin-bottom: 22px;
@@ -162,7 +87,6 @@
             color: #FFFFFF;
         }
 
-        /* Toast Maklum Balas */
         .sm-toast {
             padding: 12px 18px; border-radius: 16px; font-size: 13px; font-weight: 700;
             margin-bottom: 18px; display: flex; align-items: center; gap: 10px;
@@ -170,7 +94,6 @@
         .sm-toast.success { background-color: #DCFCE7; border: 1.5px solid #22C55E; color: #15803D; }
         .sm-toast.error { background-color: #FEE2E2; border: 1.5px solid #EF4444; color: #B91C1C; }
 
-        /* Bar Carian & Penapis Tahap */
         .sm-toolbar {
             display: flex; justify-content: space-between; align-items: center;
             flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
@@ -192,7 +115,6 @@
         }
         .sm-tab:hover, .sm-tab.active { background-color: #292678; border-color: #292678; color: #FFFFFF; }
 
-        /* Jadual Direktori Staf */
         .sm-list-container { display: flex; flex-direction: column; gap: 10px; }
         .sm-grid-row {
             display: grid; grid-template-columns: 1.7fr 1.4fr 145px 100px 115px;
@@ -231,7 +153,6 @@
 
         .sm-empty-state { background-color: #EEF2FF; color: #4B5589; text-align: center; padding: 28px; border-radius: 18px; font-size: 13px; font-weight: 600; }
 
-        /* Modal Register Staff */
         .sm-modal-backdrop {
             position: fixed; inset: 0; background-color: rgba(15, 23, 42, 0.55);
             backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center;
@@ -343,8 +264,8 @@
                 </button>
             </div>
 
-            <% if (toastMsg != null && !keepModalOpen) { %>
-                <div class="sm-toast <%= toastType %>">
+            <% if (toastMsg != null) { %>
+                <div class="sm-toast <%= escHtml(toastType) %>">
                     <i class="fa-regular fa-circle-check" style="font-size: 18px;"></i>
                     <span><%= escHtml(toastMsg) %></span>
                 </div>
@@ -353,7 +274,7 @@
             <div class="sm-toolbar">
                 <div class="sm-search-box">
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="staffSearchInput" placeholder="Search name, username, or email..." onkeyup="filterStaffDirectory()">
+                    <input type="text" id="staffSearchInput" placeholder="Search name, username, or contact..." onkeyup="filterStaffDirectory()">
                 </div>
 
                 <div class="sm-filter-tabs">
@@ -379,29 +300,36 @@
                         No staff accounts registered yet. Click <strong>+ REGISTER STAFF</strong> to create an account.
                     </div>
                 <% } else {
-                    for (String[] s : staffList) {
-                        String uId    = safeVal(s, 0, "-");
-                        String uName  = safeVal(s, 1, "-");
-                        String fName  = safeVal(s, 2, "Staff Member");
-                        String uEmail = safeVal(s, 3, "-");
-                        String uPhone = safeVal(s, 4, "-");
-                        String uLevel = safeVal(s, 5, "1");
-                        String uStat  = safeVal(s, 6, "ACTIVE");
+                    for (User u : staffList) {
+                        int uIdInt    = u.getUserID();
+                        String uId    = "USR" + String.format("%03d", uIdInt);
+                        String uName  = u.getUsername() != null ? u.getUsername() : "-";
+                        String uRole  = u.getUserRole() != null ? u.getUserRole().toUpperCase() : "STAFF";
+                        int uLevel    = u.getUserLevel();
 
-                        boolean isActive = "ACTIVE".equalsIgnoreCase(uStat);
+                        // Pisahkan userContact ("Full Name | email | phone") jika ada
+                        String rawContact = u.getUserContact() != null ? u.getUserContact() : "";
+                        String[] parts    = rawContact.split("\\s*\\|\\s*");
+                        String fName      = (parts.length > 0 && !parts[0].isEmpty()) ? parts[0] : uName;
+                        String uEmail     = (parts.length > 1) ? parts[1] : "-";
+                        String uPhone     = (parts.length > 2) ? parts[2] : "";
+
+                        boolean isActive  = !"INACTIVE".equalsIgnoreCase(uRole);
+                        String statusText = isActive ? "ACTIVE" : "INACTIVE";
+
                         String levelBadgeText = "Level 1 • Junior";
                         String levelBadgeCss  = "lvl-1";
-                        if ("2".equals(uLevel)) {
+                        if (uLevel == 2) {
                             levelBadgeText = "Level 2 • Senior";
                             levelBadgeCss  = "lvl-2";
-                        } else if ("3".equals(uLevel)) {
+                        } else if (uLevel == 3 || "ADMIN".equals(uRole)) {
                             levelBadgeText = "Level 3 • Admin";
                             levelBadgeCss  = "lvl-3";
                         }
                 %>
                 <div class="sm-grid-row sm-data-row staff-row-item"
-                     data-level="<%= escHtml(uLevel) %>"
-                     data-search="<%= escHtml((uId + " " + uName + " " + fName + " " + uEmail).toLowerCase()) %>">
+                     data-level="<%= uLevel %>"
+                     data-search="<%= escHtml((uId + " " + uName + " " + rawContact).toLowerCase()) %>">
 
                     <div class="sm-user-cell">
                         <div class="sm-avatar"><%= escHtml(fName.isEmpty() ? "S" : fName.substring(0, 1).toUpperCase()) %></div>
@@ -422,14 +350,14 @@
 
                     <div>
                         <span class="sm-status-badge <%= isActive ? "active" : "inactive" %>">
-                            <%= escHtml(uStat) %>
+                            <%= statusText %>
                         </span>
                     </div>
 
                     <div style="text-align: right;">
-                        <form action="${pageContext.request.contextPath}/Admin/staff.jsp" method="post" style="display:inline;">
+                        <form action="${pageContext.request.contextPath}/StaffServlet" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="toggleStatus">
-                            <input type="hidden" name="userId" value="<%= escHtml(uId) %>">
+                            <input type="hidden" name="userId" value="<%= uIdInt %>">
                             <button type="submit" class="sm-btn-toggle <%= isActive ? "deactivate" : "activate" %>">
                                 <%= isActive ? "DEACTIVATE" : "ACTIVATE" %>
                             </button>
@@ -446,8 +374,8 @@
         </div>
     </main>
 
-    <!--REGISTER STAFF  -->
-    <div class="sm-modal-backdrop <%= keepModalOpen ? "open" : "" %>" id="registerModalBackdrop" onclick="handleBackdropClick(event)">
+    <!--REGISTER STAFF MODAL-->
+    <div class="sm-modal-backdrop" id="registerModalBackdrop" onclick="handleBackdropClick(event)">
         <div class="sm-modal-card">
             <div class="sm-modal-top">
                 <div class="sm-modal-title-group">
@@ -462,35 +390,29 @@
                 <button type="button" class="sm-modal-close" onclick="closeRegisterModal()" title="Close">&times;</button>
             </div>
 
-            <% if (toastMsg != null && keepModalOpen) { %>
-                <div class="sm-toast error" style="margin-bottom: 14px; padding: 10px 14px; font-size: 12px;">
-                    <span><%= escHtml(toastMsg) %></span>
-                </div>
-            <% } %>
-
-            <form action="${pageContext.request.contextPath}/Admin/staff.jsp" method="post" autocomplete="off">
+            <form action="${pageContext.request.contextPath}/StaffServlet" method="post" autocomplete="off">
                 <input type="hidden" name="action" value="registerStaff">
 
                 <div class="sm-field">
                     <label for="reg-fullname">Full Name <span class="req">*</span></label>
-                    <input type="text" id="reg-fullname" name="fullName" class="sm-input" value="<%= escHtml(prevFullName) %>" placeholder="e.g. Ahmad Zulkifli" required>
+                    <input type="text" id="reg-fullname" name="fullName" class="sm-input" placeholder="e.g. Ahmad Zulkifli" required>
                 </div>
 
                 <div class="sm-field">
                     <label for="reg-username">Staff Login ID / Username <span class="req">*</span></label>
-                    <input type="text" id="reg-username" name="username" class="sm-input" value="<%= escHtml(prevUsername) %>" placeholder="e.g. STAFF_ZUL" style="text-transform: uppercase;" required>
+                    <input type="text" id="reg-username" name="username" class="sm-input" placeholder="e.g. STAFF_ZUL" style="text-transform: uppercase;" required>
                     <span class="sm-hint">Prefix <strong>STAFF_</strong> or <strong>ADMIN_</strong> will be auto-applied if omitted.</span>
                 </div>
 
                 <div class="sm-two-col">
                     <div class="sm-field">
                         <label for="reg-email">Work Email <span class="req">*</span></label>
-                        <input type="email" id="reg-email" name="email" class="sm-input" value="<%= escHtml(prevEmail) %>" placeholder="zul@alpinesoft.com.my" required>
+                        <input type="email" id="reg-email" name="email" class="sm-input" placeholder="zul@alpinesoft.com.my" required>
                     </div>
 
                     <div class="sm-field">
                         <label for="reg-phone">Phone Number <span class="req">*</span></label>
-                        <input type="text" id="reg-phone" name="phone" class="sm-input" value="<%= escHtml(prevPhone) %>" placeholder="012-3456789" required>
+                        <input type="text" id="reg-phone" name="phone" class="sm-input" placeholder="012-3456789" required>
                     </div>
                 </div>
 
@@ -498,21 +420,21 @@
                     <label>Role &amp; Assignment Level <span class="req">*</span></label>
                     <div class="sm-level-grid">
                         <label class="sm-lvl-option">
-                            <input type="radio" name="assignLevel" value="1" <%= "1".equals(prevLevel) ? "checked" : "" %>>
+                            <input type="radio" name="assignLevel" value="1" checked>
                             <span class="sm-lvl-box">
                                 <strong>Level 1</strong>
                                 <span>Junior Staff</span>
                             </span>
                         </label>
                         <label class="sm-lvl-option">
-                            <input type="radio" name="assignLevel" value="2" <%= "2".equals(prevLevel) ? "checked" : "" %>>
+                            <input type="radio" name="assignLevel" value="2">
                             <span class="sm-lvl-box">
                                 <strong>Level 2</strong>
                                 <span>Senior Staff</span>
                             </span>
                         </label>
                         <label class="sm-lvl-option">
-                            <input type="radio" name="assignLevel" value="3" <%= "3".equals(prevLevel) ? "checked" : "" %>>
+                            <input type="radio" name="assignLevel" value="3">
                             <span class="sm-lvl-box">
                                 <strong>Level 3</strong>
                                 <span>Admin</span>

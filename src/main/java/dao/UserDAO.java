@@ -9,7 +9,7 @@ import java.util.List;
 public class UserDAO {
 
     public User authenticate(String username, String password) {
-        String sql = "SELECT * FROM \"User\" WHERE username = ? AND userPass = ?";
+        String sql = "SELECT * FROM \"User\" WHERE UPPER(username) = UPPER(?) AND userPass = ? AND UPPER(userRole) <> 'INACTIVE'";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, username);
@@ -25,7 +25,7 @@ public class UserDAO {
 
     public List<User> getAllUsers() {
         List<User> list = new ArrayList<>();
-        String sql = "SELECT * FROM \"User\" ORDER BY userID ASC";
+        String sql = "SELECT * FROM \"User\" ORDER BY userID DESC";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
@@ -50,6 +50,20 @@ public class UserDAO {
         return null;
     }
 
+    public boolean usernameExists(String username) {
+        String sql = "SELECT 1 FROM \"User\" WHERE UPPER(username) = UPPER(?)";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, username);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
     public boolean addUser(User u) {
         String sql = "INSERT INTO \"User\" (username, userPass, userRole, userContact, userLevel, adminID) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
@@ -61,6 +75,19 @@ public class UserDAO {
             ps.setInt(5, u.getUserLevel());
             if (u.getAdminID() != null) ps.setInt(6, u.getAdminID());
             else ps.setNull(6, Types.INTEGER);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean updateUserRole(int userID, String newRole) {
+        String sql = "UPDATE \"User\" SET userRole = ? WHERE userID = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, newRole);
+            ps.setInt(2, userID);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
