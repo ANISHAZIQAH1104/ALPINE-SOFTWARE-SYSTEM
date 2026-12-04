@@ -8,6 +8,8 @@ import java.util.List;
 
 public class UserDAO {
 
+    public String lastError = "";
+
     public User authenticate(String username, String password) {
         String sql = "SELECT * FROM \"User\" WHERE UPPER(username) = UPPER(?) AND userPass = ? AND UPPER(userRole) <> 'INACTIVE'";
         try (Connection conn = DBConnection.getConnection();
@@ -19,6 +21,7 @@ public class UserDAO {
             }
         } catch (SQLException e) {
             e.printStackTrace();
+            lastError = e.getMessage();
         }
         return null;
     }
@@ -32,6 +35,7 @@ public class UserDAO {
             while (rs.next()) list.add(mapRow(rs));
         } catch (SQLException e) {
             e.printStackTrace();
+            lastError = e.getMessage();
         }
         return list;
     }
@@ -46,6 +50,7 @@ public class UserDAO {
             }
         } catch (SQLException e) {
             e.printStackTrace();
+            lastError = e.getMessage();
         }
         return null;
     }
@@ -60,29 +65,39 @@ public class UserDAO {
             }
         } catch (SQLException e) {
             e.printStackTrace();
+            lastError = e.getMessage();
         }
         return false;
     }
 
     public boolean addUser(User u) {
+        lastError = "";
         String sql = "INSERT INTO \"User\" (username, userPass, userRole, userContact, userLevel, adminID) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
+
             ps.setString(1, u.getUsername());
             ps.setString(2, u.getUserPass());
             ps.setString(3, u.getUserRole());
             ps.setString(4, u.getUserContact());
             ps.setInt(5, u.getUserLevel());
-            if (u.getAdminID() != null) ps.setInt(6, u.getAdminID());
-            else ps.setNull(6, Types.INTEGER);
+
+            if (u.getAdminID() != null && u.getAdminID() > 0 && getUserById(u.getAdminID()) != null) {
+                ps.setInt(6, u.getAdminID());
+            } else {
+                ps.setNull(6, Types.INTEGER);
+            }
+
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
+            lastError = e.getMessage();
             return false;
         }
     }
 
     public boolean updateUserRole(int userID, String newRole) {
+        lastError = "";
         String sql = "UPDATE \"User\" SET userRole = ? WHERE userID = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -91,11 +106,13 @@ public class UserDAO {
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
+            lastError = e.getMessage();
             return false;
         }
     }
 
     public boolean updateProfile(int userID, String userContact, String userPass) {
+        lastError = "";
         String sql = "UPDATE \"User\" SET userContact = ?, userPass = ? WHERE userID = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -105,6 +122,7 @@ public class UserDAO {
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
+            lastError = e.getMessage();
             return false;
         }
     }
