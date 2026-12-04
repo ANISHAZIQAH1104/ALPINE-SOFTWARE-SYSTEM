@@ -15,7 +15,7 @@ public class DashboardServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         HttpSession session = request.getSession(false);
-        if (session == null || session.getAttribute("username") == null) {
+        if (session == null || session.getAttribute("username") == null || session.getAttribute("userID") == null) {
             response.sendRedirect(request.getContextPath() + "/login.jsp");
             return;
         }
@@ -32,8 +32,9 @@ public class DashboardServlet extends HttpServlet {
         request.setAttribute("activeStaffCount", activeStaff);
         request.setAttribute("recentSrList", dashboardDAO.getRecentServiceRequests(5));
 
-        String role = (String) session.getAttribute("role");
-        String target = "STAFF".equalsIgnoreCase(role) ? "/Staff/dashboard.jsp" : "/Admin/dashboard.jsp";
+        String target = AuthServlet.isAdminLevel3(session)
+                ? "/Admin/dashboard.jsp"
+                : "/Staff/dashboard.jsp";
         request.getRequestDispatcher(target).forward(request, response);
     }
 }

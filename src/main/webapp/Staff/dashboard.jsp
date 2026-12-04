@@ -18,23 +18,28 @@
     }
 %>
 <%
-    String loggedStaff = (String) session.getAttribute("username");
+    String loggedStaff = (session != null) ? (String) session.getAttribute("username") : null;
     if (loggedStaff == null || loggedStaff.trim().isEmpty()) {
         response.sendRedirect(request.getContextPath() + "/login.jsp");
         return;
     }
 
+    // Pastikan sentiasa melalui DashboardServlet supaya data pangkalan data terkini dimuatkan
+    @SuppressWarnings("unchecked")
+    List<String[]> srList = (List<String[]>) request.getAttribute("recentSrList");
+    if (srList == null) {
+        @SuppressWarnings("unchecked")
+        List<String[]> altList = (List<String[]>) request.getAttribute("serviceRequestList");
+        if (altList == null) {
+            response.sendRedirect(request.getContextPath() + "/DashboardServlet");
+            return;
+        }
+        srList = altList;
+    }
+
     LocalDate today = LocalDate.now();
     String todayDisplay = today.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     String todayHeader  = today.format(DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale.ENGLISH));
-
-    @SuppressWarnings("unchecked")
-    List<String[]> srList = (List<String[]>) request.getAttribute("serviceRequestList");
-    if (srList == null) {
-        @SuppressWarnings("unchecked")
-        List<String[]> sessionSrList = (List<String[]>) session.getAttribute("serviceRequestList");
-        srList = (sessionSrList != null) ? sessionSrList : new ArrayList<>();
-    }
 
     List<String[]> myTasks = new ArrayList<>();
     int dueTodayCount  = 0;
@@ -120,7 +125,7 @@
                     <div class="kpi-icon"><i class="fa-solid fa-list-check"></i></div>
                 </div>
 
-                <a href="${pageContext.request.contextPath}/Staff/serviceRequest.jsp" class="kpi-card" title="View all completed history">
+                <a href="${pageContext.request.contextPath}/ServiceRequestServlet" class="kpi-card" title="View all completed history">
                     <span style="display: block;">
                         <span class="kpi-label">Completed</span>
                         <span class="kpi-num"><%= completedCount %></span>
@@ -145,7 +150,7 @@
 
             <div class="dash-section-head">
                 <h2 id="dailyTableTitle">MY RECENT &amp; DAILY SERVICE REQUESTS</h2>
-                <a href="${pageContext.request.contextPath}/Staff/serviceRequest.jsp" class="btn-view-all">VIEW ALL</a>
+                <a href="${pageContext.request.contextPath}/ServiceRequestServlet" class="btn-view-all">VIEW ALL</a>
             </div>
 
             <div class="sr-list-container" id="staffDailyList">
@@ -198,7 +203,7 @@
                         <span class="sr-status" style="<%= badgeCss %> white-space: nowrap;"><%= escHtml(statusVal) %></span>
                     </span>
                     <div style="text-align: right;">
-                        <a href="${pageContext.request.contextPath}/Staff/viewServiceRequest.jsp?id=<%= encodedId %>" class="btn-view-details">UPDATE</a>
+                        <a href="${pageContext.request.contextPath}/ServiceRequestServlet?action=view&id=<%= encodedId %>" class="btn-view-details">VIEW DETAILS</a>
                     </div>
                 </div>
                 <% } %>
