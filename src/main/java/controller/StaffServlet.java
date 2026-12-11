@@ -77,10 +77,8 @@ public class StaffServlet extends HttpServlet {
 
         Integer adminID = (session.getAttribute("userID") != null) ? (Integer) session.getAttribute("userID") : 1;
 
-        String rawUser  = request.getParameter("username") != null ? request.getParameter("username").trim().toUpperCase() : "";
-        String fullName = request.getParameter("fullName") != null ? request.getParameter("fullName").trim() : "";
-        String email    = request.getParameter("email") != null ? request.getParameter("email").trim() : "";
-        String phone    = request.getParameter("phone") != null ? request.getParameter("phone").trim() : "";
+        String rawUser = request.getParameter("username") != null ? request.getParameter("username").trim().toUpperCase() : "";
+        String phone   = request.getParameter("phone") != null ? request.getParameter("phone").trim() : "";
 
         String password = request.getParameter("password") != null
                 ? request.getParameter("password").trim()
@@ -122,17 +120,9 @@ public class StaffServlet extends HttpServlet {
 
         String userContact = request.getParameter("userContact");
         if (userContact == null || userContact.trim().isEmpty()) {
-            StringBuilder sb = new StringBuilder();
-            if (!fullName.isEmpty()) sb.append(fullName);
-            if (!email.isEmpty()) {
-                if (sb.length() > 0) sb.append(" | ");
-                sb.append(email);
-            }
-            if (!phone.isEmpty()) {
-                if (sb.length() > 0) sb.append(" | ");
-                sb.append(phone);
-            }
-            userContact = sb.toString();
+            userContact = phone;
+        } else {
+            userContact = userContact.trim();
         }
 
         User u = new User();
