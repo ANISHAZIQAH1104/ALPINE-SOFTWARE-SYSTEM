@@ -41,7 +41,7 @@ public String getProp(Object obj, String getterName) {
         return;
     }
 
-    // 2. Pastikan halaman sentiasa melalui CategoryServlet untuk data sebenar dari DB
+    // 2. Pastikan halaman sentiasa melalui CategoryServlet untuk data sebenar dari Heroku
     @SuppressWarnings("unchecked")
     List<Object> categoryList = (List<Object>) request.getAttribute("categoryList");
     if (categoryList == null) {
@@ -106,19 +106,21 @@ public String getProp(Object obj, String getterName) {
             </div>
         </div>
 
-        <!-- Category Cards Container (Data Sebenar Sahaja) -->
+        <!-- Category Cards Container (Urutan Paparan CAT-1, CAT-2, ...) -->
         <div id="categoryListContainer" class="category-list">
             <% if (!categoryList.isEmpty()) {
+                int displayNo = 1;
                 for (Object cat : categoryList) {
-                    String cId = getProp(cat, "getCategoryID");
+                    String cId = getProp(cat, "getCategoryID");     // ID sebenar Heroku (cth: 3, 34)
                     String cName = getProp(cat, "getCategoryName");
                     String cDesc = getProp(cat, "getCategoryDesc");
-                    String searchAttr = (cId + " " + cName + " " + cDesc).toLowerCase();
+                    String badgeLabel = "CAT-" + (displayNo++);   // Label urutan kemas (CAT-1, CAT-2)
+                    String searchAttr = (badgeLabel + " " + cId + " " + cName + " " + cDesc).toLowerCase();
             %>
                 <article class="category-card" data-search="<%= esc(searchAttr) %>">
                     <div class="category-card-left">
                         <h2 class="category-card-title"><%= esc(cName) %></h2>
-                        <span class="category-id-badge"><%= esc(cId) %></span>
+                        <span class="category-id-badge"><%= esc(badgeLabel) %></span>
                     </div>
 
                     <div class="category-card-divider"></div>
@@ -130,6 +132,7 @@ public String getProp(Object obj, String getterName) {
                     <div class="category-card-actions">
                         <button type="button"
                             data-id="<%= esc(cId) %>"
+                            data-display-id="<%= esc(badgeLabel) %>"
                             data-name="<%= esc(cName) %>"
                             data-desc="<%= esc(cDesc) %>"
                             onclick="openDetailModalFromDataset(this)"
@@ -220,7 +223,7 @@ public String getProp(Object obj, String getterName) {
     }
 
     function openDetailModalFromDataset(btn) {
-        document.getElementById('modalCatCode').textContent = btn.dataset.id;
+        document.getElementById('modalCatCode').textContent = btn.dataset.displayId;
         document.getElementById('modalCatName').textContent = btn.dataset.name;
         document.getElementById('modalCatDesc').textContent = btn.dataset.desc;
         document.getElementById('detailModal').classList.remove('hidden');

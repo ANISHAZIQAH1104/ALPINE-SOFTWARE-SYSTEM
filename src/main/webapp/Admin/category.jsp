@@ -67,7 +67,7 @@ public String getProp(Object obj, String getterName) {
         return;
     }
 
-    // 2. Pastikan sentiasa melalui CategoryServlet untuk data sebenar dari DB
+    // 2. Pastikan sentiasa melalui CategoryServlet untuk data sebenar dari Heroku
     @SuppressWarnings("unchecked")
     List<Object> categoryList = (List<Object>) request.getAttribute("categoryList");
     if (categoryList == null) {
@@ -82,9 +82,8 @@ public String getProp(Object obj, String getterName) {
         session.removeAttribute("successMessage");
     }
 
-    String nextCategoryId = request.getAttribute("nextCategoryId") != null 
-        ? String.valueOf(request.getAttribute("nextCategoryId")) 
-        : "Auto-generated";
+    // Papar nombor urutan seterusnya berdasarkan jumlah kad semasa (cth: CAT-3)
+    String nextDisplayId = "CAT-" + (categoryList.size() + 1);
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -129,18 +128,20 @@ public String getProp(Object obj, String getterName) {
                 </button>
             </div>
 
-            <!-- Category Cards List (Data Sebenar Sahaja) -->
+            <!-- Category Cards List (Urutan Paparan CAT-1, CAT-2, ...) -->
             <div class="category-list">
                 <% if (!categoryList.isEmpty()) { 
+                    int displayNo = 1;
                     for (Object cat : categoryList) {
-                        String cId = getProp(cat, "getCategoryID");
+                        String cId = getProp(cat, "getCategoryID");     // ID sebenar Heroku (cth: 3, 34)
                         String cName = getProp(cat, "getCategoryName");
                         String cDesc = getProp(cat, "getCategoryDesc");
+                        String badgeLabel = "CAT-" + (displayNo++);   // Label urutan kemas (CAT-1, CAT-2)
                 %>
                     <div class="category-card">
                         <div class="category-card-left">
                             <h3 class="category-card-title"><%= esc(cName) %></h3>
-                            <span class="category-id-badge"><%= esc(cId) %></span>
+                            <span class="category-id-badge"><%= esc(badgeLabel) %></span>
                         </div>
 
                         <div class="category-card-divider"></div>
@@ -152,6 +153,7 @@ public String getProp(Object obj, String getterName) {
                         <div class="category-card-actions">
                             <button type="button"
                                 data-id="<%= esc(cId) %>"
+                                data-display-id="<%= esc(badgeLabel) %>"
                                 data-name="<%= esc(cName) %>"
                                 data-desc="<%= esc(cDesc) %>"
                                 onclick="openEditViewFromDataset(this)"
@@ -164,6 +166,7 @@ public String getProp(Object obj, String getterName) {
 
                             <button type="button"
                                 data-id="<%= esc(cId) %>"
+                                data-display-id="<%= esc(badgeLabel) %>"
                                 data-name="<%= esc(cName) %>"
                                 onclick="openDeleteModalFromDataset(this)"
                                 class="btn-delete">
@@ -280,6 +283,7 @@ public String getProp(Object obj, String getterName) {
 
                 <form id="editCategoryForm" onsubmit="submitEditForm(event)" novalidate>
                     <input type="hidden" id="editCatIdHidden">
+                    <input type="hidden" id="editCatDisplayIdHidden">
 
                     <div class="form-group">
                         <label for="editCatNameInput" class="form-label">
@@ -353,7 +357,7 @@ public String getProp(Object obj, String getterName) {
 
                     <div>
                         <p class="review-field-label">Category ID</p>
-                        <p id="reviewCatId" class="review-field-value"><%= esc(nextCategoryId) %></p>
+                        <p id="reviewCatId" class="review-field-value"><%= esc(nextDisplayId) %></p>
                     </div>
 
                     <div>
@@ -400,7 +404,7 @@ public String getProp(Object obj, String getterName) {
 
 <script>
     let currentMode = 'add';
-    const defaultNextId = '<%= jsEsc(nextCategoryId) %>';
+    const defaultNextDisplayId = '<%= jsEsc(nextDisplayId) %>';
 
     function switchView(viewName) {
         document.getElementById('viewList').classList.toggle('hidden', viewName !== 'list');
@@ -432,13 +436,13 @@ public String getProp(Object obj, String getterName) {
 
         currentMode = 'add';
         document.getElementById('servletActionInput').value = 'add';
-        document.getElementById('servletCatIdInput').value = defaultNextId;
+        document.getElementById('servletCatIdInput').value = '';
         document.getElementById('servletCatNameInput').value = nameVal;
         document.getElementById('servletCatDescInput').value = descVal;
 
         document.getElementById('confirmStep1Label').innerHTML = 'add category<br>details';
         document.getElementById('confirmCardHeading').textContent = 'New Category';
-        document.getElementById('reviewCatId').textContent = defaultNextId;
+        document.getElementById('reviewCatId').textContent = defaultNextDisplayId;
         document.getElementById('reviewCatName').textContent = nameVal;
         document.getElementById('reviewCatDesc').textContent = descVal;
 
@@ -448,6 +452,7 @@ public String getProp(Object obj, String getterName) {
     function openEditViewFromDataset(btn) {
         currentMode = 'edit';
         document.getElementById('editCatIdHidden').value = btn.dataset.id;
+        document.getElementById('editCatDisplayIdHidden').value = btn.dataset.displayId;
         document.getElementById('editCatNameInput').value = btn.dataset.name;
         document.getElementById('editCatDescInput').value = btn.dataset.desc;
         document.getElementById('editNameErrorMsg').classList.add('hidden');
@@ -457,7 +462,8 @@ public String getProp(Object obj, String getterName) {
 
     function submitEditForm(event) {
         event.preventDefault();
-        const idVal = document.getElementById('editCatIdHidden').value;
+        const realIdVal = document.getElementById('editCatIdHidden').value;
+        const displayIdVal = document.getElementById('editCatDisplayIdHidden').value;
         const nameVal = document.getElementById('editCatNameInput').value.trim();
         const descVal = document.getElementById('editCatDescInput').value.trim();
         const nameErr = document.getElementById('editNameErrorMsg');
@@ -469,13 +475,13 @@ public String getProp(Object obj, String getterName) {
 
         currentMode = 'edit';
         document.getElementById('servletActionInput').value = 'edit';
-        document.getElementById('servletCatIdInput').value = idVal;
+        document.getElementById('servletCatIdInput').value = realIdVal; // ID sebenar ke Heroku
         document.getElementById('servletCatNameInput').value = nameVal;
         document.getElementById('servletCatDescInput').value = descVal;
 
         document.getElementById('confirmStep1Label').innerHTML = 'edit category<br>details';
         document.getElementById('confirmCardHeading').textContent = 'Update Category';
-        document.getElementById('reviewCatId').textContent = idVal;
+        document.getElementById('reviewCatId').textContent = displayIdVal; // Paparan CAT-1, CAT-2
         document.getElementById('reviewCatName').textContent = nameVal;
         document.getElementById('reviewCatDesc').textContent = descVal;
 
@@ -487,8 +493,8 @@ public String getProp(Object obj, String getterName) {
     }
 
     function openDeleteModalFromDataset(btn) {
-        document.getElementById('deleteCatIdInput').value = btn.dataset.id;
-        document.getElementById('deleteTargetName').textContent = btn.dataset.name + ' (' + btn.dataset.id + ')';
+        document.getElementById('deleteCatIdInput').value = btn.dataset.id; // ID sebenar ke Heroku
+        document.getElementById('deleteTargetName').textContent = btn.dataset.name + ' (' + btn.dataset.displayId + ')';
         document.getElementById('deleteModal').classList.remove('hidden');
     }
 
