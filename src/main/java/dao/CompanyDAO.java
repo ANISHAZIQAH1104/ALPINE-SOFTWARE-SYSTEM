@@ -221,8 +221,8 @@ public class CompanyDAO {
         }
     }
 
-    // Kemaskini username bagi 1 baris companypackage (digunakan kat halaman View)
-    public boolean updateAccountUsername(String companyPackageID, String accUsername) {
+    // Kemaskini username bagi 1 baris companypackage (selaras dengan CompanyServlet)
+    public boolean updateAccUsername(String companyPackageID, String accUsername) {
         String sql = "UPDATE companypackage SET accusername = ? WHERE companypackageid = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
