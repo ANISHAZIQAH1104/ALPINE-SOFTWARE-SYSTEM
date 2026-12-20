@@ -175,17 +175,26 @@ public class CompanyServlet extends HttpServlet {
 
         } else if ("updateAccUsername".equals(action)) {
             String companyPackageID = request.getParameter("companyPackageID");
-            String compID           = request.getParameter("compID");
             String accUsername      = request.getParameter("accUsername");
 
-            boolean ok = false;
-            if (companyPackageID != null && !companyPackageID.trim().isEmpty()
-                    && accUsername != null && !accUsername.trim().isEmpty()) {
-                ok = companyDAO.updateAccUsername(companyPackageID.trim(), accUsername.trim());
+            if (companyPackageID == null || companyPackageID.trim().isEmpty()
+                    || accUsername == null || accUsername.trim().isEmpty()) {
+                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                response.setContentType("text/plain; charset=UTF-8");
+                response.getWriter().write("Missing companyPackageID or accUsername");
+                return;
             }
 
-            response.sendRedirect(request.getContextPath() + "/CompanyServlet?action=view&id=" + compID +
-                    (ok ? "&msg=Account+username+updated+successfully" : "&error=Failed+to+update+account+username"));
+            boolean ok = companyDAO.updateAccUsername(companyPackageID.trim(), accUsername.trim());
+
+            response.setContentType("text/plain; charset=UTF-8");
+            if (ok) {
+                response.setStatus(HttpServletResponse.SC_OK);
+                response.getWriter().write("OK");
+            } else {
+                response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+                response.getWriter().write("Database update returned false");
+            }
             return;
         }
 
