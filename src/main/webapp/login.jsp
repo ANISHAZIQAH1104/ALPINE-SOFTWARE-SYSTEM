@@ -23,9 +23,9 @@
        			 <img src="${pageContext.request.contextPath}/images/ALPINE%20LOGO.png" 
             	 	alt="Alpine Software Solutions" 
             	 	style="max-width: 210px; width: 100%; height: auto; display: block;">
-   		 </div>
-	</div>
-            </div>
+   		        </div>
+	        </div>
+        </div>
 
             <div class="brand-middle">
                 <h2>Streamlined Client &amp; Service Operations</h2>
