@@ -21,9 +21,10 @@
 %>
 <aside class="sidebar">
     <div>
-        <div class="logo-box">
-            <h2>ALPINE</h2>
-            <span>SOFTWARE SOLUTIONS</span>
+        <div class="logo-box" style="text-align: center; padding: 20px 10px;">
+            <img src="${pageContext.request.contextPath}/images/ALPINE%20LOGO.png" 
+                 alt="Alpine Software Solutions" 
+                 style="max-width: 170px; width: 100%; height: auto; display: inline-block;">
         </div>
 
         <ul class="nav-menu">
