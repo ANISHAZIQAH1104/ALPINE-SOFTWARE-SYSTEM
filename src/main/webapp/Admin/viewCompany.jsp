@@ -204,6 +204,7 @@
             cursor: pointer; letter-spacing: 0.4px; white-space: nowrap;
         }
         .btn-save-user:hover { background-color: #1B1854; }
+        .btn-save-user:disabled { opacity: 0.65; cursor: not-allowed; }
 
         @media (max-width: 720px) {
             .vc-info-grid { grid-template-columns: 1fr; }
@@ -316,7 +317,7 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <form action="${pageContext.request.contextPath}/CompanyServlet" method="post" class="vc-inline-form">
+                                    <form action="${pageContext.request.contextPath}/CompanyServlet" method="post" class="vc-inline-form" onsubmit="return saveAccUsername(event, this);">
                                         <input type="hidden" name="action" value="updateAccUsername">
                                         <input type="hidden" name="companyPackageID" value="<%= escHtml(cp.getCompanyPackageID()) %>">
                                         <input type="hidden" name="compID" value="<%= escHtml(compId) %>">
@@ -339,6 +340,57 @@
 
         </div>
     </main>
+
+    <script>
+        function saveAccUsername(event, form) {
+            event.preventDefault();
+
+            const btn = form.querySelector('.btn-save-user');
+            const input = form.querySelector('input[name="accUsername"]');
+            const row = form.closest('tr');
+            const statusPill = row ? row.querySelector('.status-pill') : null;
+            const usernameVal = input.value.trim();
+
+            if (!usernameVal) {
+                alert('Please enter an account username.');
+                return false;
+            }
+
+            const originalBtnText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'SAVING...';
+
+            const formData = new URLSearchParams(new FormData(form));
+
+            fetch(form.action, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: formData.toString()
+            })
+            .then(function(response) {
+                if (!response.ok) {
+                    throw new Error('Server error: ' + response.status);
+                }
+                if (statusPill) {
+                    statusPill.textContent = 'Assigned';
+                    statusPill.classList.remove('status-pending');
+                    statusPill.classList.add('status-assigned');
+                }
+                btn.textContent = 'SAVED!';
+                setTimeout(function() {
+                    btn.textContent = originalBtnText;
+                    btn.disabled = false;
+                }, 1500);
+            })
+            .catch(function(err) {
+                alert('Failed to save username: ' + err.message);
+                btn.textContent = originalBtnText;
+                btn.disabled = false;
+            });
+
+            return false;
+        }
+    </script>
 
 </body>
 </html>

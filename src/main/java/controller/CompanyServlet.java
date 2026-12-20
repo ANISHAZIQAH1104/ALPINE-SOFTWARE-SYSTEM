@@ -172,6 +172,21 @@ public class CompanyServlet extends HttpServlet {
             companyDAO.updateCompany(c);
             response.sendRedirect(request.getContextPath() + "/CompanyServlet?msg=Company+details+updated+successfully");
             return;
+
+        } else if ("updateAccUsername".equals(action)) {
+            String companyPackageID = request.getParameter("companyPackageID");
+            String compID           = request.getParameter("compID");
+            String accUsername      = request.getParameter("accUsername");
+
+            boolean ok = false;
+            if (companyPackageID != null && !companyPackageID.trim().isEmpty()
+                    && accUsername != null && !accUsername.trim().isEmpty()) {
+                ok = companyDAO.updateAccUsername(companyPackageID.trim(), accUsername.trim());
+            }
+
+            response.sendRedirect(request.getContextPath() + "/CompanyServlet?action=view&id=" + compID +
+                    (ok ? "&msg=Account+username+updated+successfully" : "&error=Failed+to+update+account+username"));
+            return;
         }
 
         response.sendRedirect(request.getContextPath() + "/CompanyServlet");
