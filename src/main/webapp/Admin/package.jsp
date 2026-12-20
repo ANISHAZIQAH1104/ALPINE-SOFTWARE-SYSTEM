@@ -150,16 +150,110 @@
         }
         .btn-pkg-del:hover { background-color: #FECACA; }
 
+        /* ==================== STEPPER (MATCH CATEGORY MANAGEMENT) ==================== */
+        .pkg-stepper {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            margin: 10px auto 26px auto;
+            max-width: 520px;
+        }
+        .pkg-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            width: 150px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .pkg-step-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #1E1B4B;
+            transition: background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .pkg-step.active .pkg-step-dot {
+            background-color: #6366F1;
+            box-shadow: 0 0 0 7px rgba(129, 140, 248, 0.35);
+        }
+        .pkg-step.completed .pkg-step-dot {
+            background-color: #292678;
+        }
+        .pkg-step-label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #1E1B4B;
+            line-height: 1.3;
+        }
+        .pkg-step-line {
+            flex: 1;
+            height: 2.5px;
+            background-color: #1E1B4B;
+            margin-top: 7px;
+            border-radius: 2px;
+        }
+
         /* Kad Borang Tambah / Sunting */
         .pkg-form-card {
             background-color: #C7D2FE; border-radius: 24px; padding: 28px 32px;
-            max-width: 760px;
+            max-width: 760px; margin: 0 auto;
         }
         .pkg-form-grid {
             display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
         }
         @media (max-width: 720px) {
             .pkg-form-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Ringkasan Step 2 (Confirmation) */
+        .pkg-confirm-box {
+            background-color: #EEF2FF;
+            border-radius: 18px;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .pkg-confirm-row {
+            display: grid;
+            grid-template-columns: 160px 1fr;
+            gap: 12px;
+            align-items: start;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(41, 38, 120, 0.12);
+        }
+        .pkg-confirm-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        .pkg-confirm-key {
+            font-size: 12px;
+            font-weight: 800;
+            color: #4B5589;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .pkg-confirm-val {
+            font-size: 14px;
+            font-weight: 700;
+            color: #1E1B4B;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+
+        /* Pastikan semua kotak & butang kekal statik (tak bergerak) bila cursor lalu */
+        .pkg-data-row:hover,
+        .pkg-form-card:hover,
+        .pkg-confirm-box:hover,
+        .btn-pkg-edit:hover,
+        .btn-pkg-del:hover,
+        .btn-sr-primary:hover,
+        .btn-wizard-next:hover,
+        .btn-wizard-back:hover,
+        .btn-back-square:hover {
+            transform: none !important;
         }
     </style>
 </head>
@@ -203,58 +297,124 @@
             <% } %>
 
             <% if (isForm) { %>
+                <!-- ==================== STEPPER INDICATOR ==================== -->
+                <div class="pkg-stepper">
+                    <div class="pkg-step active" id="stepper-1">
+                        <div class="pkg-step-dot"></div>
+                        <span class="pkg-step-label"><%= isEdit ? "edit package<br>details" : "add package<br>details" %></span>
+                    </div>
+                    <div class="pkg-step-line"></div>
+                    <div class="pkg-step" id="stepper-2">
+                        <div class="pkg-step-dot"></div>
+                        <span class="pkg-step-label">confirmation</span>
+                    </div>
+                </div>
+
                 <!-- ==================== BORANG TAMBAH / SUNTING PACKAGE ==================== -->
                 <div class="pkg-form-card">
-                    <form action="<%= servletUrl %>" method="post">
+                    <form id="pkgWizardForm" action="<%= servletUrl %>" method="post">
                         <input type="hidden" name="action" value="<%= isEdit ? "update" : "add" %>">
                         <% if (isEdit) { %>
                             <input type="hidden" name="packageID" value="<%= vPackageID %>">
                         <% } %>
 
-                        <div class="sr-field">
-                            <label for="packageName">Package Name <span style="color:#DC2626;">*</span></label>
-                            <input type="text" id="packageName" name="packageName" class="sr-pill-input"
-                                   value="<%= esc(vPackageName) %>" placeholder="e.g. SQL Accounting Enterprise" required>
-                        </div>
-
-                        <div class="pkg-form-grid">
+                        <!-- STEP 1: INPUT DETAILS -->
+                        <div id="pkg-step-1">
                             <div class="sr-field">
-                                <label for="packagePrice">Package Price (RM) <span style="color:#DC2626;">*</span></label>
-                                <input type="number" step="0.01" min="0" id="packagePrice" name="packagePrice" class="sr-pill-input"
-                                       value="<%= esc(vPackagePrice) %>" placeholder="e.g. 1200.00" required>
+                                <label for="packageName">Package Name <span style="color:#DC2626;">*</span></label>
+                                <input type="text" id="packageName" name="packageName" class="sr-pill-input"
+                                       value="<%= esc(vPackageName) %>" placeholder="e.g. SQL Accounting Enterprise" required>
+                            </div>
+
+                            <div class="pkg-form-grid">
+                                <div class="sr-field">
+                                    <label for="packagePrice">Package Price (RM) <span style="color:#DC2626;">*</span></label>
+                                    <input type="number" step="0.01" min="0" id="packagePrice" name="packagePrice" class="sr-pill-input"
+                                           value="<%= esc(vPackagePrice) %>" placeholder="e.g. 1200.00" required>
+                                </div>
+
+                                <div class="sr-field">
+                                    <label for="durationDays">Duration (Days) <span style="color:#DC2626;">*</span></label>
+                                    <input type="number" min="1" id="durationDays" name="durationDays" class="sr-pill-input"
+                                           list="durationPresets" value="<%= esc(vDurationDays) %>" placeholder="e.g. 365" required>
+                                    <datalist id="durationPresets">
+                                        <% for (int d : presetDurations) { %>
+                                            <option value="<%= d %>"><%= d %> Days</option>
+                                        <% } %>
+                                    </datalist>
+                                </div>
                             </div>
 
                             <div class="sr-field">
-                                <label for="durationDays">Duration (Days) <span style="color:#DC2626;">*</span></label>
-                                <input type="number" min="1" id="durationDays" name="durationDays" class="sr-pill-input"
-                                       list="durationPresets" value="<%= esc(vDurationDays) %>" placeholder="e.g. 365" required>
-                                <datalist id="durationPresets">
-                                    <% for (int d : presetDurations) { %>
-                                        <option value="<%= d %>"><%= d %> Days</option>
-                                    <% } %>
-                                </datalist>
+                                <label for="packageStatus">Package Status <span style="color:#DC2626;">*</span></label>
+                                <select id="packageStatus" name="packageStatus" class="sr-pill-input" required>
+                                    <option value="ACTIVE" <%= sel("ACTIVE", vPackageStatus) %>>ACTIVE</option>
+                                    <option value="UNACTIVE" <%= sel("UNACTIVE", vPackageStatus) %>>UNACTIVE</option>
+                                </select>
+                            </div>
+
+                            <div class="sr-field">
+                                <label for="packageDesc">Package Description <span style="color:#DC2626;">*</span></label>
+                                <textarea id="packageDesc" name="packageDesc" class="sr-textarea" style="height: 110px;"
+                                          placeholder="Describe modules, user limits, and support coverage..." required><%= esc(vPackageDesc) %></textarea>
+                            </div>
+
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 12px;">
+                                <a href="<%= servletUrl %>" class="btn-wizard-back" style="text-decoration: none;">CANCEL</a>
+                                <button type="button" class="btn-wizard-next" onclick="goToConfirmStep()">
+                                    NEXT
+                                </button>
                             </div>
                         </div>
 
-                        <div class="sr-field">
-                            <label for="packageStatus">Package Status <span style="color:#DC2626;">*</span></label>
-                            <select id="packageStatus" name="packageStatus" class="sr-pill-input" required>
-                                <option value="ACTIVE" <%= sel("ACTIVE", vPackageStatus) %>>ACTIVE</option>
-                                <option value="UNACTIVE" <%= sel("UNACTIVE", vPackageStatus) %>>UNACTIVE</option>
-                            </select>
-                        </div>
+                        <!-- STEP 2: CONFIRMATION -->
+                        <div id="pkg-step-2" style="display: none;">
+                            <div style="margin-bottom: 16px;">
+                                <h3 style="margin: 0 0 4px 0; font-size: 16px; font-weight: 800; color: #1E1B4B;">
+                                    Confirm Package Details
+                                </h3>
+                                <p style="margin: 0; font-size: 12.5px; color: #4B5589; font-weight: 600;">
+                                    Please review the information below before saving.
+                                </p>
+                            </div>
 
-                        <div class="sr-field">
-                            <label for="packageDesc">Package Description <span style="color:#DC2626;">*</span></label>
-                            <textarea id="packageDesc" name="packageDesc" class="sr-textarea" style="height: 110px;"
-                                      placeholder="Describe modules, user limits, and support coverage..." required><%= esc(vPackageDesc) %></textarea>
-                        </div>
+                            <div class="pkg-confirm-box">
+                                <% if (isEdit) { %>
+                                    <div class="pkg-confirm-row">
+                                        <span class="pkg-confirm-key">Package ID</span>
+                                        <span class="pkg-confirm-val">PKG<%= String.format("%03d", vPackageID) %></span>
+                                    </div>
+                                <% } %>
+                                <div class="pkg-confirm-row">
+                                    <span class="pkg-confirm-key">Package Name</span>
+                                    <span class="pkg-confirm-val" id="cfm-name">-</span>
+                                </div>
+                                <div class="pkg-confirm-row">
+                                    <span class="pkg-confirm-key">Price (RM)</span>
+                                    <span class="pkg-confirm-val" id="cfm-price">-</span>
+                                </div>
+                                <div class="pkg-confirm-row">
+                                    <span class="pkg-confirm-key">Duration</span>
+                                    <span class="pkg-confirm-val" id="cfm-duration">-</span>
+                                </div>
+                                <div class="pkg-confirm-row">
+                                    <span class="pkg-confirm-key">Status</span>
+                                    <span class="pkg-confirm-val">
+                                        <span id="cfm-status" class="pkg-badge pkg-badge-active">ACTIVE</span>
+                                    </span>
+                                </div>
+                                <div class="pkg-confirm-row">
+                                    <span class="pkg-confirm-key">Description</span>
+                                    <span class="pkg-confirm-val" id="cfm-desc" style="font-weight: 600;">-</span>
+                                </div>
+                            </div>
 
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 12px;">
-                            <a href="<%= servletUrl %>" class="btn-wizard-back" style="text-decoration: none;">CANCEL</a>
-                            <button type="submit" class="btn-wizard-next">
-                                <%= isEdit ? "SAVE CHANGES" : "ADD PACKAGE" %>
-                            </button>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 12px;">
+                                <button type="button" class="btn-wizard-back" onclick="goBackToDetails()">BACK</button>
+                                <button type="submit" class="btn-wizard-next">
+                                    <%= isEdit ? "CONFIRM & SAVE" : "CONFIRM & ADD" %>
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -348,6 +508,49 @@
     </main>
 
     <script>
+        function goToConfirmStep() {
+            const nameEl     = document.getElementById("packageName");
+            const priceEl    = document.getElementById("packagePrice");
+            const durationEl = document.getElementById("durationDays");
+            const statusEl   = document.getElementById("packageStatus");
+            const descEl     = document.getElementById("packageDesc");
+
+            // Semak validasi HTML5 sebelum benarkan pergi ke Step 2
+            if (!nameEl.reportValidity() || !priceEl.reportValidity() || !durationEl.reportValidity() || !descEl.reportValidity()) {
+                return;
+            }
+
+            const priceNum = parseFloat(priceEl.value || "0");
+            const formattedPrice = isNaN(priceNum) ? "0.00" : priceNum.toFixed(2);
+            const statusVal = statusEl.value;
+
+            document.getElementById("cfm-name").textContent     = nameEl.value.trim();
+            document.getElementById("cfm-price").textContent    = "RM " + formattedPrice;
+            document.getElementById("cfm-duration").textContent = durationEl.value.trim() + " days";
+            document.getElementById("cfm-desc").textContent     = descEl.value.trim();
+
+            const badge = document.getElementById("cfm-status");
+            badge.textContent = statusVal;
+            badge.className = "pkg-badge " + (statusVal === "ACTIVE" ? "pkg-badge-active" : "pkg-badge-unactive");
+
+            // Tukar paparan ke Step 2
+            document.getElementById("pkg-step-1").style.display = "none";
+            document.getElementById("pkg-step-2").style.display = "block";
+
+            document.getElementById("stepper-1").classList.remove("active");
+            document.getElementById("stepper-1").classList.add("completed");
+            document.getElementById("stepper-2").classList.add("active");
+        }
+
+        function goBackToDetails() {
+            document.getElementById("pkg-step-2").style.display = "none";
+            document.getElementById("pkg-step-1").style.display = "block";
+
+            document.getElementById("stepper-2").classList.remove("active");
+            document.getElementById("stepper-1").classList.remove("completed");
+            document.getElementById("stepper-1").classList.add("active");
+        }
+
         function filterPackages() {
             const statusEl = document.getElementById("statusFilter");
             const searchEl = document.getElementById("searchInput");
