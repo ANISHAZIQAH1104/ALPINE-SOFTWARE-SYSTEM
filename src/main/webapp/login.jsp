@@ -19,13 +19,12 @@
         <div class="login-brand-panel">
             <div class="brand-top">
                 <div class="brand-badge">SERVICE MANAGEMENT PORTAL</div>
-    			<div class="login-logo" style="margin: 18px 0;">
-       			 <img src="${pageContext.request.contextPath}/images/ALPINE%20LOGO.png" 
-            	 	alt="Alpine Software Solutions" 
-            	 	style="max-width: 210px; width: 100%; height: auto; display: block;">
-   		        </div>
-	        </div>
-        </div>
+                <div class="login-logo" style="margin: 18px 0;">
+                    <img src="${pageContext.request.contextPath}/images/ALPINE%20LOGO.png" 
+                         alt="Alpine Software Solutions" 
+                         style="max-width: 210px; width: 100%; height: auto; display: block;">
+                </div>
+            </div>
 
             <div class="brand-middle">
                 <h2>Streamlined Client &amp; Service Operations</h2>
