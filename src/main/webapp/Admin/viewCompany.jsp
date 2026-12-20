@@ -342,7 +342,7 @@
     </main>
 
     <script>
-        function saveAccUsername(event, form) {
+        async function saveAccUsername(event, form) {
             event.preventDefault();
 
             const btn = form.querySelector('.btn-save-user');
@@ -360,17 +360,21 @@
             btn.disabled = true;
             btn.textContent = 'SAVING...';
 
-            const formData = new URLSearchParams(new FormData(form));
+            try {
+                const formData = new URLSearchParams(new FormData(form));
 
-            fetch(form.action, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-                body: formData.toString()
-            })
-            .then(function(response) {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                    body: formData.toString()
+                });
+
                 if (!response.ok) {
-                    throw new Error('Server error: ' + response.status);
+                    const errText = await response.text();
+                    throw new Error('Server error ' + response.status + (errText ? ' - ' + errText.substring(0, 120) : ''));
                 }
+
                 if (statusPill) {
                     statusPill.textContent = 'Assigned';
                     statusPill.classList.remove('status-pending');
@@ -381,12 +385,11 @@
                     btn.textContent = originalBtnText;
                     btn.disabled = false;
                 }, 1500);
-            })
-            .catch(function(err) {
+            } catch (err) {
                 alert('Failed to save username: ' + err.message);
                 btn.textContent = originalBtnText;
                 btn.disabled = false;
-            });
+            }
 
             return false;
         }
