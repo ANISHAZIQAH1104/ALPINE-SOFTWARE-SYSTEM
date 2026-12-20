@@ -72,20 +72,22 @@ public class UserDAO {
 
     public boolean addUser(User u) {
         lastError = "";
-        String sql = "INSERT INTO \"User\" (username, userPass, userRole, userContact, userLevel, adminID) VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO \"User\" (username, fullName, userPass, userRole, userContact, userEmail, userLevel, adminID) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, u.getUsername());
-            ps.setString(2, u.getUserPass());
-            ps.setString(3, u.getUserRole());
-            ps.setString(4, u.getUserContact());
-            ps.setInt(5, u.getUserLevel());
+            ps.setString(2, u.getFullName());
+            ps.setString(3, u.getUserPass());
+            ps.setString(4, u.getUserRole());
+            ps.setString(5, u.getUserContact());
+            ps.setString(6, u.getUserEmail());
+            ps.setInt(7, u.getUserLevel());
 
             if (u.getAdminID() != null && u.getAdminID() > 0 && getUserById(u.getAdminID()) != null) {
-                ps.setInt(6, u.getAdminID());
+                ps.setInt(8, u.getAdminID());
             } else {
-                ps.setNull(6, Types.INTEGER);
+                ps.setNull(8, Types.INTEGER);
             }
 
             return ps.executeUpdate() > 0;
@@ -111,14 +113,15 @@ public class UserDAO {
         }
     }
 
-    public boolean updateProfile(int userID, String userContact, String userPass) {
+    public boolean updateProfile(int userID, String userContact, String userEmail, String userPass) {
         lastError = "";
-        String sql = "UPDATE \"User\" SET userContact = ?, userPass = ? WHERE userID = ?";
+        String sql = "UPDATE \"User\" SET userContact = ?, userEmail = ?, userPass = ? WHERE userID = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, userContact);
-            ps.setString(2, userPass);
-            ps.setInt(3, userID);
+            ps.setString(2, userEmail);
+            ps.setString(3, userPass);
+            ps.setInt(4, userID);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -131,9 +134,11 @@ public class UserDAO {
         User u = new User();
         u.setUserID(rs.getInt("userID"));
         u.setUsername(rs.getString("username"));
+        u.setFullName(rs.getString("fullName"));
         u.setUserPass(rs.getString("userPass"));
         u.setUserRole(rs.getString("userRole"));
         u.setUserContact(rs.getString("userContact"));
+        u.setUserEmail(rs.getString("userEmail"));
         u.setUserLevel(rs.getInt("userLevel"));
         int adminVal = rs.getInt("adminID");
         u.setAdminID(rs.wasNull() ? null : adminVal);

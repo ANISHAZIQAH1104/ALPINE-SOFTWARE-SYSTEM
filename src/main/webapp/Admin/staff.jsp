@@ -274,7 +274,7 @@
             <div class="sm-toolbar">
                 <div class="sm-search-box">
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="staffSearchInput" placeholder="Search name, username, or contact..." onkeyup="filterStaffDirectory()">
+                    <input type="text" id="staffSearchInput" placeholder="Search name, username, email, or phone..." onkeyup="filterStaffDirectory()">
                 </div>
 
                 <div class="sm-filter-tabs">
@@ -307,25 +307,24 @@
                         String uRole  = u.getUserRole() != null ? u.getUserRole().toUpperCase() : "STAFF";
                         int uLevel    = u.getUserLevel();
 
-                        // Pisahkan userContact ("Full Name | email | phone") jika ada
-                        String rawContact = u.getUserContact() != null ? u.getUserContact().trim() : "";
-                        String fName      = uName;
-                        String uEmail     = "-";
-                        String uPhone     = "";
+                        // Ambil terus dari kolum berasingan (selaras dengan ERD baharu)
+                        String fName  = (u.getFullName() != null && !u.getFullName().trim().isEmpty()) ? u.getFullName().trim() : uName;
+                        String uEmail = (u.getUserEmail() != null && !u.getUserEmail().trim().isEmpty()) ? u.getUserEmail().trim() : "-";
+                        String uPhone = (u.getUserContact() != null && !u.getUserContact().trim().isEmpty()) ? u.getUserContact().trim() : "";
 
-                        if (rawContact.contains("|")) {
-                            String[] parts = rawContact.split("\\s*\\|\\s*");
-                            fName  = (parts.length > 0 && !parts[0].isEmpty()) ? parts[0] : uName;
-                            uEmail = (parts.length > 1 && !parts[1].isEmpty()) ? parts[1] : "-";
-                            uPhone = (parts.length > 2) ? parts[2] : "";
-                        } else if (!rawContact.isEmpty()) {
-                            // Rekod lama yang hanya ada nombor telefon / emel sahaja
-                            fName = uName;
-                            if (rawContact.contains("@")) {
-                                uEmail = rawContact;
-                            } else {
-                                uPhone = rawContact;
+                        // Sokongan fallback untuk rekod lama jika masih guna format "Full Name | email | phone"
+                        if (uPhone.contains("|")) {
+                            String[] parts = uPhone.split("\\s*\\|\\s*");
+                            if (u.getFullName() == null || u.getFullName().trim().isEmpty()) {
+                                fName = (parts.length > 0 && !parts[0].isEmpty()) ? parts[0] : uName;
                             }
+                            if ("-".equals(uEmail)) {
+                                uEmail = (parts.length > 1 && !parts[1].isEmpty()) ? parts[1] : "-";
+                            }
+                            uPhone = (parts.length > 2) ? parts[2] : "";
+                        } else if ("-".equals(uEmail) && uPhone.contains("@")) {
+                            uEmail = uPhone;
+                            uPhone = "";
                         }
 
                         boolean isActive  = !"INACTIVE".equalsIgnoreCase(uRole);
@@ -343,7 +342,7 @@
                 %>
                 <div class="sm-grid-row sm-data-row staff-row-item"
                      data-level="<%= uLevel %>"
-                     data-search="<%= escHtml((uId + " " + uName + " " + rawContact).toLowerCase()) %>">
+                     data-search="<%= escHtml((uId + " " + uName + " " + fName + " " + uEmail + " " + uPhone).toLowerCase()) %>">
 
                     <div class="sm-user-cell">
                         <div class="sm-avatar"><%= escHtml(fName.isEmpty() ? "S" : fName.substring(0, 1).toUpperCase()) %></div>
@@ -413,9 +412,11 @@
                 </div>
 
                 <div class="sm-field">
-                    <label for="reg-username">Staff Login ID / Username <span class="req">*</span></label>
-                    <input type="text" id="reg-username" name="username" class="sm-input" placeholder="e.g. STAFF_ZUL" style="text-transform: uppercase;" required>
-                    <span class="sm-hint">Prefix <strong>STAFF_</strong> or <strong>ADMIN_</strong> will be auto-applied if omitted.</span>
+                    <label>Staff Login ID / Username</label>
+                    <div class="sm-input" style="background-color: #EEF2FF; color: #4B5589; font-style: italic;">
+                        Auto-generated from Full Name (e.g. STAFF_AHMAD / ADMIN_AHMAD)
+                    </div>
+                    <span class="sm-hint">Prefix <strong>STAFF_</strong> or <strong>ADMIN_</strong> is assigned automatically based on level.</span>
                 </div>
 
                 <div class="sm-two-col">

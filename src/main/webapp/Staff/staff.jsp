@@ -169,18 +169,24 @@
                             uLevel = 1;
                         }
 
-                        String rawContact = u.getUserContact() != null ? u.getUserContact().trim() : "";
-                        String fName  = uName;
-                        String uEmail = "-";
-                        String uPhone = "-";
+                        // Ambil terus dari kolum berasingan (selaras dengan ERD baharu)
+                        String fName  = (u.getFullName() != null && !u.getFullName().trim().isEmpty()) ? u.getFullName().trim() : uName;
+                        String uEmail = (u.getUserEmail() != null && !u.getUserEmail().trim().isEmpty()) ? u.getUserEmail().trim() : "-";
+                        String uPhone = (u.getUserContact() != null && !u.getUserContact().trim().isEmpty()) ? u.getUserContact().trim() : "-";
 
-                        if (rawContact.contains("|")) {
-                            String[] parts = rawContact.split("\\s*\\|\\s*");
-                            if (parts.length > 0 && !parts[0].isEmpty()) fName = parts[0];
-                            if (parts.length > 1 && !parts[1].isEmpty()) uEmail = parts[1];
-                            if (parts.length > 2 && !parts[2].isEmpty()) uPhone = parts[2];
-                        } else if (!rawContact.isEmpty()) {
-                            uPhone = rawContact;
+                        // Sokongan fallback untuk rekod lama jika masih guna format "Full Name | email | phone"
+                        if (uPhone.contains("|")) {
+                            String[] parts = uPhone.split("\\s*\\|\\s*");
+                            if (u.getFullName() == null || u.getFullName().trim().isEmpty()) {
+                                fName = (parts.length > 0 && !parts[0].isEmpty()) ? parts[0] : uName;
+                            }
+                            if ("-".equals(uEmail) && parts.length > 1 && !parts[1].isEmpty()) {
+                                uEmail = parts[1];
+                            }
+                            uPhone = (parts.length > 2 && !parts[2].isEmpty()) ? parts[2] : "-";
+                        } else if ("-".equals(uEmail) && uPhone.contains("@")) {
+                            uEmail = uPhone;
+                            uPhone = "-";
                         }
 
                         boolean isActive  = !"INACTIVE".equalsIgnoreCase(uRole);

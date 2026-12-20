@@ -77,7 +77,6 @@ public class StaffServlet extends HttpServlet {
 
         Integer adminID = (session.getAttribute("userID") != null) ? (Integer) session.getAttribute("userID") : 1;
 
-        String rawUser  = request.getParameter("username") != null ? request.getParameter("username").trim().toUpperCase() : "";
         String fullName = request.getParameter("fullName") != null ? request.getParameter("fullName").trim() : "";
         String email    = request.getParameter("email") != null ? request.getParameter("email").trim() : "";
         String phone    = request.getParameter("phone") != null ? request.getParameter("phone").trim() : "";
@@ -97,22 +96,35 @@ public class StaffServlet extends HttpServlet {
             }
         } catch (NumberFormatException ignored) {}
 
-        if (!rawUser.isEmpty() && !rawUser.startsWith("STAFF_") && !rawUser.startsWith("ADMIN_")) {
-            rawUser = (userLevel == 3 ? "ADMIN_" : "STAFF_") + rawUser;
-        }
-
-        if (rawUser.isEmpty() || password.isEmpty()) {
+        if (fullName.isEmpty() || password.isEmpty()) {
             session.setAttribute("toastMsg", "Please fill in all required fields.");
             session.setAttribute("toastType", "error");
             response.sendRedirect(request.getContextPath() + "/StaffServlet");
             return;
         }
 
-        if (userDAO.usernameExists(rawUser)) {
-            session.setAttribute("toastMsg", "Username '" + rawUser + "' already exists in database.");
-            session.setAttribute("toastType", "error");
-            response.sendRedirect(request.getContextPath() + "/StaffServlet");
-            return;
+        // 1. Tentukan prefix berdasarkan level
+        String prefix = (userLevel == 3) ? "ADMIN_" : "STAFF_";
+
+        // 2. Ambil nama depan (perkataan pertama) daripada fullName & buang simbol/ruang
+        String firstWord = fullName.split("\\s+")[0]
+                .toUpperCase()
+                .replaceAll("[^A-Z0-9]", "");
+        if (firstWord.isEmpty()) {
+            firstWord = "USER";
+        }
+        // Hadkan maksimum 10 huruf supaya username tak terlalu panjang
+        if (firstWord.length() > 10) {
+            firstWord = firstWord.substring(0, 10);
+        }
+
+        // 3. Gabungkan dan pastikan tiada duplicate dalam database
+        String baseUsername = prefix + firstWord;
+        String rawUser = baseUsername;
+        int counter = 2;
+        while (userDAO.usernameExists(rawUser)) {
+            rawUser = baseUsername + counter;
+            counter++;
         }
 
         String userRole = request.getParameter("userRole");
@@ -120,23 +132,13 @@ public class StaffServlet extends HttpServlet {
             userRole = (userLevel == 3) ? "Admin" : "Staff";
         }
 
-        // Gabungkan mengikut format "Full Name | email | phone"
-        String userContact = request.getParameter("userContact");
-        if (userContact == null || userContact.trim().isEmpty()) {
-            if (!fullName.isEmpty() || !email.isEmpty()) {
-                userContact = fullName + " | " + email + " | " + phone;
-            } else {
-                userContact = phone;
-            }
-        } else {
-            userContact = userContact.trim();
-        }
-
         User u = new User();
         u.setUsername(rawUser);
+        u.setFullName(fullName);
         u.setUserPass(password);
         u.setUserRole(userRole);
-        u.setUserContact(userContact);
+        u.setUserEmail(email);
+        u.setUserContact(phone);
         u.setUserLevel(userLevel);
         u.setAdminID("Admin".equalsIgnoreCase(userRole) ? null : adminID);
 
