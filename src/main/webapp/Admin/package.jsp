@@ -114,7 +114,7 @@
         .pkg-table-wrap { display: flex; flex-direction: column; gap: 10px; }
         .pkg-grid-row {
             display: grid;
-            grid-template-columns: 95px 1.4fr 2fr 120px 110px 115px 150px;
+            grid-template-columns: 95px 1.4fr 2fr 120px 110px 115px 95px;
             align-items: center; gap: 12px; padding: 14px 20px; border-radius: 16px;
         }
         .pkg-header-row {
@@ -143,12 +143,6 @@
             border-radius: 12px; font-size: 11px; font-weight: 700; text-decoration: none;
         }
         .btn-pkg-edit:hover { background-color: #1E1B4B; }
-        .btn-pkg-del {
-            background-color: #FEE2E2; color: #B91C1C; border: 1px solid #EF4444;
-            padding: 6px 11px; border-radius: 12px; font-size: 11px; font-weight: 700;
-            cursor: pointer;
-        }
-        .btn-pkg-del:hover { background-color: #FECACA; }
 
         /* ==================== STEPPER (MATCH CATEGORY MANAGEMENT) ==================== */
         .pkg-stepper {
@@ -248,7 +242,6 @@
         .pkg-form-card:hover,
         .pkg-confirm-box:hover,
         .btn-pkg-edit:hover,
-        .btn-pkg-del:hover,
         .btn-sr-primary:hover,
         .btn-wizard-next:hover,
         .btn-wizard-back:hover,
@@ -486,14 +479,6 @@
                         </span>
                         <div class="pkg-actions">
                             <a href="<%= servletUrl %>?view=edit&id=<%= pkgId %>" class="btn-pkg-edit">EDIT</a>
-                            <form action="<%= servletUrl %>" method="post" style="margin: 0;"
-                                  onsubmit="return confirm('Delete package <%= esc(fmtId) %> (<%= esc(pName) %>)?');">
-                                <input type="hidden" name="action" value="delete">
-                                <input type="hidden" name="packageID" value="<%= pkgId %>">
-                                <button type="submit" class="btn-pkg-del" title="Delete Package">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
-                            </form>
                         </div>
                     </div>
                     <% } } %>

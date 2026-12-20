@@ -127,11 +127,13 @@
 
                     <div class="form-group">
                         <label>Software Package</label>
-                        <select name="packageID" id="in-package" class="form-input" required>
+                        <select name="packageID" id="in-package" class="form-input" onchange="autoCalculateExpiry()" required>
                             <option value="" disabled selected>Select Package</option>
                             <% for (model.Package pkg : packageList) { %>
-                                <option value="<%= pkg.getPackageID() %>" data-pkgname="<%= escHtml(pkg.getPackageName()) %>">
-                                    <%= escHtml(pkg.getPackageName()) %>
+                                <option value="<%= pkg.getPackageID() %>"
+                                        data-pkgname="<%= escHtml(pkg.getPackageName()) %>"
+                                        data-duration="<%= pkg.getDurationDays() %>">
+                                    <%= escHtml(pkg.getPackageName()) %> (<%= pkg.getDurationDays() %> days)
                                 </option>
                             <% } %>
                         </select>
@@ -149,7 +151,7 @@
                     <div class="date-row">
                         <div class="form-group">
                             <label>Start Date</label>
-                            <input type="date" name="startDate" id="in-start" class="form-input" required>
+                            <input type="date" name="startDate" id="in-start" class="form-input" onchange="autoCalculateExpiry()" required>
                         </div>
                         <div class="form-group">
                             <label>Expired Date</label>
@@ -239,6 +241,45 @@
     </main>
 
     <script>
+        function autoCalculateExpiry() {
+            const pkgSel   = document.getElementById('in-package');
+            const startInp = document.getElementById('in-start');
+            const expInp   = document.getElementById('in-expired');
+
+            if (!pkgSel || !startInp || !expInp) return;
+
+            const selectedOpt = pkgSel.options[pkgSel.selectedIndex];
+            if (!selectedOpt || !selectedOpt.value) return;
+
+            const days = parseInt(selectedOpt.getAttribute('data-duration'), 10);
+            if (isNaN(days) || days <= 0) return;
+
+            // Jika Start Date masih kosong, auto-set kepada tarikh hari ini
+            if (!startInp.value) {
+                const today = new Date();
+                const y = today.getFullYear();
+                const m = String(today.getMonth() + 1).padStart(2, '0');
+                const d = String(today.getDate()).padStart(2, '0');
+                startInp.value = y + '-' + m + '-' + d;
+            }
+
+            // Kira Expired Date = Start Date + durationDays
+            const parts = startInp.value.split('-');
+            if (parts.length !== 3) return;
+
+            const expiryDate = new Date(
+                parseInt(parts[0], 10),
+                parseInt(parts[1], 10) - 1,
+                parseInt(parts[2], 10)
+            );
+            expiryDate.setDate(expiryDate.getDate() + days);
+
+            const ey = expiryDate.getFullYear();
+            const em = String(expiryDate.getMonth() + 1).padStart(2, '0');
+            const ed = String(expiryDate.getDate()).padStart(2, '0');
+            expInp.value = ey + '-' + em + '-' + ed;
+        }
+
         function goToStep(step) {
             if (step === 2 && document.getElementById('step-1').style.display !== 'none') {
                 const s1Inputs = document.getElementById('step-1').querySelectorAll('[required]');

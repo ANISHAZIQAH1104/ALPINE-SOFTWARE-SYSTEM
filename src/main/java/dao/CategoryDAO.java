@@ -10,15 +10,15 @@ public class CategoryDAO {
 
     public List<Category> getAllCategories() {
         List<Category> list = new ArrayList<>();
-        String sql = "SELECT categoryID, categoryName, categoryDesc FROM Category ORDER BY categoryID ASC";
+        String sql = "SELECT categoryid, categoryname, categorydescription FROM category ORDER BY categoryid ASC";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Category c = new Category();
-                c.setCategoryID(rs.getInt("categoryID"));
-                c.setCategoryName(rs.getString("categoryName"));
-                c.setCategoryDesc(rs.getString("categoryDesc"));
+                c.setCategoryID(rs.getInt("categoryid"));
+                c.setCategoryName(rs.getString("categoryname"));
+                c.setCategoryDesc(rs.getString("categorydescription"));
                 list.add(c);
             }
         } catch (SQLException e) {
@@ -28,7 +28,7 @@ public class CategoryDAO {
     }
 
     public int getNextCategoryID() {
-        String sql = "SELECT COALESCE(MAX(categoryID), 0) + 1 AS nextId FROM Category";
+        String sql = "SELECT COALESCE(MAX(categoryid), 0) + 1 AS nextId FROM category";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
@@ -42,7 +42,7 @@ public class CategoryDAO {
     }
 
     public boolean addCategory(Category c) {
-        String sql = "INSERT INTO Category (categoryName, categoryDesc) VALUES (?, ?)";
+        String sql = "INSERT INTO category (categoryname, categorydescription) VALUES (?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, c.getCategoryName());
@@ -55,7 +55,7 @@ public class CategoryDAO {
     }
 
     public boolean updateCategory(Category c) {
-        String sql = "UPDATE Category SET categoryName = ?, categoryDesc = ? WHERE categoryID = ?";
+        String sql = "UPDATE category SET categoryname = ?, categorydescription = ? WHERE categoryid = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, c.getCategoryName());
@@ -69,7 +69,7 @@ public class CategoryDAO {
     }
 
     public boolean deleteCategory(int categoryID) {
-        String sql = "DELETE FROM Category WHERE categoryID = ?";
+        String sql = "DELETE FROM category WHERE categoryid = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, categoryID);
