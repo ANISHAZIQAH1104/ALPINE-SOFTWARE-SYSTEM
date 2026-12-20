@@ -6,8 +6,24 @@ import model.CompanyPackage;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class CompanyDAO {
+
+    // Helper: Auto-increment kod akaun (cth: acckh001 + offset 1 -> acckh002)
+    private String generateAccountCode(String baseCode, int offset) {
+        if (baseCode == null || baseCode.trim().isEmpty()) return "";
+        String code = baseCode.trim();
+        Matcher m = Pattern.compile("^(.*?)(\\d+)$").matcher(code);
+        if (m.matches()) {
+            String prefix = m.group(1);
+            String numStr = m.group(2);
+            int num = Integer.parseInt(numStr) + offset;
+            return prefix + String.format("%0" + numStr.length() + "d", num);
+        }
+        return code + String.format("%02d", offset + 1);
+    }
 
     public List<Company> getAllCompanies() {
         List<Company> list = new ArrayList<>();
@@ -94,7 +110,7 @@ public class CompanyDAO {
         }
     }
 
-    // Simpan Company + CompanyPackage serentak dalam 1 transaksi PostgreSQL
+    // Simpan Company + N baris CompanyPackage ikut Quantity dalam 1 transaksi PostgreSQL
     public boolean addCompanyAndPackage(Company c, CompanyPackage cp) {
         String sqlComp = "INSERT INTO company (compname, compnophone, compaddress, contactperson, userid) " +
                          "VALUES (?, ?, ?, ?, ?)";
@@ -118,15 +134,22 @@ public class CompanyDAO {
                     }
                 }
 
+                int totalQty = Math.max(1, cp.getQty());
                 try (PreparedStatement ps2 = conn.prepareStatement(sqlPkg)) {
-                    ps2.setString(1, cp.getCompAcc());
-                    ps2.setString(2, cp.getAccUsername());
-                    ps2.setString(3, cp.getStartDate());
-                    ps2.setString(4, cp.getExpiryDate());
-                    ps2.setInt(5, cp.getQty());
-                    ps2.setInt(6, cp.getPackageID());
-                    ps2.setInt(7, generatedCompID);
-                    ps2.executeUpdate();
+                    for (int i = 0; i < totalQty; i++) {
+                        String accCode = generateAccountCode(cp.getCompAcc(), i);
+                        String accUser = (i == 0) ? cp.getAccUsername() : "";
+
+                        ps2.setString(1, accCode);
+                        ps2.setString(2, accUser);
+                        ps2.setString(3, cp.getStartDate());
+                        ps2.setString(4, cp.getExpiryDate());
+                        ps2.setInt(5, 1);
+                        ps2.setInt(6, cp.getPackageID());
+                        ps2.setInt(7, generatedCompID);
+                        ps2.addBatch();
+                    }
+                    ps2.executeBatch();
                 }
 
                 conn.commit();
@@ -151,6 +174,20 @@ public class CompanyDAO {
             ps.setString(3, c.getCompAddress());
             ps.setString(4, c.getContactPerson());
             ps.setInt(5, c.getCompID());
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    // Kemaskini username bagi 1 baris companypackage (digunakan kat halaman View)
+    public boolean updateAccountUsername(int companyPackageID, String accUsername) {
+        String sql = "UPDATE companypackage SET accusername = ? WHERE companypackageid = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, accUsername != null ? accUsername.trim() : "");
+            ps.setInt(2, companyPackageID);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -227,19 +264,36 @@ public class CompanyDAO {
         return list;
     }
 
+    // Untuk "Add Package" (company lama tambah pakej baru) — pun auto-generate ikut Quantity
     public boolean assignPackageToCompany(CompanyPackage cp) {
         String sql = "INSERT INTO companypackage (compacc, accusername, startdate, expirydate, qty, packageid, compid) " +
                      "VALUES (?, ?, TO_DATE(?, 'YYYY-MM-DD'), TO_DATE(?, 'YYYY-MM-DD'), ?, ?, ?)";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, cp.getCompAcc());
-            ps.setString(2, cp.getAccUsername());
-            ps.setString(3, cp.getStartDate());
-            ps.setString(4, cp.getExpiryDate());
-            ps.setInt(5, cp.getQty());
-            ps.setInt(6, cp.getPackageID());
-            ps.setInt(7, cp.getCompID());
-            return ps.executeUpdate() > 0;
+        int totalQty = Math.max(1, cp.getQty());
+
+        try (Connection conn = DBConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                for (int i = 0; i < totalQty; i++) {
+                    String accCode = generateAccountCode(cp.getCompAcc(), i);
+                    String accUser = (i == 0) ? cp.getAccUsername() : "";
+
+                    ps.setString(1, accCode);
+                    ps.setString(2, accUser);
+                    ps.setString(3, cp.getStartDate());
+                    ps.setString(4, cp.getExpiryDate());
+                    ps.setInt(5, 1);
+                    ps.setInt(6, cp.getPackageID());
+                    ps.setInt(7, cp.getCompID());
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+                conn.commit();
+                return true;
+            } catch (SQLException ex) {
+                conn.rollback();
+                ex.printStackTrace();
+                return false;
+            }
         } catch (SQLException e) {
             e.printStackTrace();
             return false;
