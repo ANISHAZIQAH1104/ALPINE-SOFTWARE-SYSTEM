@@ -347,9 +347,14 @@
 
             const btn = form.querySelector('.btn-save-user');
             const input = form.querySelector('input[name="accUsername"]');
+            const pkgInput = form.querySelector('input[name="companyPackageID"]');
+            const compInput = form.querySelector('input[name="compID"]');
             const row = form.closest('tr');
             const statusPill = row ? row.querySelector('.status-pill') : null;
-            const usernameVal = input.value.trim();
+
+            const usernameVal = input ? input.value.trim() : '';
+            const pkgIdVal = pkgInput ? pkgInput.value.trim() : '';
+            const compIdVal = compInput ? compInput.value.trim() : '';
 
             if (!usernameVal) {
                 alert('Please enter an account username.');
@@ -361,18 +366,30 @@
             btn.textContent = 'SAVING...';
 
             try {
-                const formData = new URLSearchParams(new FormData(form));
+                const params = new URLSearchParams();
+                params.append('action', 'updateAccUsername');
+                params.append('companyPackageID', pkgIdVal);
+                params.append('compID', compIdVal);
+                params.append('accUsername', usernameVal);
 
-                const response = await fetch(form.action, {
+                const url = '${pageContext.request.contextPath}/CompanyServlet';
+
+                const response = await fetch(url, {
                     method: 'POST',
                     credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-                    body: formData.toString()
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: params.toString()
                 });
 
+                const respText = await response.text();
                 if (!response.ok) {
-                    const errText = await response.text();
-                    throw new Error('Server error ' + response.status + (errText ? ' - ' + errText.substring(0, 120) : ''));
+                    alert('URL: ' + url + '\nStatus: ' + response.status + '\nData: ' + params.toString() + '\n\n' + respText.substring(0, 150));
+                    btn.textContent = originalBtnText;
+                    btn.disabled = false;
+                    return false;
                 }
 
                 if (statusPill) {
