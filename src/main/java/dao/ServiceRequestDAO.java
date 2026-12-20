@@ -12,37 +12,37 @@ public class ServiceRequestDAO {
 
     public List<ServiceRequest> getAllRequests() {
         List<ServiceRequest> list = new ArrayList<>();
-        String sql = "SELECT sr.requestID, sr.requestTitle, sr.requestRemark, sr.assignedTo, sr.assignStatus, " +
-                     "TO_CHAR(sr.assignedDate, 'YYYY-MM-DD') AS assignedDate, sr.assignLevel, " +
-                     "sr.requestEvidence, sr.completionEvidence, TO_CHAR(sr.completeDate, 'YYYY-MM-DD') AS completeDate, " +
-                     "sr.requestType, sr.companyPackageID, sr.userID, sr.categoryID, " +
-                     "c.compName, cat.categoryName " +
-                     "FROM ServiceRequest sr " +
-                     "JOIN companyPackage cp ON sr.companyPackageID = cp.companyPackageID " +
-                     "JOIN Company c ON cp.compID = c.compID " +
-                     "JOIN Category cat ON sr.categoryID = cat.categoryID " +
-                     "ORDER BY sr.requestID DESC";
+        String sql = "SELECT sr.requestid, sr.requesttitle, sr.requestremark, sr.assignedto, sr.assignstatus, " +
+                     "TO_CHAR(sr.assigneddate, 'YYYY-MM-DD') AS assigneddate, sr.assignlevel, " +
+                     "sr.requestevidence, sr.completionevidence, TO_CHAR(sr.completedate, 'YYYY-MM-DD') AS completedate, " +
+                     "sr.requesttype, sr.companypackageid, sr.userid, sr.categoryid, " +
+                     "c.compname, cat.categoryname " +
+                     "FROM servicerequest sr " +
+                     "JOIN companypackage cp ON sr.companypackageid = cp.companypackageid " +
+                     "JOIN company c ON cp.compid = c.compid " +
+                     "JOIN category cat ON sr.categoryid = cat.categoryid " +
+                     "ORDER BY sr.requestid DESC";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 ServiceRequest sr = new ServiceRequest();
-                sr.setRequestID(rs.getInt("requestID"));
-                sr.setRequestTitle(rs.getString("requestTitle"));
-                sr.setRequestRemark(rs.getString("requestRemark"));
-                sr.setAssignedTo(rs.getString("assignedTo"));
-                sr.setAssignStatus(rs.getString("assignStatus"));
-                sr.setAssignedDate(rs.getString("assignedDate"));
-                sr.setAssignLevel(rs.getInt("assignLevel"));
-                sr.setRequestEvidence(rs.getString("requestEvidence"));
-                sr.setCompletionEvidence(rs.getString("completionEvidence"));
-                sr.setCompleteDate(rs.getString("completeDate"));
-                sr.setRequestType(rs.getString("requestType"));
-                sr.setCompanyPackageID(rs.getInt("companyPackageID"));
-                sr.setUserID(rs.getInt("userID"));
-                sr.setCategoryID(rs.getInt("categoryID"));
-                sr.setCompName(rs.getString("compName"));
-                sr.setCategoryName(rs.getString("categoryName"));
+                sr.setRequestID(rs.getInt("requestid"));
+                sr.setRequestTitle(rs.getString("requesttitle"));
+                sr.setRequestRemark(rs.getString("requestremark"));
+                sr.setAssignedTo(rs.getString("assignedto"));
+                sr.setAssignStatus(rs.getString("assignstatus"));
+                sr.setAssignedDate(rs.getString("assigneddate"));
+                sr.setAssignLevel(rs.getInt("assignlevel"));
+                sr.setRequestEvidence(rs.getString("requestevidence"));
+                sr.setCompletionEvidence(rs.getString("completionevidence"));
+                sr.setCompleteDate(rs.getString("completedate"));
+                sr.setRequestType(rs.getString("requesttype"));
+                sr.setCompanyPackageID(rs.getInt("companypackageid"));
+                sr.setUserID(rs.getInt("userid"));
+                sr.setCategoryID(rs.getInt("categoryid"));
+                sr.setCompName(rs.getString("compname"));
+                sr.setCategoryName(rs.getString("categoryname"));
                 list.add(sr);
             }
         } catch (SQLException e) {
@@ -52,54 +52,54 @@ public class ServiceRequestDAO {
     }
 
     public ServiceRequest getRequestById(int requestID) {
-        String sql = "SELECT sr.requestID, sr.requestTitle, sr.requestRemark, sr.assignedTo, sr.assignStatus, " +
-                     "TO_CHAR(sr.assignedDate, 'YYYY-MM-DD') AS assignedDate, sr.assignLevel, " +
-                     "sr.requestEvidence, sr.completionEvidence, TO_CHAR(sr.completeDate, 'YYYY-MM-DD') AS completeDate, " +
-                     "sr.requestType, sr.companyPackageID, sr.userID, sr.categoryID, " +
-                     "c.compName, cat.categoryName, " +
-                     "nr.priorityLevel, TO_CHAR(nr.preferredCompletionDate, 'YYYY-MM-DD') AS preferredCompletionDate, " +
-                     "fur.followUpCount, fur.followUpReason " +
-                     "FROM ServiceRequest sr " +
-                     "LEFT JOIN companyPackage cp ON sr.companyPackageID = cp.companyPackageID " +
-                     "LEFT JOIN Company c ON cp.compID = c.compID " +
-                     "LEFT JOIN Category cat ON sr.categoryID = cat.categoryID " +
-                     "LEFT JOIN NewRequest nr ON sr.requestID = nr.requestID " +
-                     "LEFT JOIN FollowUpRequest fur ON sr.requestID = fur.requestID " +
-                     "WHERE sr.requestID = ?";
+        String sql = "SELECT sr.requestid, sr.requesttitle, sr.requestremark, sr.assignedto, sr.assignstatus, " +
+                     "TO_CHAR(sr.assigneddate, 'YYYY-MM-DD') AS assigneddate, sr.assignlevel, " +
+                     "sr.requestevidence, sr.completionevidence, TO_CHAR(sr.completedate, 'YYYY-MM-DD') AS completedate, " +
+                     "sr.requesttype, sr.companypackageid, sr.userid, sr.categoryid, " +
+                     "c.compname, cat.categoryname, " +
+                     "nr.prioritylevel, TO_CHAR(nr.preferredcompletiondate, 'YYYY-MM-DD') AS preferredcompletiondate, " +
+                     "fur.followupcount, fur.followupreason " +
+                     "FROM servicerequest sr " +
+                     "LEFT JOIN companypackage cp ON sr.companypackageid = cp.companypackageid " +
+                     "LEFT JOIN company c ON cp.compid = c.compid " +
+                     "LEFT JOIN category cat ON sr.categoryid = cat.categoryid " +
+                     "LEFT JOIN newrequest nr ON sr.requestid = nr.requestid " +
+                     "LEFT JOIN followuprequest fur ON sr.requestid = fur.requestid " +
+                     "WHERE sr.requestid = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, requestID);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    String type = rs.getString("requestType");
+                    String type = rs.getString("requesttype");
                     ServiceRequest sr;
                     if (type != null && type.toUpperCase().contains("FOLLOW")) {
                         FollowUpRequest fur = new FollowUpRequest();
-                        fur.setFollowUpCount(rs.getInt("followUpCount"));
-                        fur.setFollowUpReason(rs.getString("followUpReason"));
+                        fur.setFollowUpCount(rs.getInt("followupcount"));
+                        fur.setFollowUpReason(rs.getString("followupreason"));
                         sr = fur;
                     } else {
                         NewRequest nr = new NewRequest();
-                        nr.setPriorityLevel(rs.getString("priorityLevel"));
-                        nr.setPreferredCompletionDate(rs.getString("preferredCompletionDate"));
+                        nr.setPriorityLevel(rs.getString("prioritylevel"));
+                        nr.setPreferredCompletionDate(rs.getString("preferredcompletiondate"));
                         sr = nr;
                     }
-                    sr.setRequestID(rs.getInt("requestID"));
-                    sr.setRequestTitle(rs.getString("requestTitle"));
-                    sr.setRequestRemark(rs.getString("requestRemark"));
-                    sr.setAssignedTo(rs.getString("assignedTo"));
-                    sr.setAssignStatus(rs.getString("assignStatus"));
-                    sr.setAssignedDate(rs.getString("assignedDate"));
-                    sr.setAssignLevel(rs.getInt("assignLevel"));
-                    sr.setRequestEvidence(rs.getString("requestEvidence"));
-                    sr.setCompletionEvidence(rs.getString("completionEvidence"));
-                    sr.setCompleteDate(rs.getString("completeDate"));
+                    sr.setRequestID(rs.getInt("requestid"));
+                    sr.setRequestTitle(rs.getString("requesttitle"));
+                    sr.setRequestRemark(rs.getString("requestremark"));
+                    sr.setAssignedTo(rs.getString("assignedto"));
+                    sr.setAssignStatus(rs.getString("assignstatus"));
+                    sr.setAssignedDate(rs.getString("assigneddate"));
+                    sr.setAssignLevel(rs.getInt("assignlevel"));
+                    sr.setRequestEvidence(rs.getString("requestevidence"));
+                    sr.setCompletionEvidence(rs.getString("completionevidence"));
+                    sr.setCompleteDate(rs.getString("completedate"));
                     sr.setRequestType(type);
-                    sr.setCompanyPackageID(rs.getInt("companyPackageID"));
-                    sr.setUserID(rs.getInt("userID"));
-                    sr.setCategoryID(rs.getInt("categoryID"));
-                    sr.setCompName(rs.getString("compName"));
-                    sr.setCategoryName(rs.getString("categoryName"));
+                    sr.setCompanyPackageID(rs.getInt("companypackageid"));
+                    sr.setUserID(rs.getInt("userid"));
+                    sr.setCategoryID(rs.getInt("categoryid"));
+                    sr.setCompName(rs.getString("compname"));
+                    sr.setCategoryName(rs.getString("categoryname"));
                     return sr;
                 }
             }
@@ -111,13 +111,13 @@ public class ServiceRequestDAO {
 
     // Simpan ServiceRequest + Subtype NewRequest dalam 1 transaksi
     public boolean createNewRequest(NewRequest nr) {
-        String sqlParent = "INSERT INTO ServiceRequest (requestTitle, requestRemark, assignedTo, assignStatus, assignedDate, assignLevel, requestEvidence, requestType, companyPackageID, userID, categoryID) " +
-                           "VALUES (?, ?, ?, 'PENDING', SYSDATE, ?, ?, 'NEW REQUEST', ?, ?, ?)";
-        String sqlChild = "INSERT INTO NewRequest (requestID, priorityLevel, preferredCompletionDate) VALUES (?, ?, TO_DATE(?, 'YYYY-MM-DD'))";
+        String sqlParent = "INSERT INTO servicerequest (requesttitle, requestremark, assignedto, assignstatus, assigneddate, assignlevel, requestevidence, requesttype, companypackageid, userid, categoryid) " +
+                           "VALUES (?, ?, ?, 'PENDING', CURRENT_DATE, ?, ?, 'NEW REQUEST', ?, ?, ?)";
+        String sqlChild = "INSERT INTO newrequest (requestid, prioritylevel, preferredcompletiondate) VALUES (?, ?, TO_DATE(?, 'YYYY-MM-DD'))";
 
         try (Connection conn = DBConnection.getConnection()) {
             conn.setAutoCommit(false);
-            try (PreparedStatement ps1 = conn.prepareStatement(sqlParent, new String[]{"requestID"})) {
+            try (PreparedStatement ps1 = conn.prepareStatement(sqlParent, new String[]{"requestid"})) {
                 ps1.setString(1, nr.getRequestTitle());
                 ps1.setString(2, nr.getRequestRemark());
                 ps1.setString(3, nr.getAssignedTo());
@@ -155,13 +155,13 @@ public class ServiceRequestDAO {
 
     // Simpan ServiceRequest + Subtype FollowUpRequest dalam 1 transaksi
     public boolean createFollowUpRequest(FollowUpRequest fur) {
-        String sqlParent = "INSERT INTO ServiceRequest (requestTitle, requestRemark, assignedTo, assignStatus, assignedDate, assignLevel, requestEvidence, requestType, companyPackageID, userID, categoryID) " +
-                           "VALUES (?, ?, ?, 'PENDING', SYSDATE, ?, ?, 'FOLLOW UP', ?, ?, ?)";
-        String sqlChild = "INSERT INTO FollowUpRequest (requestID, followUpCount, followUpReason) VALUES (?, ?, ?)";
+        String sqlParent = "INSERT INTO servicerequest (requesttitle, requestremark, assignedto, assignstatus, assigneddate, assignlevel, requestevidence, requesttype, companypackageid, userid, categoryid) " +
+                           "VALUES (?, ?, ?, 'PENDING', CURRENT_DATE, ?, ?, 'FOLLOW UP', ?, ?, ?)";
+        String sqlChild = "INSERT INTO followuprequest (requestid, followupcount, followupreason) VALUES (?, ?, ?)";
 
         try (Connection conn = DBConnection.getConnection()) {
             conn.setAutoCommit(false);
-            try (PreparedStatement ps1 = conn.prepareStatement(sqlParent, new String[]{"requestID"})) {
+            try (PreparedStatement ps1 = conn.prepareStatement(sqlParent, new String[]{"requestid"})) {
                 ps1.setString(1, fur.getRequestTitle());
                 ps1.setString(2, fur.getRequestRemark());
                 ps1.setString(3, fur.getAssignedTo());
@@ -200,8 +200,8 @@ public class ServiceRequestDAO {
     public boolean updateRequest(int requestID, String assignedTo, String assignStatus, String completionEvidence) {
         boolean isCompleted = "COMPLETED".equalsIgnoreCase(assignStatus);
         String sql = isCompleted
-            ? "UPDATE ServiceRequest SET assignedTo = ?, assignStatus = ?, completionEvidence = ?, completeDate = SYSDATE WHERE requestID = ?"
-            : "UPDATE ServiceRequest SET assignedTo = ?, assignStatus = ?, completionEvidence = ? WHERE requestID = ?";
+            ? "UPDATE servicerequest SET assignedto = ?, assignstatus = ?, completionevidence = ?, completedate = CURRENT_DATE WHERE requestid = ?"
+            : "UPDATE servicerequest SET assignedto = ?, assignstatus = ?, completionevidence = ? WHERE requestid = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, assignedTo);
@@ -216,7 +216,7 @@ public class ServiceRequestDAO {
     }
 
     public boolean completeRequest(int requestID, String completionEvidence) {
-        String sql = "UPDATE ServiceRequest SET assignStatus = 'COMPLETED', completionEvidence = ?, completeDate = SYSDATE WHERE requestID = ?";
+        String sql = "UPDATE servicerequest SET assignstatus = 'COMPLETED', completionevidence = ?, completedate = CURRENT_DATE WHERE requestid = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, completionEvidence);
