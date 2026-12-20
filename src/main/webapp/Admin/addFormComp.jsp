@@ -44,6 +44,85 @@
     <title><%= isAddPackageOnly ? "Add Package" : "Add Company & Package" %> - Alpine Software Solutions</title>
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css?v=5">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* HCI Styling — Kekal statik tanpa animasi hover */
+        .btn-navy:hover, .btn-back:hover, .btn-back-square:hover, .form-card:hover {
+            transform: none !important;
+            transition: none !important;
+        }
+        .step-hint {
+            font-size: 12.5px;
+            color: #4a4e7a;
+            margin: -6px 0 18px 0;
+        }
+        .req-star {
+            color: #d93025;
+            font-weight: 700;
+            margin-left: 2px;
+        }
+        .field-hint {
+            display: block;
+            font-size: 11px;
+            color: #5b6088;
+            margin-top: 4px;
+            padding-left: 4px;
+        }
+        .inline-error {
+            display: none;
+            background: #fdecec;
+            color: #b42318;
+            border: 1px solid #f5c2c0;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 12.5px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        .inline-error i {
+            margin-right: 6px;
+        }
+        .company-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0 20px;
+        }
+        .company-grid .full-width {
+            grid-column: 1 / -1;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #292678;
+            box-shadow: 0 0 0 3px rgba(41, 38, 120, 0.12);
+        }
+        .form-input.invalid-field {
+            border-color: #d93025 !important;
+        }
+        .form-input[readonly] {
+            background-color: #eef1fb;
+            color: #3a3d66;
+            cursor: default;
+        }
+        .confirm-section-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #292678;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #b8c2f2;
+            padding-bottom: 4px;
+        }
+        .readonly-note {
+            font-size: 11.5px;
+            color: #4a4e7a;
+            margin-top: 4px;
+        }
+        @media (max-width: 768px) {
+            .company-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 <body>
 
@@ -58,7 +137,7 @@
         <!-- BUTTON BACK (<) TEPI COMPANY PACKAGE -->
         <div class="title-header">
             <a href="<%= isAddPackageOnly ? (request.getContextPath() + "/CompanyServlet?action=view&id=" + compID) : (request.getContextPath() + "/CompanyServlet") %>" 
-               class="btn-back-square" title="Back">
+               class="btn-back-square" title="Back to previous page">
                 <i class="fa-solid fa-chevron-left"></i>
             </a>
             <h1 class="page-title">COMPANY PACKAGE</h1>
@@ -83,7 +162,7 @@
         </div>
 
         <!-- MAIN FORM -->
-        <form action="${pageContext.request.contextPath}/CompanyServlet" method="post" id="companyPackageForm">
+        <form action="${pageContext.request.contextPath}/CompanyServlet" method="post" id="companyPackageForm" novalidate>
             <input type="hidden" name="action" value="<%= isAddPackageOnly ? "addPackage" : "addCompanyAndPackage" %>">
             <% if (isAddPackageOnly) { %>
                 <input type="hidden" name="compID" value="<%= compID %>">
@@ -93,25 +172,41 @@
             <div class="form-card" id="step-1" style="<%= isAddPackageOnly ? "display: none;" : "" %>">
                 <div>
                     <h3>COMPANY DETAILS</h3>
-                    <div class="form-group">
-                        <label>Company name</label>
-                        <input type="text" name="compName" id="in-name" class="form-input" value="<%= escHtml(preName) %>" <%= isAddPackageOnly ? "readonly" : "required" %>>
-                    </div>
-                    <div class="form-group">
-                        <label>Phone Number</label>
-                        <input type="text" name="compNoPhone" id="in-phone" class="form-input" value="<%= escHtml(prePhone) %>" <%= isAddPackageOnly ? "readonly" : "required" %>>
-                    </div>
-                    <div class="form-group">
-                        <label>Address</label>
-                        <input type="text" name="compAddress" id="in-address" class="form-input" value="<%= escHtml(preAddress) %>" <%= isAddPackageOnly ? "readonly" : "required" %>>
-                    </div>
-                    <div class="form-group">
-                        <label>Contact person</label>
-                        <input type="text" name="contactPerson" id="in-contact" class="form-input" value="<%= escHtml(preContact) %>" <%= isAddPackageOnly ? "readonly" : "required" %>>
+                    <p class="step-hint">Step 1 of 3 — Enter the client company information. Fields marked with <span class="req-star">*</span> are required.</p>
+
+                    <div class="inline-error" id="err-step-1"><i class="fa-solid fa-circle-exclamation"></i><span></span></div>
+
+                    <div class="company-grid">
+                        <div class="form-group">
+                            <label for="in-name">Company Name <span class="req-star">*</span></label>
+                            <input type="text" name="compName" id="in-name" class="form-input"
+                                   placeholder="e.g. Alpine Tech Sdn Bhd"
+                                   value="<%= escHtml(preName) %>" <%= isAddPackageOnly ? "readonly" : "required" %>>
+                        </div>
+                        <div class="form-group">
+                            <label for="in-contact">Contact Person <span class="req-star">*</span></label>
+                            <input type="text" name="contactPerson" id="in-contact" class="form-input"
+                                   placeholder="e.g. Encik Ahmad"
+                                   value="<%= escHtml(preContact) %>" <%= isAddPackageOnly ? "readonly" : "required" %>>
+                        </div>
+                        <div class="form-group">
+                            <label for="in-phone">Phone Number <span class="req-star">*</span></label>
+                            <input type="tel" name="compNoPhone" id="in-phone" class="form-input"
+                                   placeholder="e.g. 0123456789"
+                                   pattern="[0-9+\-\s]{7,15}"
+                                   value="<%= escHtml(prePhone) %>" <%= isAddPackageOnly ? "readonly" : "required" %>>
+                            <span class="field-hint">Numbers only (7–15 digits).</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="in-address">Address <span class="req-star">*</span></label>
+                            <input type="text" name="compAddress" id="in-address" class="form-input"
+                                   placeholder="e.g. No. 12, Jalan Tun Razak, Kuala Lumpur"
+                                   value="<%= escHtml(preAddress) %>" <%= isAddPackageOnly ? "readonly" : "required" %>>
+                        </div>
                     </div>
                 </div>
                 <div class="form-footer">
-                    <button type="button" class="btn-navy" onclick="goToStep(2)">NEXT</button>
+                    <button type="button" class="btn-navy" onclick="goToStep(2)">NEXT <i class="fa-solid fa-arrow-right" style="margin-left:6px; font-size:11px;"></i></button>
                 </div>
             </div>
 
@@ -119,16 +214,20 @@
             <div class="form-card" id="step-2" style="<%= isAddPackageOnly ? "display: flex;" : "display: none;" %>">
                 <div>
                     <h3>PACKAGE DETAILS</h3>
+                    <p class="step-hint">Step 2 of 3 — Select a software package and subscription details. Fields marked with <span class="req-star">*</span> are required.</p>
+
                     <% if (isAddPackageOnly) { %>
                         <p style="font-size: 12.5px; color: #292678; font-weight: 600; margin-bottom: 16px;">
                             Adding new package for: <strong><%= escHtml(preName) %> (ID: <%= compID %>)</strong>
                         </p>
                     <% } %>
 
+                    <div class="inline-error" id="err-step-2"><i class="fa-solid fa-circle-exclamation"></i><span></span></div>
+
                     <div class="form-group">
-                        <label>Software Package</label>
+                        <label for="in-package">Software Package <span class="req-star">*</span></label>
                         <select name="packageID" id="in-package" class="form-input" onchange="autoCalculateExpiry()" required>
-                            <option value="" disabled selected>Select Package</option>
+                            <option value="" disabled selected>-- Select Package --</option>
                             <% for (model.Package pkg : packageList) { %>
                                 <option value="<%= pkg.getPackageID() %>"
                                         data-pkgname="<%= escHtml(pkg.getPackageName()) %>"
@@ -137,30 +236,33 @@
                                 </option>
                             <% } %>
                         </select>
+                        <span class="field-hint">Expiry date will auto-calculate based on package duration.</span>
                     </div>
                     <div class="date-row">
                         <div class="form-group">
-                            <label>Company Account Code</label>
+                            <label for="in-compacc">Company Account Code <span class="req-star">*</span></label>
                             <input type="text" name="compAcc" id="in-compacc" class="form-input" placeholder="e.g. ACC001" required>
                         </div>
                         <div class="form-group">
-                            <label>Account Username</label>
+                            <label for="in-accuser">Account Username <span class="req-star">*</span></label>
                             <input type="text" name="accUsername" id="in-accuser" class="form-input" placeholder="e.g. admin_abc" required>
                         </div>
                     </div>
                     <div class="date-row">
                         <div class="form-group">
-                            <label>Start Date</label>
+                            <label for="in-start">Start Date <span class="req-star">*</span></label>
                             <input type="date" name="startDate" id="in-start" class="form-input" onchange="autoCalculateExpiry()" required>
                         </div>
                         <div class="form-group">
-                            <label>Expired Date</label>
+                            <label for="in-expired">Expiry Date <span class="req-star">*</span></label>
                             <input type="date" name="expiredDate" id="in-expired" class="form-input" required>
+                            <span class="field-hint">Auto-filled; can be adjusted manually if needed.</span>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label>Quantity</label>
+                        <label for="in-qty">Quantity <span class="req-star">*</span></label>
                         <input type="number" name="quantity" id="in-qty" class="form-input qty-input" min="1" value="1" required>
+                        <span class="field-hint">Minimum 1 license/unit.</span>
                     </div>
                 </div>
                 <div class="form-footer">
@@ -169,7 +271,7 @@
                     <% } else { %>
                         <button type="button" class="btn-back" onclick="goToStep(1)">BACK</button>
                     <% } %>
-                    <button type="button" class="btn-navy" onclick="goToStep(3)">NEXT</button>
+                    <button type="button" class="btn-navy" onclick="goToStep(3)">NEXT <i class="fa-solid fa-arrow-right" style="margin-left:6px; font-size:11px;"></i></button>
                 </div>
             </div>
 
@@ -177,11 +279,13 @@
             <div class="form-card" id="step-3" style="display: none;">
                 <div>
                     <h3>COMPANY PACKAGE — CONFIRMATION</h3>
+                    <p class="step-hint">Step 3 of 3 — Please review all details carefully before clicking <strong>SUBMIT</strong>.</p>
                     <div class="confirm-grid">
                         <!-- Lajur Kiri: Butiran Company -->
                         <div>
+                            <div class="confirm-section-title">Company Information</div>
                             <div class="form-group">
-                                <label>Company name</label>
+                                <label>Company Name</label>
                                 <input type="text" id="conf-name" class="form-input" readonly>
                             </div>
                             <div class="form-group">
@@ -193,13 +297,14 @@
                                 <input type="text" id="conf-address" class="form-input" readonly>
                             </div>
                             <div class="form-group">
-                                <label>Contact person</label>
+                                <label>Contact Person</label>
                                 <input type="text" id="conf-contact" class="form-input" readonly>
                             </div>
                         </div>
 
                         <!-- Lajur Kanan: Butiran Pakej Baharu -->
                         <div>
+                            <div class="confirm-section-title">Package & Subscription</div>
                             <div class="form-group">
                                 <label>Software Package</label>
                                 <input type="text" id="conf-package" class="form-input" readonly>
@@ -220,7 +325,7 @@
                                     <input type="date" id="conf-start" class="form-input" readonly>
                                 </div>
                                 <div class="form-group">
-                                    <label>Expired Date</label>
+                                    <label>Expiry Date</label>
                                     <input type="date" id="conf-expired" class="form-input" readonly>
                                 </div>
                             </div>
@@ -233,7 +338,7 @@
                 </div>
                 <div class="form-footer">
                     <button type="button" class="btn-back" onclick="goToStep(2)">BACK</button>
-                    <button type="submit" class="btn-navy">SUBMIT</button>
+                    <button type="submit" class="btn-navy">SUBMIT <i class="fa-solid fa-check" style="margin-left:6px; font-size:11px;"></i></button>
                 </div>
             </div>
 
@@ -241,6 +346,22 @@
     </main>
 
     <script>
+        function showError(stepNum, msg) {
+            const errBox = document.getElementById('err-step-' + stepNum);
+            if (!errBox) return;
+            errBox.querySelector('span').textContent = msg;
+            errBox.style.display = 'block';
+        }
+
+        function clearErrors(stepNum) {
+            const errBox = document.getElementById('err-step-' + stepNum);
+            if (errBox) errBox.style.display = 'none';
+            const card = document.getElementById('step-' + stepNum);
+            if (card) {
+                card.querySelectorAll('.invalid-field').forEach(el => el.classList.remove('invalid-field'));
+            }
+        }
+
         function autoCalculateExpiry() {
             const pkgSel   = document.getElementById('in-package');
             const startInp = document.getElementById('in-start');
@@ -263,7 +384,7 @@
                 startInp.value = y + '-' + m + '-' + d;
             }
 
-            // Kira Expired Date = Start Date + durationDays
+            // Kira Expiry Date = Start Date + durationDays
             const parts = startInp.value.split('-');
             if (parts.length !== 3) return;
 
@@ -281,16 +402,54 @@
         }
 
         function goToStep(step) {
+            clearErrors(1);
+            clearErrors(2);
+
+            // Validasi Step 1
             if (step === 2 && document.getElementById('step-1').style.display !== 'none') {
                 const s1Inputs = document.getElementById('step-1').querySelectorAll('[required]');
                 for (let inp of s1Inputs) {
-                    if (!inp.value.trim()) { inp.reportValidity(); return; }
+                    if (!inp.value.trim()) {
+                        inp.classList.add('invalid-field');
+                        inp.focus();
+                        showError(1, 'Please fill in all required company details.');
+                        return;
+                    }
+                }
+                const phoneInp = document.getElementById('in-phone');
+                if (!phoneInp.readOnly && !/^[0-9+\-\s]{7,15}$/.test(phoneInp.value.trim())) {
+                    phoneInp.classList.add('invalid-field');
+                    phoneInp.focus();
+                    showError(1, 'Please enter a valid phone number (7–15 digits).');
+                    return;
                 }
             }
+
+            // Validasi Step 2
             if (step === 3) {
                 const s2Inputs = document.getElementById('step-2').querySelectorAll('[required]');
                 for (let inp of s2Inputs) {
-                    if (!inp.value.trim()) { inp.reportValidity(); return; }
+                    if (!inp.value.trim()) {
+                        inp.classList.add('invalid-field');
+                        inp.focus();
+                        showError(2, 'Please fill in all required package details.');
+                        return;
+                    }
+                }
+                const startVal = document.getElementById('in-start').value;
+                const expVal   = document.getElementById('in-expired').value;
+                if (startVal && expVal && expVal < startVal) {
+                    document.getElementById('in-expired').classList.add('invalid-field');
+                    document.getElementById('in-expired').focus();
+                    showError(2, 'Expiry Date cannot be earlier than Start Date.');
+                    return;
+                }
+                const qtyVal = parseInt(document.getElementById('in-qty').value, 10);
+                if (isNaN(qtyVal) || qtyVal < 1) {
+                    document.getElementById('in-qty').classList.add('invalid-field');
+                    document.getElementById('in-qty').focus();
+                    showError(2, 'Quantity must be at least 1.');
+                    return;
                 }
             }
 
