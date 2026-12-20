@@ -39,13 +39,19 @@
     }
 
     @SuppressWarnings("unchecked")
-    List<CompanyPackage> companyPackages = (List<CompanyPackage>) request.getAttribute("companyPackages");
+    List<CompanyPackage> companyPackages = (List<CompanyPackage>) request.getAttribute("companyPackageList");
+    if (companyPackages == null) {
+        companyPackages = (List<CompanyPackage>) request.getAttribute("companyPackages");
+    }
 
     int compId         = company.getCompID();
     String compName    = company.getCompName() != null ? company.getCompName() : "-";
     String compAddr    = company.getCompAddress() != null && !company.getCompAddress().trim().isEmpty() ? company.getCompAddress() : "-";
     String compPhone   = company.getCompNoPhone() != null ? company.getCompNoPhone() : "-";
     String compContact = company.getContactPerson() != null ? company.getContactPerson() : "-";
+
+    String msg = request.getParameter("msg");
+    String err = request.getParameter("error");
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -64,12 +70,18 @@
             width: 38px; height: 38px; border-radius: 10px;
             background-color: transparent; border: 1.5px solid #94A3B8;
             color: #292678; display: inline-flex; align-items: center; justify-content: center;
-            text-decoration: none; transition: 0.2s ease; flex-shrink: 0;
+            text-decoration: none; flex-shrink: 0;
         }
         .btn-back-square:hover {
             background-color: #292678; border-color: #292678; color: #FFFFFF;
         }
         .vc-page-title { font-size: 24px; font-weight: 800; color: #292678; margin: 0; letter-spacing: 0.4px; }
+
+        .vc-flash {
+            padding: 11px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; margin-bottom: 18px;
+        }
+        .vc-flash-ok { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .vc-flash-err { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
 
         .vc-company-card {
             background-color: #C7D2FE; border-radius: 24px; padding: 26px 30px; margin-bottom: 28px;
@@ -116,11 +128,10 @@
             background-color: #292678; color: #FFFFFF !important; text-decoration: none !important;
             padding: 11px 22px; border-radius: 22px; font-size: 12.5px; font-weight: 800;
             letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 9px;
-            box-shadow: 0 6px 14px rgba(41, 38, 120, 0.22); transition: all 0.2s ease;
+            box-shadow: 0 6px 14px rgba(41, 38, 120, 0.22);
         }
         .btn-add-pkg-solid:hover {
-            background-color: #1B1854; transform: translateY(-2px);
-            box-shadow: 0 8px 18px rgba(41, 38, 120, 0.28);
+            background-color: #1B1854;
         }
         .btn-add-pkg-solid .plus-icon {
             width: 20px; height: 20px; border-radius: 50%; background-color: #FFFFFF;
@@ -129,35 +140,47 @@
         }
 
         .vc-pkg-card {
-            background-color: #C7D2FE; border-radius: 24px; padding: 24px 28px;
-            margin-bottom: 18px; border: 1.5px solid transparent; transition: 0.2s ease;
+            background-color: #C7D2FE; border-radius: 24px; padding: 22px 26px;
+            margin-bottom: 16px; border: 1.5px solid transparent;
         }
-        .vc-pkg-card:hover { border-color: rgba(41, 38, 120, 0.3); }
         .vc-pkg-top {
             display: flex; justify-content: space-between; align-items: flex-start;
-            margin-bottom: 18px;
+            margin-bottom: 14px;
         }
-        .vc-pkg-title { font-size: 20px; font-weight: 800; color: #1E1B4B; margin-bottom: 3px; }
+        .vc-pkg-title { font-size: 19px; font-weight: 800; color: #1E1B4B; margin-bottom: 4px; }
         .vc-pkg-code {
             display: inline-block; font-size: 12px; font-weight: 700; color: #4B5589;
-            background-color: rgba(255, 255, 255, 0.65); padding: 3px 10px; border-radius: 10px;
+            background-color: rgba(255, 255, 255, 0.7); padding: 4px 10px; border-radius: 10px;
         }
         .vc-pkg-metrics {
-            display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px;
         }
         .vc-metric-box {
-            background-color: rgba(255, 255, 255, 0.68); border-radius: 16px; padding: 12px 16px;
+            background-color: rgba(255, 255, 255, 0.68); border-radius: 14px; padding: 10px 14px;
         }
-        .vc-metric-box .vc-field-value { font-size: 16px; }
-        .vc-pkg-footer {
-            display: flex; justify-content: flex-end;
+        .vc-metric-box .vc-field-value { font-size: 14px; }
+
+        .vc-username-form {
+            display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+            background-color: rgba(255, 255, 255, 0.75); border-radius: 14px; padding: 10px 14px;
         }
-        .btn-view-acc-solid {
-            background-color: #4F46E5; color: #FFFFFF !important; text-decoration: none !important;
-            padding: 10px 22px; border-radius: 18px; font-size: 12.5px; font-weight: 700;
-            display: inline-flex; align-items: center; gap: 8px; transition: 0.2s ease;
+        .vc-username-form label {
+            font-size: 11px; font-weight: 800; color: #4B5589; text-transform: uppercase;
+            letter-spacing: 0.5px; margin: 0; white-space: nowrap;
         }
-        .btn-view-acc-solid:hover { background-color: #3730A3; transform: translateY(-1px); }
+        .vc-username-input {
+            flex: 1; min-width: 180px; padding: 8px 12px; border: 1.5px solid #94A3B8;
+            border-radius: 10px; font-size: 13.5px; color: #1E1B4B; background: #FFFFFF;
+        }
+        .vc-username-input:focus {
+            outline: none; border-color: #292678;
+        }
+        .btn-save-user {
+            background-color: #292678; color: #FFFFFF; border: none;
+            padding: 8px 18px; border-radius: 10px; font-size: 12px; font-weight: 800;
+            cursor: pointer; letter-spacing: 0.4px;
+        }
+        .btn-save-user:hover { background-color: #1B1854; }
 
         @media (max-width: 720px) {
             .vc-info-grid, .vc-pkg-metrics { grid-template-columns: 1fr; }
@@ -180,6 +203,13 @@
                 </a>
                 <h1 class="vc-page-title">COMPANY DETAILS</h1>
             </div>
+
+            <% if (msg != null && !msg.trim().isEmpty()) { %>
+                <div class="vc-flash vc-flash-ok"><i class="fa-solid fa-circle-check"></i> <%= escHtml(msg) %></div>
+            <% } %>
+            <% if (err != null && !err.trim().isEmpty()) { %>
+                <div class="vc-flash vc-flash-err"><i class="fa-solid fa-circle-exclamation"></i> <%= escHtml(err) %></div>
+            <% } %>
 
             <!-- COMPANY INFORMATION -->
             <div class="vc-company-card">
@@ -211,13 +241,13 @@
 
             <!-- COMPANY PACKAGE & BUTANG + ADD PACKAGE -->
             <div class="vc-pkg-header">
-                <h3>SUBSCRIBED COMPANY PACKAGES</h3>
+                <h3>SUBSCRIBED ACCOUNTS &amp; PACKAGES</h3>
                 <a href="${pageContext.request.contextPath}/CompanyServlet?action=addForm&companyId=<%= compId %>" class="btn-add-pkg-solid">
                     <span class="plus-icon">+</span> ADD PACKAGE
                 </a>
             </div>
 
-            <!-- SENARAI PAKEJ SYARIKAT DARI ORACLE DB -->
+            <!-- SENARAI AKAUN & PAKEJ SYARIKAT -->
             <% if (companyPackages == null || companyPackages.isEmpty()) { %>
                 <div class="vc-pkg-card" style="text-align: center; color: #4B5589; font-weight: 600;">
                     No software packages subscribed by this company yet.
@@ -225,12 +255,14 @@
             <% } else {
                 for (CompanyPackage cp : companyPackages) {
                     String pkgTitle = cp.getPackageName() != null ? cp.getPackageName() : ("Package #" + cp.getPackageID());
+                    String accCode  = cp.getCompAcc() != null ? cp.getCompAcc() : "-";
+                    String accUser  = cp.getAccUsername() != null ? cp.getAccUsername() : "";
             %>
             <div class="vc-pkg-card">
                 <div class="vc-pkg-top">
                     <div>
                         <div class="vc-pkg-title"><%= escHtml(pkgTitle) %></div>
-                        <span class="vc-pkg-code">Subscription ID: CP-<%= cp.getCompanyPackageID() %> &bull; Account: <%= escHtml(cp.getCompAcc() != null ? cp.getCompAcc() : "-") %></span>
+                        <span class="vc-pkg-code">Account Code: <strong><%= escHtml(accCode) %></strong> &bull; ID: CP-<%= cp.getCompanyPackageID() %></span>
                     </div>
                     <span class="badge badge-active">ACTIVE</span>
                 </div>
@@ -245,16 +277,28 @@
                         <div class="vc-field-value"><%= formatDate(cp.getExpiryDate()) %></div>
                     </div>
                     <div class="vc-metric-box">
-                        <span class="vc-field-label">Total Quantity / Users</span>
-                        <div class="vc-field-value" style="font-size: 20px; color: #292678;"><%= cp.getQty() %> Users</div>
+                        <span class="vc-field-label">Account Status</span>
+                        <div class="vc-field-value" style="color: <%= accUser.trim().isEmpty() ? "#b45309" : "#15803d" %>;">
+                            <%= accUser.trim().isEmpty() ? "Pending Username" : "Assigned" %>
+                        </div>
                     </div>
                 </div>
 
-                <div class="vc-pkg-footer">
-                    <a href="${pageContext.request.contextPath}/CompanyServlet?action=viewAccounts&companyId=<%= compId %>&cpId=<%= cp.getCompanyPackageID() %>" class="btn-view-acc-solid">
-                        View Accounts &rarr;
-                    </a>
-                </div>
+                <!-- Borang terus isi & simpan Account Username -->
+                <form action="${pageContext.request.contextPath}/CompanyServlet" method="post" class="vc-username-form">
+                    <input type="hidden" name="action" value="updateAccUsername">
+                    <input type="hidden" name="companyPackageID" value="<%= cp.getCompanyPackageID() %>">
+                    <input type="hidden" name="compID" value="<%= compId %>">
+                    <label for="user-<%= cp.getCompanyPackageID() %>">Account Username:</label>
+                    <input type="text"
+                           id="user-<%= cp.getCompanyPackageID() %>"
+                           name="accUsername"
+                           class="vc-username-input"
+                           value="<%= escHtml(accUser) %>"
+                           placeholder="Enter username for <%= escHtml(accCode) %>..."
+                           required>
+                    <button type="submit" class="btn-save-user">SAVE</button>
+                </form>
             </div>
             <% } } %>
 
