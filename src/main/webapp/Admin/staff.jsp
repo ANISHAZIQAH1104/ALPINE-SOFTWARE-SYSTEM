@@ -308,11 +308,25 @@
                         int uLevel    = u.getUserLevel();
 
                         // Pisahkan userContact ("Full Name | email | phone") jika ada
-                        String rawContact = u.getUserContact() != null ? u.getUserContact() : "";
-                        String[] parts    = rawContact.split("\\s*\\|\\s*");
-                        String fName      = (parts.length > 0 && !parts[0].isEmpty()) ? parts[0] : uName;
-                        String uEmail     = (parts.length > 1) ? parts[1] : "-";
-                        String uPhone     = (parts.length > 2) ? parts[2] : "";
+                        String rawContact = u.getUserContact() != null ? u.getUserContact().trim() : "";
+                        String fName      = uName;
+                        String uEmail     = "-";
+                        String uPhone     = "";
+
+                        if (rawContact.contains("|")) {
+                            String[] parts = rawContact.split("\\s*\\|\\s*");
+                            fName  = (parts.length > 0 && !parts[0].isEmpty()) ? parts[0] : uName;
+                            uEmail = (parts.length > 1 && !parts[1].isEmpty()) ? parts[1] : "-";
+                            uPhone = (parts.length > 2) ? parts[2] : "";
+                        } else if (!rawContact.isEmpty()) {
+                            // Rekod lama yang hanya ada nombor telefon / emel sahaja
+                            fName = uName;
+                            if (rawContact.contains("@")) {
+                                uEmail = rawContact;
+                            } else {
+                                uPhone = rawContact;
+                            }
+                        }
 
                         boolean isActive  = !"INACTIVE".equalsIgnoreCase(uRole);
                         String statusText = isActive ? "ACTIVE" : "INACTIVE";
