@@ -34,6 +34,13 @@ public class CompanyServlet extends HttpServlet {
                 return;
             }
             request.setAttribute("packageList", packageDAO.getAllPackages());
+            String compIdParam = request.getParameter("companyId");
+            if (compIdParam == null) compIdParam = request.getParameter("compID");
+            if (compIdParam != null && !compIdParam.trim().isEmpty()) {
+                try {
+                    request.setAttribute("company", companyDAO.getCompanyById(Integer.parseInt(compIdParam.trim())));
+                } catch (NumberFormatException ignored) {}
+            }
             request.getRequestDispatcher("/Admin/addFormComp.jsp").forward(request, response);
             return;
 
@@ -96,7 +103,60 @@ public class CompanyServlet extends HttpServlet {
         int userID = (int) session.getAttribute("userID");
         String action = request.getParameter("action");
 
-        if ("addCompany".equals(action)) {
+        if ("addCompanyAndPackage".equals(action)) {
+            Company c = new Company();
+            c.setCompName(request.getParameter("compName"));
+            c.setCompNoPhone(request.getParameter("compNoPhone"));
+            c.setCompAddress(request.getParameter("compAddress"));
+            c.setContactPerson(request.getParameter("contactPerson"));
+            c.setUserID(userID);
+
+            String expDate = request.getParameter("expiredDate");
+            if (expDate == null || expDate.trim().isEmpty()) expDate = request.getParameter("expiryDate");
+
+            String qtyParam = request.getParameter("quantity");
+            if (qtyParam == null || qtyParam.trim().isEmpty()) qtyParam = request.getParameter("qty");
+
+            CompanyPackage cp = new CompanyPackage();
+            cp.setCompAcc(request.getParameter("compAcc"));
+            cp.setAccUsername(request.getParameter("accUsername"));
+            cp.setStartDate(request.getParameter("startDate"));
+            cp.setExpiryDate(expDate);
+            cp.setQty(Integer.parseInt(qtyParam));
+            cp.setPackageID(Integer.parseInt(request.getParameter("packageID")));
+
+            boolean ok = companyDAO.addCompanyAndPackage(c, cp);
+            response.sendRedirect(request.getContextPath() + "/CompanyServlet?" +
+                    (ok ? "msg=Company+and+package+added+successfully" : "error=Failed+to+add+company+and+package"));
+            return;
+
+        } else if ("addPackage".equals(action) || "assignPackage".equals(action)) {
+            String expDate = request.getParameter("expiredDate");
+            if (expDate == null || expDate.trim().isEmpty()) expDate = request.getParameter("expiryDate");
+
+            String qtyParam = request.getParameter("quantity");
+            if (qtyParam == null || qtyParam.trim().isEmpty()) qtyParam = request.getParameter("qty");
+
+            CompanyPackage cp = new CompanyPackage();
+            cp.setCompAcc(request.getParameter("compAcc"));
+            cp.setAccUsername(request.getParameter("accUsername"));
+            cp.setStartDate(request.getParameter("startDate"));
+            cp.setExpiryDate(expDate);
+            cp.setQty(Integer.parseInt(qtyParam));
+            cp.setPackageID(Integer.parseInt(request.getParameter("packageID")));
+            cp.setCompID(Integer.parseInt(request.getParameter("compID")));
+
+            boolean ok = companyDAO.assignPackageToCompany(cp);
+            if ("addPackage".equals(action)) {
+                response.sendRedirect(request.getContextPath() + "/CompanyServlet?action=view&id=" + cp.getCompID() +
+                        (ok ? "&msg=Package+added+successfully" : "&error=Failed+to+add+package"));
+            } else {
+                response.sendRedirect(request.getContextPath() + "/CompanyServlet?" +
+                        (ok ? "msg=Package+assigned+successfully" : "error=Failed+to+assign+package"));
+            }
+            return;
+
+        } else if ("addCompany".equals(action)) {
             Company c = new Company();
             c.setCompName(request.getParameter("compName"));
             c.setCompNoPhone(request.getParameter("compNoPhone"));
@@ -116,19 +176,6 @@ public class CompanyServlet extends HttpServlet {
             c.setContactPerson(request.getParameter("contactPerson"));
             companyDAO.updateCompany(c);
             response.sendRedirect(request.getContextPath() + "/CompanyServlet?msg=Company+details+updated+successfully");
-            return;
-
-        } else if ("assignPackage".equals(action)) {
-            CompanyPackage cp = new CompanyPackage();
-            cp.setCompAcc(request.getParameter("compAcc"));
-            cp.setAccUsername(request.getParameter("accUsername"));
-            cp.setStartDate(request.getParameter("startDate"));
-            cp.setExpiryDate(request.getParameter("expiryDate"));
-            cp.setQty(Integer.parseInt(request.getParameter("qty")));
-            cp.setPackageID(Integer.parseInt(request.getParameter("packageID")));
-            cp.setCompID(Integer.parseInt(request.getParameter("compID")));
-            companyDAO.assignPackageToCompany(cp);
-            response.sendRedirect(request.getContextPath() + "/CompanyServlet?msg=Package+assigned+successfully");
             return;
         }
 
