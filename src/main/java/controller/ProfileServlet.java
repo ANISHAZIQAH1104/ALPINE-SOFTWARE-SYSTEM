@@ -48,10 +48,50 @@ public class ProfileServlet extends HttpServlet {
         }
 
         int userID = (int) session.getAttribute("userID");
-        String userContact = request.getParameter("userContact");
-        String userPass = request.getParameter("userPass");
+        User currentUser = userDAO.getUserById(userID);
+        if (currentUser == null) {
+            session.invalidate();
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
 
-        userDAO.updateProfile(userID, userContact, userPass);
+        String action = request.getParameter("action");
+
+        if ("changePassword".equals(action)) {
+            String currentPw = request.getParameter("currentPassword");
+            String newPw     = request.getParameter("userPass");
+            String confirmPw = request.getParameter("confirmPassword");
+
+            if (currentPw == null || !currentPw.equals(currentUser.getUserPass())) {
+                request.setAttribute("errorMsg", "Current password is incorrect.");
+                request.setAttribute("userProfile", currentUser);
+                String target = AuthServlet.isAdminLevel3(session) ? "/Admin/profile.jsp" : "/Staff/profile.jsp";
+                request.getRequestDispatcher(target).forward(request, response);
+                return;
+            }
+            if (newPw == null || newPw.trim().length() < 6 || !newPw.equals(confirmPw)) {
+                request.setAttribute("errorMsg", "New passwords do not match or are shorter than 6 characters.");
+                request.setAttribute("userProfile", currentUser);
+                String target = AuthServlet.isAdminLevel3(session) ? "/Admin/profile.jsp" : "/Staff/profile.jsp";
+                request.getRequestDispatcher(target).forward(request, response);
+                return;
+            }
+
+            userDAO.updateProfile(userID, currentUser.getUserContact(), currentUser.getUserEmail(), newPw);
+            response.sendRedirect(request.getContextPath() + "/ProfileServlet?updated=1&tab=security");
+            return;
+        }
+
+        // Default / updateProfile: kemas kini nombor telefon & emel, kekalkan kata laluan sedia ada
+        String userContact = request.getParameter("userContact") != null
+                ? request.getParameter("userContact").trim()
+                : currentUser.getUserContact();
+        String userEmail = request.getParameter("email") != null
+                ? request.getParameter("email").trim()
+                : currentUser.getUserEmail();
+        String userPass = currentUser.getUserPass();
+
+        userDAO.updateProfile(userID, userContact, userEmail, userPass);
         response.sendRedirect(request.getContextPath() + "/ProfileServlet?updated=1");
     }
 }
