@@ -30,7 +30,9 @@
     if (compIdParam == null) compIdParam = request.getParameter("compID");
 
     boolean isAddPackageOnly = (existingCompany != null) || (compIdParam != null && !compIdParam.trim().isEmpty());
-    int compID = (existingCompany != null) ? existingCompany.getCompID() : (compIdParam != null && !compIdParam.isEmpty() ? Integer.parseInt(compIdParam) : 0);
+    String compID = (existingCompany != null && existingCompany.getCompID() != null)
+            ? existingCompany.getCompID()
+            : (compIdParam != null ? compIdParam.trim() : "");
 
     String preName    = (existingCompany != null && existingCompany.getCompName() != null) ? existingCompany.getCompName() : "";
     String prePhone   = (existingCompany != null && existingCompany.getCompNoPhone() != null) ? existingCompany.getCompNoPhone() : "";
@@ -136,7 +138,7 @@
         
         <!-- BUTTON BACK (<) TEPI COMPANY PACKAGE -->
         <div class="title-header">
-            <a href="<%= isAddPackageOnly ? (request.getContextPath() + "/CompanyServlet?action=view&id=" + compID) : (request.getContextPath() + "/CompanyServlet") %>" 
+            <a href="<%= isAddPackageOnly ? (request.getContextPath() + "/CompanyServlet?action=view&id=" + escHtml(compID)) : (request.getContextPath() + "/CompanyServlet") %>" 
                class="btn-back-square" title="Back to previous page">
                 <i class="fa-solid fa-chevron-left"></i>
             </a>
@@ -165,7 +167,7 @@
         <form action="${pageContext.request.contextPath}/CompanyServlet" method="post" id="companyPackageForm" novalidate>
             <input type="hidden" name="action" value="<%= isAddPackageOnly ? "addPackage" : "addCompanyAndPackage" %>">
             <% if (isAddPackageOnly) { %>
-                <input type="hidden" name="compID" value="<%= compID %>">
+                <input type="hidden" name="compID" value="<%= escHtml(compID) %>">
             <% } %>
 
             <!-- STEP 1: COMPANY DETAILS -->
@@ -218,7 +220,7 @@
 
                     <% if (isAddPackageOnly) { %>
                         <p style="font-size: 12.5px; color: #292678; font-weight: 600; margin-bottom: 16px;">
-                            Adding new package for: <strong><%= escHtml(preName) %> (ID: <%= compID %>)</strong>
+                            Adding new package for: <strong><%= escHtml(preName) %> (ID: <%= escHtml(compID) %>)</strong>
                         </p>
                     <% } %>
 
@@ -229,7 +231,7 @@
                         <select name="packageID" id="in-package" class="form-input" onchange="autoCalculateExpiry()" required>
                             <option value="" disabled selected>-- Select Package --</option>
                             <% for (model.Package pkg : packageList) { %>
-                                <option value="<%= pkg.getPackageID() %>"
+                                <option value="<%= escHtml(pkg.getPackageID()) %>"
                                         data-pkgname="<%= escHtml(pkg.getPackageName()) %>"
                                         data-duration="<%= pkg.getDurationDays() %>">
                                     <%= escHtml(pkg.getPackageName()) %> (<%= pkg.getDurationDays() %> days)
@@ -267,7 +269,7 @@
                 </div>
                 <div class="form-footer">
                     <% if (isAddPackageOnly) { %>
-                        <a href="${pageContext.request.contextPath}/CompanyServlet?action=view&id=<%= compID %>" class="btn-back" style="text-decoration:none;">CANCEL</a>
+                        <a href="${pageContext.request.contextPath}/CompanyServlet?action=view&id=<%= escHtml(compID) %>" class="btn-back" style="text-decoration:none;">CANCEL</a>
                     <% } else { %>
                         <button type="button" class="btn-back" onclick="goToStep(1)">BACK</button>
                     <% } %>

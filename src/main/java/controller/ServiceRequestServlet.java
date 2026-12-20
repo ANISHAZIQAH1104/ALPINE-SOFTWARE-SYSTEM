@@ -57,9 +57,7 @@ public class ServiceRequestServlet extends HttpServlet {
 
             String prevId = request.getParameter("prevId");
             if (prevId != null && !prevId.trim().isEmpty()) {
-                try {
-                    request.setAttribute("prevServiceRequest", srDAO.getRequestById(Integer.parseInt(prevId)));
-                } catch (NumberFormatException ignored) {}
+                request.setAttribute("prevServiceRequest", srDAO.getRequestById(prevId.trim()));
             }
             request.getRequestDispatcher(folder + "/addServiceRequest.jsp").forward(request, response);
             return;
@@ -67,8 +65,7 @@ public class ServiceRequestServlet extends HttpServlet {
         } else if ("view".equals(action)) {
             String idParam = request.getParameter("id");
             if (idParam != null && !idParam.trim().isEmpty()) {
-                int reqId = Integer.parseInt(idParam);
-                request.setAttribute("serviceRequest", srDAO.getRequestById(reqId));
+                request.setAttribute("serviceRequest", srDAO.getRequestById(idParam.trim()));
                 request.setAttribute("staffList", userDAO.getAllUsers());
                 request.getRequestDispatcher(folder + "/viewServiceRequest.jsp").forward(request, response);
                 return;
@@ -95,7 +92,7 @@ public class ServiceRequestServlet extends HttpServlet {
             return;
         }
 
-        int userID = (int) session.getAttribute("userID");
+        String userID = String.valueOf(session.getAttribute("userID"));
         String action = request.getParameter("action");
 
         if ("createNew".equals(action) || "createFollowUp".equals(action)) {
@@ -106,18 +103,17 @@ public class ServiceRequestServlet extends HttpServlet {
                 return;
             }
 
-            int categoryID;
-            try {
-                categoryID = Integer.parseInt(request.getParameter("categoryID"));
-            } catch (NumberFormatException e) {
+            String categoryID = request.getParameter("categoryID");
+            if (categoryID == null || categoryID.trim().isEmpty()) {
                 session.setAttribute("flashError", "Service Request creation blocked: Please select a valid Category.");
                 response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
                 return;
             }
+            categoryID = categoryID.trim();
 
             boolean validCategory = false;
             for (Category c : categoryList) {
-                if (c.getCategoryID() == categoryID) {
+                if (categoryID.equals(c.getCategoryID())) {
                     validCategory = true;
                     break;
                 }
@@ -136,7 +132,7 @@ public class ServiceRequestServlet extends HttpServlet {
                 nr.setAssignedTo(request.getParameter("assignedTo"));
                 nr.setAssignLevel(Integer.parseInt(request.getParameter("assignLevel")));
                 nr.setRequestEvidence(request.getParameter("requestEvidence"));
-                nr.setCompanyPackageID(Integer.parseInt(request.getParameter("companyPackageID")));
+                nr.setCompanyPackageID(request.getParameter("companyPackageID"));
                 nr.setCategoryID(categoryID);
                 nr.setUserID(userID);
                 nr.setPriorityLevel(request.getParameter("priorityLevel"));
@@ -152,7 +148,7 @@ public class ServiceRequestServlet extends HttpServlet {
                 fur.setAssignedTo(request.getParameter("assignedTo"));
                 fur.setAssignLevel(Integer.parseInt(request.getParameter("assignLevel")));
                 fur.setRequestEvidence(request.getParameter("requestEvidence"));
-                fur.setCompanyPackageID(Integer.parseInt(request.getParameter("companyPackageID")));
+                fur.setCompanyPackageID(request.getParameter("companyPackageID"));
                 fur.setCategoryID(categoryID);
                 fur.setUserID(userID);
                 fur.setFollowUpCount(Integer.parseInt(request.getParameter("followUpCount")));
@@ -163,7 +159,7 @@ public class ServiceRequestServlet extends HttpServlet {
             }
 
         } else if ("updateSR".equals(action)) {
-            int requestID = Integer.parseInt(request.getParameter("requestID"));
+            String requestID = request.getParameter("requestID");
             String assignedTo = request.getParameter("assignedTo");
             String assignStatus = request.getParameter("assignStatus");
             String completionEvidence = request.getParameter("completionEvidence");

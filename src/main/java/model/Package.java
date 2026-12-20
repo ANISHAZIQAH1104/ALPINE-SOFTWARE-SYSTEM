@@ -1,18 +1,17 @@
 package model;
 
 public class Package {
-    private int packageID;
+    private String packageID;
     private String packageName;
     private double packagePrice;
     private String packageDesc;
     private String packageStatus;
     private int durationDays;
-    private int userID;
 
     public Package() {}
 
-    public int getPackageID() { return packageID; }
-    public void setPackageID(int packageID) { this.packageID = packageID; }
+    public String getPackageID() { return packageID; }
+    public void setPackageID(String packageID) { this.packageID = packageID; }
 
     public String getPackageName() { return packageName; }
     public void setPackageName(String packageName) { this.packageName = packageName; }
@@ -28,7 +27,4 @@ public class Package {
 
     public int getDurationDays() { return durationDays; }
     public void setDurationDays(int durationDays) { this.durationDays = durationDays; }
-
-    public int getUserID() { return userID; }
-    public void setUserID(int userID) { this.userID = userID; }
 }

@@ -18,14 +18,7 @@
     }
 
     String compIdParam = request.getParameter("compId");
-    int compId = 1;
-    if (compIdParam != null && !compIdParam.trim().isEmpty()) {
-        try {
-            compId = Integer.parseInt(compIdParam.trim());
-        } catch (NumberFormatException e) {
-            compId = 1;
-        }
-    }
+    String compId = (compIdParam != null && !compIdParam.trim().isEmpty()) ? compIdParam.trim() : "";
 
     String pkgId = request.getParameter("pkgId");
     if (pkgId == null || pkgId.trim().isEmpty()) {
@@ -68,7 +61,7 @@
 
     <main class="main-content">
         <div class="title-header">
-            <a href="${pageContext.request.contextPath}/Staff/viewCompany.jsp?id=<%= compId %>" class="btn-back-square" title="Back to Company Details">
+            <a href="${pageContext.request.contextPath}/Staff/viewCompany.jsp?id=<%= escHtml(compId) %>" class="btn-back-square" title="Back to Company Details">
                 <i class="fa-solid fa-chevron-left"></i>
             </a>
             <h1 class="page-title"><%= escHtml(pkgName) %> &mdash; ACCOUNTS</h1>

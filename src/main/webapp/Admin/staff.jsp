@@ -301,8 +301,7 @@
                     </div>
                 <% } else {
                     for (User u : staffList) {
-                        int uIdInt    = u.getUserID();
-                        String uId    = "USR" + String.format("%03d", uIdInt);
+                        String uId    = u.getUserID() != null ? u.getUserID() : "";
                         String uName  = u.getUsername() != null ? u.getUsername() : "-";
                         String uRole  = u.getUserRole() != null ? u.getUserRole().toUpperCase() : "STAFF";
                         int uLevel    = u.getUserLevel();
@@ -370,7 +369,7 @@
                     <div style="text-align: right;">
                         <form action="${pageContext.request.contextPath}/StaffServlet" method="post" style="display:inline;">
                             <input type="hidden" name="action" value="toggleStatus">
-                            <input type="hidden" name="userId" value="<%= uIdInt %>">
+                            <input type="hidden" name="userId" value="<%= escHtml(uId) %>">
                             <button type="submit" class="sm-btn-toggle <%= isActive ? "deactivate" : "activate" %>">
                                 <%= isActive ? "DEACTIVATE" : "ACTIVATE" %>
                             </button>

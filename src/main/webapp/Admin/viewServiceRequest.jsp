@@ -31,7 +31,7 @@
     if (sr == null) {
         String idParam = request.getParameter("id");
         if (idParam != null && !idParam.trim().isEmpty()) {
-            response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet?action=view&id=" + idParam);
+            response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet?action=view&id=" + escHtml(idParam));
         } else {
             response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
         }
@@ -41,8 +41,8 @@
     @SuppressWarnings("unchecked")
     List<User> staffList = (List<User>) request.getAttribute("staffList");
 
-    int reqId               = sr.getRequestID();
-    String displayId        = String.format("SR%03d", reqId);
+    String reqId            = sr.getRequestID() != null ? sr.getRequestID() : "";
+    String displayId        = reqId;
     String title            = sr.getRequestTitle() != null ? sr.getRequestTitle() : "-";
     String category         = sr.getCategoryName() != null ? sr.getCategoryName() : ("Category #" + sr.getCategoryID());
     String companyName      = sr.getCompName() != null ? sr.getCompName() : ("Company Package #" + sr.getCompanyPackageID());
@@ -86,7 +86,7 @@
         priorityColor = "#15803D";
     }
 
-    String followUpUrl = request.getContextPath() + "/ServiceRequestServlet?action=newForm&mode=followup&prevId=" + reqId;
+    String followUpUrl = request.getContextPath() + "/ServiceRequestServlet?action=newForm&mode=followup&prevId=" + escHtml(reqId);
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -149,7 +149,7 @@
 
                         <div class="sr-summary-item">
                             <span class="sr-summary-label">Company Package ID</span>
-                            <div class="sr-summary-value">CP-<%= sr.getCompanyPackageID() %></div>
+                            <div class="sr-summary-value"><%= escHtml(sr.getCompanyPackageID()) %></div>
                         </div>
                     </div>
 
@@ -253,7 +253,7 @@
                     <div class="detail-section-title">4. Admin Assignment &amp; Status Control</div>
                     <form action="${pageContext.request.contextPath}/ServiceRequestServlet" method="post">
                         <input type="hidden" name="action" value="updateSR">
-                        <input type="hidden" name="requestID" value="<%= reqId %>">
+                        <input type="hidden" name="requestID" value="<%= escHtml(reqId) %>">
 
                         <div class="sr-two-col" style="align-items: end;">
                             <div class="sr-field" style="margin-bottom: 0;">

@@ -54,7 +54,7 @@
 
     Package editTarget = null;
 
-    int vPackageID = 0;
+    String vPackageID = "";
     String vPackageName = "";
     String vPackagePrice = "";
     String vPackageDesc = "";
@@ -63,16 +63,15 @@
     int[] presetDurations = {30, 90, 180, 365};
 
     if (isEdit) {
-        try {
-            int reqId = Integer.parseInt(request.getParameter("id"));
+        String reqId = request.getParameter("id");
+        if (reqId != null && !reqId.trim().isEmpty()) {
+            reqId = reqId.trim();
             for (Package p : packageList) {
-                if (p.getPackageID() == reqId) {
+                if (reqId.equals(p.getPackageID())) {
                     editTarget = p;
                     break;
                 }
             }
-        } catch (NumberFormatException ignored) {
-            editTarget = null;
         }
 
         if (editTarget == null) {
@@ -81,7 +80,7 @@
             return;
         }
 
-        vPackageID     = editTarget.getPackageID();
+        vPackageID     = editTarget.getPackageID() != null ? editTarget.getPackageID() : "";
         vPackageName   = editTarget.getPackageName() != null ? editTarget.getPackageName() : "";
         vPackagePrice  = String.format(Locale.US, "%.2f", editTarget.getPackagePrice());
         vPackageDesc   = editTarget.getPackageDesc() != null ? editTarget.getPackageDesc() : "";
@@ -268,7 +267,7 @@
                 <div>
                     <h1 class="page-title" style="margin-bottom: 2px;"><%= pageTitle %></h1>
                     <p style="margin: 0; font-size: 13px; font-weight: 600; color: #5A6599;">
-                        <%= isEdit ? ("Updating Package ID: PKG" + String.format("%03d", vPackageID))
+                        <%= isEdit ? ("Updating Package ID: " + esc(vPackageID))
                           : "add".equals(view) ? "Create a new software subscription package"
                           : "Manage available software packages, pricing, and subscription durations" %>
                     </p>
@@ -308,7 +307,7 @@
                     <form id="pkgWizardForm" action="<%= servletUrl %>" method="post">
                         <input type="hidden" name="action" value="<%= isEdit ? "update" : "add" %>">
                         <% if (isEdit) { %>
-                            <input type="hidden" name="packageID" value="<%= vPackageID %>">
+                            <input type="hidden" name="packageID" value="<%= esc(vPackageID) %>">
                         <% } %>
 
                         <!-- STEP 1: INPUT DETAILS -->
@@ -375,7 +374,7 @@
                                 <% if (isEdit) { %>
                                     <div class="pkg-confirm-row">
                                         <span class="pkg-confirm-key">Package ID</span>
-                                        <span class="pkg-confirm-val">PKG<%= String.format("%03d", vPackageID) %></span>
+                                        <span class="pkg-confirm-val"><%= esc(vPackageID) %></span>
                                     </div>
                                 <% } %>
                                 <div class="pkg-confirm-row">
@@ -453,8 +452,7 @@
                         </div>
                     <% } else {
                         for (Package p : packageList) {
-                            int pkgId       = p.getPackageID();
-                            String fmtId    = String.format("PKG%03d", pkgId);
+                            String pkgId    = p.getPackageID() != null ? p.getPackageID() : "";
                             String pName    = p.getPackageName() != null ? p.getPackageName() : "-";
                             String pDesc    = p.getPackageDesc() != null ? p.getPackageDesc() : "-";
                             String pPrice   = String.format(Locale.US, "%.2f", p.getPackagePrice());
@@ -464,8 +462,8 @@
                     %>
                     <div class="pkg-grid-row pkg-data-row"
                          data-status="<%= esc(pStatus) %>"
-                         data-search="<%= esc((fmtId + " " + pName + " " + pDesc).toLowerCase()) %>">
-                        <span style="font-weight: 800;"><%= esc(fmtId) %></span>
+                         data-search="<%= esc((pkgId + " " + pName + " " + pDesc).toLowerCase()) %>">
+                        <span style="font-weight: 800;"><%= esc(pkgId) %></span>
                         <span style="font-weight: 700;"><%= esc(pName) %></span>
                         <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="<%= esc(pDesc) %>">
                             <%= esc(pDesc) %>
@@ -478,7 +476,7 @@
                             </span>
                         </span>
                         <div class="pkg-actions">
-                            <a href="<%= servletUrl %>?view=edit&id=<%= pkgId %>" class="btn-pkg-edit">EDIT</a>
+                            <a href="<%= servletUrl %>?view=edit&id=<%= esc(pkgId) %>" class="btn-pkg-edit">EDIT</a>
                         </div>
                     </div>
                     <% } } %>

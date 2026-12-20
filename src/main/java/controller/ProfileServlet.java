@@ -21,7 +21,7 @@ public class ProfileServlet extends HttpServlet {
             return;
         }
 
-        int userID = (int) session.getAttribute("userID");
+        String userID = String.valueOf(session.getAttribute("userID"));
         User user = userDAO.getUserById(userID);
         if (user == null) {
             session.invalidate();
@@ -47,7 +47,7 @@ public class ProfileServlet extends HttpServlet {
             return;
         }
 
-        int userID = (int) session.getAttribute("userID");
+        String userID = String.valueOf(session.getAttribute("userID"));
         User currentUser = userDAO.getUserById(userID);
         if (currentUser == null) {
             session.invalidate();

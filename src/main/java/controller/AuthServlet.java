@@ -29,7 +29,6 @@ public class AuthServlet extends HttpServlet {
             boolean isAdmin = "ADMIN".equals(role);
             int level = isAdmin ? 3 : user.getUserLevel();
 
-            // Selaraskan objek user supaya ADMIN sentiasa dianggap Level 3 tanpa mengira userID
             user.setUserRole(role);
             user.setUserLevel(level);
 

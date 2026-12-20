@@ -1,22 +1,27 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.util.*, model.Company, dao.CompanyDAO" %>
+<%!
+    private String escHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;")
+                   .replace("<", "&lt;")
+                   .replace(">", "&gt;")
+                   .replace("\"", "&quot;")
+                   .replace("'", "&#x27;");
+    }
+%>
 <%
     String compIdParam = request.getParameter("id");
-    int compId = 1; // Default ID jika parameter kosong
-    if (compIdParam != null && !compIdParam.trim().isEmpty()) {
-        try {
-            compId = Integer.parseInt(compIdParam.trim());
-        } catch (NumberFormatException e) {
-            compId = 1;
-        }
-    }
+    String compId = (compIdParam != null && !compIdParam.trim().isEmpty()) ? compIdParam.trim() : "";
 
     CompanyDAO dao = new CompanyDAO();
     Company company = null;
-    for (Company c : dao.getAllCompanies()) {
-        if (c.getCompID() == compId) {
-            company = c;
-            break;
+    if (!compId.isEmpty()) {
+        for (Company c : dao.getAllCompanies()) {
+            if (compId.equalsIgnoreCase(c.getCompID())) {
+                company = c;
+                break;
+            }
         }
     }
 
@@ -31,11 +36,10 @@
     String status      = "ACTIVE";
     boolean isActive   = "ACTIVE".equalsIgnoreCase(status);
 
-    String compIdKey = String.valueOf(compId);
     @SuppressWarnings("unchecked")
     Map<String, List<String[]>> companyPackages = (Map<String, List<String[]>>) session.getAttribute("companyPackages");
-    List<String[]> pkgList = (companyPackages != null && companyPackages.containsKey(compIdKey)) 
-                             ? companyPackages.get(compIdKey) 
+    List<String[]> pkgList = (companyPackages != null && companyPackages.containsKey(compId)) 
+                             ? companyPackages.get(compId) 
                              : new ArrayList<>();
 
     if (pkgList.isEmpty()) {
@@ -69,15 +73,15 @@
         <!--Read-Only-->
         <div class="detail-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
-                <h2 style="margin: 0;"><%= compName %> (<%= compId %>)</h2>
+                <h2 style="margin: 0;"><%= escHtml(compName) %> (<%= escHtml(compId) %>)</h2>
                 <span class="badge <%= isActive ? "badge-active" : "badge-inactive" %>"><%= status %></span>
             </div>
 
             <h4>COMPANY INFORMATION</h4>
-            <p><strong>Company ID:</strong> <%= compId %></p>
-            <p><strong>Phone Number:</strong> <%= phoneNumber %></p>
-            <p><strong>Address:</strong> <%= address %></p>
-            <p><strong>Sales Person:</strong> <%= salesPerson %></p>
+            <p><strong>Company ID:</strong> <%= escHtml(compId) %></p>
+            <p><strong>Phone Number:</strong> <%= escHtml(phoneNumber) %></p>
+            <p><strong>Address:</strong> <%= escHtml(address) %></p>
+            <p><strong>Sales Person:</strong> <%= escHtml(salesPerson) %></p>
         </div>
 
      
@@ -90,13 +94,13 @@
             <% for (String[] pkg : pkgList) { %>
             <div class="company-card">
                 <div class="company-info">
-                    <h4><%= pkg[1] %></h4>
-                    <p>Package ID: <%= pkg[0] %></p>
-                    <p>Duration: <%= pkg[2] %> – <%= pkg[3] %></p>
-                    <p>Quantity: <%= pkg[4] %> Users</p>
+                    <h4><%= escHtml(pkg[1]) %></h4>
+                    <p>Package ID: <%= escHtml(pkg[0]) %></p>
+                    <p>Duration: <%= escHtml(pkg[2]) %> – <%= escHtml(pkg[3]) %></p>
+                    <p>Quantity: <%= escHtml(pkg[4]) %> Users</p>
                 </div>
                 <div class="company-actions">
-                    <a href="${pageContext.request.contextPath}/Staff/viewAccount.jsp?compId=<%= compId %>&pkgId=<%= pkg[0] %>" 
+                    <a href="${pageContext.request.contextPath}/Staff/viewAccount.jsp?compId=<%= escHtml(compId) %>&pkgId=<%= escHtml(pkg[0]) %>" 
                        class="btn-action">VIEW ACCOUNTS</a>
                 </div>
             </div>

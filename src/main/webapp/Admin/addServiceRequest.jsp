@@ -56,10 +56,10 @@
     boolean isFollowUp = "followup".equalsIgnoreCase(mode) || (prevId != null && !prevId.trim().isEmpty());
 
     ServiceRequest prevSR = (ServiceRequest) request.getAttribute("prevServiceRequest");
-    int prevReqNumId      = (prevSR != null) ? prevSR.getRequestID() : 0;
-    String prevDisplayId  = prevReqNumId > 0 ? String.format("SR%03d", prevReqNumId) : (prevId != null ? prevId : "-");
-    int prevCpId          = (prevSR != null) ? prevSR.getCompanyPackageID() : 0;
-    int prevCatId         = (prevSR != null) ? prevSR.getCategoryID() : 0;
+    String prevReqId      = (prevSR != null && prevSR.getRequestID() != null) ? prevSR.getRequestID() : (prevId != null ? prevId.trim() : "");
+    String prevDisplayId  = !prevReqId.isEmpty() ? prevReqId : "-";
+    String prevCpId       = (prevSR != null && prevSR.getCompanyPackageID() != null) ? prevSR.getCompanyPackageID() : "";
+    String prevCatId      = (prevSR != null && prevSR.getCategoryID() != null) ? prevSR.getCategoryID() : "";
     String prevCompany    = (prevSR != null && prevSR.getCompName() != null) ? prevSR.getCompName() : "-";
     String prevCategory   = (prevSR != null && prevSR.getCategoryName() != null) ? prevSR.getCategoryName() : "-";
     String prevRemark     = (prevSR != null && prevSR.getRequestRemark() != null) ? prevSR.getRequestRemark() : "-";
@@ -68,7 +68,7 @@
     String prevPhone      = "-";
 
     for (CompanyPackage cp : cpList) {
-        if (cp.getCompanyPackageID() == prevCpId) {
+        if (prevCpId.equals(cp.getCompanyPackageID())) {
             prevCompany = cp.getCompName() != null ? cp.getCompName() : prevCompany;
             prevPackage = cp.getPackageName() != null ? cp.getPackageName() : "-";
             prevAccount = (cp.getCompAcc() != null ? cp.getCompAcc() : "") + " - " + (cp.getAccUsername() != null ? cp.getAccUsername() : "");
@@ -162,7 +162,7 @@
     <main class="main-content">
 
         <div class="title-header" style="margin-bottom: 14px; display: flex; align-items: flex-start; gap: 14px;">
-            <a href="<%= isFollowUp ? (request.getContextPath() + "/ServiceRequestServlet?action=view&id=" + prevReqNumId) : (request.getContextPath() + "/ServiceRequestServlet") %>" 
+            <a href="<%= isFollowUp ? (request.getContextPath() + "/ServiceRequestServlet?action=view&id=" + escHtml(prevReqId)) : (request.getContextPath() + "/ServiceRequestServlet") %>" 
                class="btn-back-square" title="Back" style="margin-top: 4px;">
                 <i class="fa-solid fa-chevron-left"></i>
             </a>
@@ -230,16 +230,16 @@
                         <select name="companyPackageID" id="in-cp" class="sr-pill-input" onchange="syncCompanyInfo()" required>
                             <option value="" disabled <%= !isFollowUp ? "selected" : "" %>>Select Company Package Account</option>
                             <% for (CompanyPackage cp : cpList) {
-                                int cpId = cp.getCompanyPackageID();
+                                String cpId = cp.getCompanyPackageID() != null ? cp.getCompanyPackageID() : "";
                                 String cName = cp.getCompName() != null ? cp.getCompName() : "Company #" + cp.getCompID();
                                 String pName = cp.getPackageName() != null ? cp.getPackageName() : "Package #" + cp.getPackageID();
                                 String accStr = (cp.getCompAcc() != null ? cp.getCompAcc() : "") + " - " + (cp.getAccUsername() != null ? cp.getAccUsername() : "");
                             %>
-                                <option value="<%= cpId %>"
+                                <option value="<%= escHtml(cpId) %>"
                                         data-company="<%= escHtml(cName) %>"
                                         data-package="<%= escHtml(pName) %>"
                                         data-account="<%= escHtml(accStr) %>"
-                                        <%= (isFollowUp && cpId == prevCpId) ? "selected" : "" %>>
+                                        <%= (isFollowUp && cpId.equals(prevCpId)) ? "selected" : "" %>>
                                     <%= escHtml(cName) %> | <%= escHtml(pName) %> (<%= escHtml(accStr) %>)
                                 </option>
                             <% } %>
@@ -262,7 +262,7 @@
                 </div>
             </div>
             
-            <!-- ==================== STEP 2: REQUEST DETAILS ==================== -->
+         <!-- ==================== STEP 2: REQUEST DETAILS ==================== -->
             <div class="sr-wizard-card <%= isFollowUp ? "wide-confirm" : "" %>" id="step-2" style="<%= isFollowUp ? "display: flex;" : "display: none;" %>">
                 <div>
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
@@ -280,7 +280,7 @@
                     </div>
 
                     <% if (isFollowUp) { %>
-                        <input type="hidden" name="categoryID" value="<%= prevCatId %>">
+                        <input type="hidden" name="categoryID" value="<%= escHtml(prevCatId) %>">
                         <input type="hidden" name="requestTitle" id="in-title" value="<%= escHtml(prevCategory) %>">
                         <input type="hidden" name="requestRemark" value="<%= escHtml(prevRemark) %>">
 
@@ -352,7 +352,7 @@
                                 <% } else { %>
                                     <option value="" disabled selected>Select Category</option>
                                     <% for (Category cat : catList) { %>
-                                        <option value="<%= cat.getCategoryID() %>" data-catname="<%= escHtml(cat.getCategoryName()) %>">
+                                        <option value="<%= escHtml(cat.getCategoryID()) %>" data-catname="<%= escHtml(cat.getCategoryName()) %>">
                                             <%= escHtml(cat.getCategoryName()) %>
                                         </option>
                                     <% } %>
@@ -386,7 +386,7 @@
 
                 <div class="sr-wizard-footer" style="justify-content: space-between;">
                     <% if (isFollowUp) { %>
-                        <a href="${pageContext.request.contextPath}/ServiceRequestServlet?action=view&id=<%= prevReqNumId %>" class="btn-wizard-back" style="text-decoration:none;">CANCEL</a>
+                        <a href="${pageContext.request.contextPath}/ServiceRequestServlet?action=view&id=<%= escHtml(prevReqId) %>" class="btn-wizard-back" style="text-decoration:none;">CANCEL</a>
                     <% } else { %>
                         <button type="button" class="btn-wizard-back" onclick="showStep(1)">BACK</button>
                     <% } %>

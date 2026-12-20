@@ -8,6 +8,24 @@ import java.util.List;
 
 public class CategoryDAO {
 
+    public String generateCategoryID() {
+        String sql = "SELECT categoryid FROM category ORDER BY categoryid DESC LIMIT 1";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                String lastID = rs.getString("categoryid"); // contoh: CAT001
+                if (lastID != null && lastID.startsWith("CAT")) {
+                    int num = Integer.parseInt(lastID.substring(3));
+                    return String.format("CAT%03d", num + 1);
+                }
+            }
+        } catch (SQLException | NumberFormatException e) {
+            e.printStackTrace();
+        }
+        return "CAT001";
+    }
+
     public List<Category> getAllCategories() {
         List<Category> list = new ArrayList<>();
         String sql = "SELECT categoryid, categoryname, categorydescription FROM category ORDER BY categoryid ASC";
@@ -16,9 +34,9 @@ public class CategoryDAO {
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Category c = new Category();
-                c.setCategoryID(rs.getInt("categoryid"));
+                c.setCategoryID(rs.getString("categoryid"));
                 c.setCategoryName(rs.getString("categoryname"));
-                c.setCategoryDesc(rs.getString("categorydescription"));
+                c.setCategoryDescription(rs.getString("categorydescription"));
                 list.add(c);
             }
         } catch (SQLException e) {
@@ -27,26 +45,18 @@ public class CategoryDAO {
         return list;
     }
 
-    public int getNextCategoryID() {
-        String sql = "SELECT COALESCE(MAX(categoryid), 0) + 1 AS nextId FROM category";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) {
-                return rs.getInt("nextId");
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return 1;
-    }
-
     public boolean addCategory(Category c) {
-        String sql = "INSERT INTO category (categoryname, categorydescription) VALUES (?, ?)";
+        String sql = "INSERT INTO category (categoryid, categoryname, categorydescription) VALUES (?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, c.getCategoryName());
-            ps.setString(2, c.getCategoryDesc());
+            String newCatID = (c.getCategoryID() != null && !c.getCategoryID().trim().isEmpty())
+                    ? c.getCategoryID()
+                    : generateCategoryID();
+            c.setCategoryID(newCatID);
+
+            ps.setString(1, newCatID);
+            ps.setString(2, c.getCategoryName());
+            ps.setString(3, c.getCategoryDescription());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -59,8 +69,8 @@ public class CategoryDAO {
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, c.getCategoryName());
-            ps.setString(2, c.getCategoryDesc());
-            ps.setInt(3, c.getCategoryID());
+            ps.setString(2, c.getCategoryDescription());
+            ps.setString(3, c.getCategoryID());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -68,11 +78,11 @@ public class CategoryDAO {
         }
     }
 
-    public boolean deleteCategory(int categoryID) {
+    public boolean deleteCategory(String categoryID) {
         String sql = "DELETE FROM category WHERE categoryid = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, categoryID);
+            ps.setString(1, categoryID);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();

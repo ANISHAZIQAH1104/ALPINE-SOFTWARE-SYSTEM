@@ -31,7 +31,7 @@
     if (company == null) {
         String idParam = request.getParameter("id");
         if (idParam != null && !idParam.trim().isEmpty()) {
-            response.sendRedirect(request.getContextPath() + "/CompanyServlet?action=view&id=" + idParam);
+            response.sendRedirect(request.getContextPath() + "/CompanyServlet?action=view&id=" + escHtml(idParam));
         } else {
             response.sendRedirect(request.getContextPath() + "/CompanyServlet");
         }
@@ -55,7 +55,7 @@
         }
     }
 
-    int compId         = company.getCompID();
+    String compId      = company.getCompID() != null ? company.getCompID() : "";
     String compName    = company.getCompName() != null ? company.getCompName() : "-";
     String compAddr    = company.getCompAddress() != null && !company.getCompAddress().trim().isEmpty() ? company.getCompAddress() : "-";
     String compPhone   = company.getCompNoPhone() != null ? company.getCompNoPhone() : "-";
@@ -241,7 +241,7 @@
                         <span class="vc-section-kicker">Company Profile</span>
                         <h2 class="vc-company-name"><%= escHtml(compName) %></h2>
                     </div>
-                    <span class="vc-id-pill">ID: <%= compId %></span>
+                    <span class="vc-id-pill">ID: <%= escHtml(compId) %></span>
                 </div>
 
                 <div class="vc-info-grid">
@@ -265,7 +265,7 @@
             <!-- COMPANY PACKAGE & BUTANG + ADD PACKAGE -->
             <div class="vc-pkg-header">
                 <h3>SUBSCRIBED ACCOUNTS &amp; PACKAGES</h3>
-                <a href="${pageContext.request.contextPath}/CompanyServlet?action=addForm&companyId=<%= compId %>" class="btn-add-pkg-solid">
+                <a href="${pageContext.request.contextPath}/CompanyServlet?action=addForm&companyId=<%= escHtml(compId) %>" class="btn-add-pkg-solid">
                     <span class="plus-icon">+</span> ADD PACKAGE
                 </a>
             </div>
@@ -318,8 +318,8 @@
                                 <td>
                                     <form action="${pageContext.request.contextPath}/CompanyServlet" method="post" class="vc-inline-form">
                                         <input type="hidden" name="action" value="updateAccUsername">
-                                        <input type="hidden" name="companyPackageID" value="<%= cp.getCompanyPackageID() %>">
-                                        <input type="hidden" name="compID" value="<%= compId %>">
+                                        <input type="hidden" name="companyPackageID" value="<%= escHtml(cp.getCompanyPackageID()) %>">
+                                        <input type="hidden" name="compID" value="<%= escHtml(compId) %>">
                                         <input type="text"
                                                name="accUsername"
                                                class="vc-username-input"

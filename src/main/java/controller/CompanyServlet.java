@@ -37,9 +37,7 @@ public class CompanyServlet extends HttpServlet {
             String compIdParam = request.getParameter("companyId");
             if (compIdParam == null) compIdParam = request.getParameter("compID");
             if (compIdParam != null && !compIdParam.trim().isEmpty()) {
-                try {
-                    request.setAttribute("company", companyDAO.getCompanyById(Integer.parseInt(compIdParam.trim())));
-                } catch (NumberFormatException ignored) {}
+                request.setAttribute("company", companyDAO.getCompanyById(compIdParam.trim()));
             }
             request.getRequestDispatcher("/Admin/addFormComp.jsp").forward(request, response);
             return;
@@ -49,13 +47,13 @@ public class CompanyServlet extends HttpServlet {
                 response.sendError(HttpServletResponse.SC_FORBIDDEN, "Only Level 3 Admin can edit companies.");
                 return;
             }
-            int compID = Integer.parseInt(request.getParameter("id"));
+            String compID = request.getParameter("id");
             request.setAttribute("company", companyDAO.getCompanyById(compID));
             request.getRequestDispatcher("/Admin/editCompanyPack.jsp").forward(request, response);
             return;
 
         } else if ("view".equals(action)) {
-            int compID = Integer.parseInt(request.getParameter("id"));
+            String compID = request.getParameter("id");
             request.setAttribute("company", companyDAO.getCompanyById(compID));
             request.setAttribute("companyPackageList", companyDAO.getCompanyPackagesByCompId(compID));
             request.setAttribute("packageList", packageDAO.getAllPackages());
@@ -64,7 +62,7 @@ public class CompanyServlet extends HttpServlet {
             return;
 
         } else if ("viewAccounts".equals(action)) {
-            int compID = Integer.parseInt(request.getParameter("id"));
+            String compID = request.getParameter("id");
             request.setAttribute("company", companyDAO.getCompanyById(compID));
             request.setAttribute("companyPackageList", companyDAO.getCompanyPackagesByCompId(compID));
             String accTarget = canManage ? "/Admin/viewAccounts.jsp" : "/Staff/viewAccounts.jsp";
@@ -100,7 +98,6 @@ public class CompanyServlet extends HttpServlet {
             return;
         }
 
-        int userID = (int) session.getAttribute("userID");
         String action = request.getParameter("action");
 
         if ("addCompanyAndPackage".equals(action)) {
@@ -109,7 +106,6 @@ public class CompanyServlet extends HttpServlet {
             c.setCompNoPhone(request.getParameter("compNoPhone"));
             c.setCompAddress(request.getParameter("compAddress"));
             c.setContactPerson(request.getParameter("contactPerson"));
-            c.setUserID(userID);
 
             String expDate = request.getParameter("expiredDate");
             if (expDate == null || expDate.trim().isEmpty()) expDate = request.getParameter("expiryDate");
@@ -123,7 +119,7 @@ public class CompanyServlet extends HttpServlet {
             cp.setStartDate(request.getParameter("startDate"));
             cp.setExpiryDate(expDate);
             cp.setQty(Integer.parseInt(qtyParam));
-            cp.setPackageID(Integer.parseInt(request.getParameter("packageID")));
+            cp.setPackageID(request.getParameter("packageID"));
 
             boolean ok = companyDAO.addCompanyAndPackage(c, cp);
             response.sendRedirect(request.getContextPath() + "/CompanyServlet?" +
@@ -143,8 +139,8 @@ public class CompanyServlet extends HttpServlet {
             cp.setStartDate(request.getParameter("startDate"));
             cp.setExpiryDate(expDate);
             cp.setQty(Integer.parseInt(qtyParam));
-            cp.setPackageID(Integer.parseInt(request.getParameter("packageID")));
-            cp.setCompID(Integer.parseInt(request.getParameter("compID")));
+            cp.setPackageID(request.getParameter("packageID"));
+            cp.setCompID(request.getParameter("compID"));
 
             boolean ok = companyDAO.assignPackageToCompany(cp);
             if ("addPackage".equals(action)) {
@@ -162,14 +158,13 @@ public class CompanyServlet extends HttpServlet {
             c.setCompNoPhone(request.getParameter("compNoPhone"));
             c.setCompAddress(request.getParameter("compAddress"));
             c.setContactPerson(request.getParameter("contactPerson"));
-            c.setUserID(userID);
             companyDAO.addCompany(c);
             response.sendRedirect(request.getContextPath() + "/CompanyServlet?msg=Company+added+successfully");
             return;
 
         } else if ("updateCompany".equals(action)) {
             Company c = new Company();
-            c.setCompID(Integer.parseInt(request.getParameter("compID")));
+            c.setCompID(request.getParameter("compID"));
             c.setCompName(request.getParameter("compName"));
             c.setCompNoPhone(request.getParameter("compNoPhone"));
             c.setCompAddress(request.getParameter("compAddress"));

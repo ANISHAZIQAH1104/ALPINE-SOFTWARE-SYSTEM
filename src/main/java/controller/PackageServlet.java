@@ -47,7 +47,6 @@ public class PackageServlet extends HttpServlet {
             return;
         }
 
-        int userID = (int) session.getAttribute("userID");
         String action = request.getParameter("action");
 
         try {
@@ -67,7 +66,6 @@ public class PackageServlet extends HttpServlet {
                     p.setPackageDesc(desc);
                     p.setPackageStatus(status);
                     p.setDurationDays(durationDays);
-                    p.setUserID(userID);
 
                     boolean ok = packageDAO.addPackage(p);
                     if (ok) {
@@ -77,15 +75,15 @@ public class PackageServlet extends HttpServlet {
                     }
                 }
             } else if ("update".equals(action)) {
-                int packageID = Integer.parseInt(request.getParameter("packageID"));
+                String packageID = trimOrNull(request.getParameter("packageID"));
                 String name = trimOrNull(request.getParameter("packageName"));
                 String desc = trimOrNull(request.getParameter("packageDesc"));
                 double price = Double.parseDouble(request.getParameter("packagePrice"));
                 int durationDays = Integer.parseInt(request.getParameter("durationDays"));
                 String status = "UNACTIVE".equals(request.getParameter("packageStatus")) ? "UNACTIVE" : "ACTIVE";
 
-                if (name == null || desc == null || price < 0 || durationDays <= 0) {
-                    session.setAttribute("flashError", "Please provide valid package details, price, and duration.");
+                if (packageID == null || name == null || desc == null || price < 0 || durationDays <= 0) {
+                    session.setAttribute("flashError", "Please provide valid package ID, details, price, and duration.");
                 } else {
                     Package p = new Package();
                     p.setPackageID(packageID);
@@ -97,22 +95,26 @@ public class PackageServlet extends HttpServlet {
 
                     boolean ok = packageDAO.updatePackage(p);
                     if (ok) {
-                        session.setAttribute("flashSuccess", "Package #" + packageID + " was updated.");
+                        session.setAttribute("flashSuccess", "Package " + packageID + " was updated.");
                     } else {
-                        session.setAttribute("flashError", "Failed to update package #" + packageID + ".");
+                        session.setAttribute("flashError", "Failed to update package " + packageID + ".");
                     }
                 }
             } else if ("delete".equals(action)) {
-                int packageID = Integer.parseInt(request.getParameter("packageID"));
-                boolean ok = packageDAO.deletePackage(packageID);
-                if (ok) {
-                    session.setAttribute("flashSuccess", "Package #" + packageID + " was deleted.");
+                String packageID = trimOrNull(request.getParameter("packageID"));
+                if (packageID == null) {
+                    session.setAttribute("flashError", "Invalid package ID.");
                 } else {
-                    session.setAttribute("flashError", "Failed to delete package #" + packageID + ".");
+                    boolean ok = packageDAO.deletePackage(packageID);
+                    if (ok) {
+                        session.setAttribute("flashSuccess", "Package " + packageID + " was deleted.");
+                    } else {
+                        session.setAttribute("flashError", "Failed to delete package " + packageID + ".");
+                    }
                 }
             }
         } catch (NumberFormatException e) {
-            session.setAttribute("flashError", "Invalid number format for price, duration, or package ID.");
+            session.setAttribute("flashError", "Invalid number format for price or duration.");
         }
 
         response.sendRedirect(request.getContextPath() + "/PackageServlet");

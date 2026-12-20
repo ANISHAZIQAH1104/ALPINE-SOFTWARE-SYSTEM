@@ -139,8 +139,8 @@
                 </div>
             <% } else { 
                 for (ServiceRequest sr : srList) {
-                    int reqId           = sr.getRequestID();
-                    String formattedId  = String.format("SR%03d", reqId);
+                    String reqId        = sr.getRequestID() != null ? sr.getRequestID() : "";
+                    String formattedId  = reqId;
                     String rawDate      = sr.getAssignedDate() != null ? sr.getAssignedDate() : "";
                     String isoDate      = rawDate.length() >= 10 ? rawDate.substring(0, 10) : rawDate;
                     String displayDate  = isoDate;
@@ -198,7 +198,7 @@
                 </span>
 
                 <div style="text-align: right;">
-                    <a href="${pageContext.request.contextPath}/ServiceRequestServlet?action=view&id=<%= reqId %>" class="btn-view-details">VIEW DETAILS</a>
+                    <a href="${pageContext.request.contextPath}/ServiceRequestServlet?action=view&id=<%= escHtml(reqId) %>" class="btn-view-details">VIEW DETAILS</a>
                 </div>
             </div>
             <% } } %>

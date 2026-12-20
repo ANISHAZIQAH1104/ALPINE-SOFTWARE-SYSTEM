@@ -8,7 +8,7 @@ import java.util.List;
 public class DashboardDAO {
 
     public int countServiceRequestsByStatus(String status) {
-        String sql = "SELECT COUNT(*) FROM ServiceRequest WHERE UPPER(srStatus) = UPPER(?)";
+        String sql = "SELECT COUNT(*) FROM Request WHERE UPPER(assignStatus) = UPPER(?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, status);
@@ -22,7 +22,7 @@ public class DashboardDAO {
     }
 
     public int countActiveStaff() {
-        String sql = "SELECT COUNT(*) FROM Users WHERE UPPER(userStatus) = 'ACTIVE'";
+        String sql = "SELECT COUNT(*) FROM \"User\" WHERE UPPER(userRole) <> 'INACTIVE'";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
@@ -35,22 +35,23 @@ public class DashboardDAO {
 
     public List<String[]> getRecentServiceRequests(int limit) {
         List<String[]> list = new ArrayList<>();
-        String sql = "SELECT * FROM (" +
-                     "  SELECT sr.srID, " +
-                     "         TO_CHAR(sr.requestDate, 'DD/MM/YYYY') AS reqDateFmt, " +
-                     "         TO_CHAR(sr.requestDate, 'YYYY-MM-DD') AS reqDateIso, " +
-                     "         sr.srTitle, " +
-                     "         NVL(u.username, '-') AS staffName, " +
-                     "         NVL(sr.requestType, 'NEW REQUEST') AS reqType, " +
-                     "         NVL(sr.srStatus, 'PENDING') AS srStatus, " +
-                     "         NVL(c.compName, '-') AS compName, " +
-                     "         NVL(sr.srDesc, '') AS srDesc, " +
-                     "         TO_CHAR(sr.dueDate, 'DD/MM/YYYY') AS dueDateFmt " +
-                     "  FROM ServiceRequest sr " +
-                     "  LEFT JOIN Company c ON sr.compID = c.compID " +
-                     "  LEFT JOIN Users u ON sr.userID = u.userID " +
-                     "  ORDER BY sr.srID DESC" +
-                     ") WHERE ROWNUM <= ?";
+        String sql = "SELECT sr.requestID, " +
+                     "       TO_CHAR(sr.assignedDate, 'DD/MM/YYYY') AS reqDateFmt, " +
+                     "       TO_CHAR(sr.assignedDate, 'YYYY-MM-DD') AS reqDateIso, " +
+                     "       sr.requestTitle, " +
+                     "       COALESCE(u.username, '-') AS staffName, " +
+                     "       COALESCE(sr.requestType, 'NEW REQUEST') AS reqType, " +
+                     "       COALESCE(sr.assignStatus, 'PENDING') AS srStatus, " +
+                     "       COALESCE(c.compName, '-') AS compName, " +
+                     "       COALESCE(sr.requestRemark, '') AS srDesc, " +
+                     "       COALESCE(TO_CHAR(nr.preferredCompletionDate, 'DD/MM/YYYY'), '-') AS dueDateFmt " +
+                     "FROM Request sr " +
+                     "LEFT JOIN CompanyPackage cp ON sr.companyPackageID = cp.companyPackageID " +
+                     "LEFT JOIN Company c ON cp.compID = c.compID " +
+                     "LEFT JOIN \"User\" u ON sr.userID = u.userID " +
+                     "LEFT JOIN NewRequest nr ON sr.requestID = nr.requestID " +
+                     "ORDER BY sr.requestID DESC " +
+                     "LIMIT ?";
 
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -58,10 +59,10 @@ public class DashboardDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     String[] row = new String[10];
-                    row[0] = rs.getString("srID");
+                    row[0] = rs.getString("requestID");
                     row[1] = rs.getString("reqDateFmt");
                     row[2] = rs.getString("reqDateIso");
-                    row[3] = rs.getString("srTitle");
+                    row[3] = rs.getString("requestTitle");
                     row[4] = rs.getString("staffName");
                     row[5] = rs.getString("reqType");
                     row[6] = rs.getString("srStatus");

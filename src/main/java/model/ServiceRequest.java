@@ -1,7 +1,7 @@
 package model;
 
 public class ServiceRequest {
-    private int requestID;
+    private String requestID;
     private String requestTitle;
     private String requestRemark;
     private String assignedTo;
@@ -12,9 +12,9 @@ public class ServiceRequest {
     private String completionEvidence;
     private String completeDate;
     private String requestType;
-    private int companyPackageID;
-    private int userID;
-    private int categoryID;
+    private String companyPackageID;
+    private String userID;
+    private String categoryID;
 
     // Medan tambahan hasil JOIN untuk paparan JSP
     private String compName;
@@ -22,8 +22,8 @@ public class ServiceRequest {
 
     public ServiceRequest() {}
 
-    public int getRequestID() { return requestID; }
-    public void setRequestID(int requestID) { this.requestID = requestID; }
+    public String getRequestID() { return requestID; }
+    public void setRequestID(String requestID) { this.requestID = requestID; }
 
     public String getRequestTitle() { return requestTitle; }
     public void setRequestTitle(String requestTitle) { this.requestTitle = requestTitle; }
@@ -55,14 +55,14 @@ public class ServiceRequest {
     public String getRequestType() { return requestType; }
     public void setRequestType(String requestType) { this.requestType = requestType; }
 
-    public int getCompanyPackageID() { return companyPackageID; }
-    public void setCompanyPackageID(int companyPackageID) { this.companyPackageID = companyPackageID; }
+    public String getCompanyPackageID() { return companyPackageID; }
+    public void setCompanyPackageID(String companyPackageID) { this.companyPackageID = companyPackageID; }
 
-    public int getUserID() { return userID; }
-    public void setUserID(int userID) { this.userID = userID; }
+    public String getUserID() { return userID; }
+    public void setUserID(String userID) { this.userID = userID; }
 
-    public int getCategoryID() { return categoryID; }
-    public void setCategoryID(int categoryID) { this.categoryID = categoryID; }
+    public String getCategoryID() { return categoryID; }
+    public void setCategoryID(String categoryID) { this.categoryID = categoryID; }
 
     public String getCompName() { return compName; }
     public void setCompName(String compName) { this.compName = compName; }

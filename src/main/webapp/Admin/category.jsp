@@ -67,7 +67,7 @@ public String getProp(Object obj, String getterName) {
         return;
     }
 
-    // 2. Pastikan sentiasa melalui CategoryServlet untuk data sebenar dari Heroku
+    // 2. Pastikan sentiasa melalui CategoryServlet untuk data daripada PostgreSQL
     @SuppressWarnings("unchecked")
     List<Object> categoryList = (List<Object>) request.getAttribute("categoryList");
     if (categoryList == null) {
@@ -82,8 +82,10 @@ public String getProp(Object obj, String getterName) {
         session.removeAttribute("successMessage");
     }
 
-    // Papar nombor urutan seterusnya berdasarkan jumlah kad semasa (cth: CAT-3)
-    String nextDisplayId = "CAT-" + (categoryList.size() + 1);
+    // Guna ID auto-jana daripada CategoryServlet (cth: CAT001, CAT002, ...)
+    String nextDisplayId = request.getAttribute("nextCategoryId") != null
+        ? String.valueOf(request.getAttribute("nextCategoryId"))
+        : String.format("CAT%03d", categoryList.size() + 1);
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -128,15 +130,14 @@ public String getProp(Object obj, String getterName) {
                 </button>
             </div>
 
-            <!-- Category Cards List (Urutan Paparan CAT-1, CAT-2, ...) -->
+            <!-- Category Cards List -->
             <div class="category-list">
                 <% if (!categoryList.isEmpty()) { 
-                    int displayNo = 1;
                     for (Object cat : categoryList) {
-                        String cId = getProp(cat, "getCategoryID");     // ID sebenar Heroku (cth: 3, 34)
+                        String cId = getProp(cat, "getCategoryID");              // ID sebenar PostgreSQL (cth: CAT001)
                         String cName = getProp(cat, "getCategoryName");
-                        String cDesc = getProp(cat, "getCategoryDesc");
-                        String badgeLabel = "CAT-" + (displayNo++);   // Label urutan kemas (CAT-1, CAT-2)
+                        String cDesc = getProp(cat, "getCategoryDescription");   // Selari dengan Category.java
+                        String badgeLabel = !cId.isEmpty() ? cId : "CAT000";
                 %>
                     <div class="category-card">
                         <div class="category-card-left">
@@ -475,13 +476,13 @@ public String getProp(Object obj, String getterName) {
 
         currentMode = 'edit';
         document.getElementById('servletActionInput').value = 'edit';
-        document.getElementById('servletCatIdInput').value = realIdVal; // ID sebenar ke Heroku
+        document.getElementById('servletCatIdInput').value = realIdVal; // ID sebenar ke PostgreSQL
         document.getElementById('servletCatNameInput').value = nameVal;
         document.getElementById('servletCatDescInput').value = descVal;
 
         document.getElementById('confirmStep1Label').innerHTML = 'edit category<br>details';
         document.getElementById('confirmCardHeading').textContent = 'Update Category';
-        document.getElementById('reviewCatId').textContent = displayIdVal; // Paparan CAT-1, CAT-2
+        document.getElementById('reviewCatId').textContent = displayIdVal; // Paparan CAT001, CAT002
         document.getElementById('reviewCatName').textContent = nameVal;
         document.getElementById('reviewCatDesc').textContent = descVal;
 
@@ -493,7 +494,7 @@ public String getProp(Object obj, String getterName) {
     }
 
     function openDeleteModalFromDataset(btn) {
-        document.getElementById('deleteCatIdInput').value = btn.dataset.id; // ID sebenar ke Heroku
+        document.getElementById('deleteCatIdInput').value = btn.dataset.id; // ID sebenar ke PostgreSQL
         document.getElementById('deleteTargetName').textContent = btn.dataset.name + ' (' + btn.dataset.displayId + ')';
         document.getElementById('deleteModal').classList.remove('hidden');
     }

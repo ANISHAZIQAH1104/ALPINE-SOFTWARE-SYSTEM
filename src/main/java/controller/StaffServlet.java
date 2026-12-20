@@ -49,7 +49,7 @@ public class StaffServlet extends HttpServlet {
 
         if ("toggleStatus".equals(action)) {
             try {
-                int userId = Integer.parseInt(request.getParameter("userId"));
+                String userId = request.getParameter("userId");
                 User targetUser = userDAO.getUserById(userId);
                 if (targetUser != null) {
                     String nextRole;
@@ -75,7 +75,9 @@ public class StaffServlet extends HttpServlet {
             return;
         }
 
-        Integer adminID = (session.getAttribute("userID") != null) ? (Integer) session.getAttribute("userID") : 1;
+        String adminID = (session.getAttribute("userID") != null)
+                ? String.valueOf(session.getAttribute("userID"))
+                : "USR001";
 
         String fullName = request.getParameter("fullName") != null ? request.getParameter("fullName").trim() : "";
         String email    = request.getParameter("email") != null ? request.getParameter("email").trim() : "";

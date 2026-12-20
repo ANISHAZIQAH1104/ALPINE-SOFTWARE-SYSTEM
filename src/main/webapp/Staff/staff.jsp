@@ -156,8 +156,7 @@
                     </div>
                 <% } else {
                     for (User u : staffList) {
-                        int uIdInt    = u.getUserID();
-                        String uId    = "USR" + String.format("%03d", uIdInt);
+                        String uId    = u.getUserID() != null ? u.getUserID() : "";
                         String uName  = u.getUsername() != null ? u.getUsername() : "-";
                         String uRole  = u.getUserRole() != null ? u.getUserRole().toUpperCase() : "STAFF";
                         int uLevel    = u.getUserLevel();

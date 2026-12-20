@@ -34,7 +34,7 @@
         String compIdParam = request.getParameter("companyId");
         String cpIdParam   = request.getParameter("cpId");
         if (compIdParam != null && cpIdParam != null) {
-            response.sendRedirect(request.getContextPath() + "/CompanyServlet?action=viewAccounts&companyId=" + compIdParam + "&cpId=" + cpIdParam);
+            response.sendRedirect(request.getContextPath() + "/CompanyServlet?action=viewAccounts&companyId=" + escHtml(compIdParam) + "&cpId=" + escHtml(cpIdParam));
         } else {
             response.sendRedirect(request.getContextPath() + "/CompanyServlet");
         }
@@ -44,9 +44,10 @@
     @SuppressWarnings("unchecked")
     List<CompanyPackage> accountList = (List<CompanyPackage>) request.getAttribute("accountList");
 
-    int compId        = company.getCompID();
+    String compId     = company.getCompID() != null ? company.getCompID() : "";
     String compName   = company.getCompName() != null ? company.getCompName() : "-";
     String pkgName    = selectedCp.getPackageName() != null ? selectedCp.getPackageName() : ("Package #" + selectedCp.getPackageID());
+    String selectedCpId = selectedCp.getCompanyPackageID() != null ? selectedCp.getCompanyPackageID() : "";
     String startDate  = formatDate(selectedCp.getStartDate());
     String expiryDate = formatDate(selectedCp.getExpiryDate());
     int totalQty      = selectedCp.getQty();
@@ -142,7 +143,7 @@
         <div class="va-wrapper">
 
             <div class="va-page-header">
-                <a href="${pageContext.request.contextPath}/CompanyServlet?action=view&id=<%= compId %>" class="btn-back-square" title="Back to Company Details">
+                <a href="${pageContext.request.contextPath}/CompanyServlet?action=view&id=<%= escHtml(compId) %>" class="btn-back-square" title="Back to Company Details">
                     <i class="fa-solid fa-chevron-left"></i>
                 </a>
                 <h1 class="va-page-title">PACKAGE ACCOUNTS</h1>
@@ -153,7 +154,7 @@
                     <div>
                         <span class="va-kicker">Subscribed Package</span>
                         <h2 class="va-pkg-name"><%= escHtml(pkgName) %></h2>
-                        <div class="va-company-sub">Company: <%= escHtml(compName) %> (ID: <%= compId %>)</div>
+                        <div class="va-company-sub">Company: <%= escHtml(compName) %> (ID: <%= escHtml(compId) %>)</div>
                     </div>
                     <span class="badge badge-active">ACTIVE</span>
                 </div>
@@ -161,7 +162,7 @@
                 <div class="va-metrics-grid">
                     <div class="va-metric-box">
                         <span class="va-label">Subscription ID</span>
-                        <div class="va-value">CP-<%= selectedCp.getCompanyPackageID() %></div>
+                        <div class="va-value"><%= escHtml(selectedCpId) %></div>
                     </div>
                     <div class="va-metric-box">
                         <span class="va-label">Start Date</span>
@@ -198,10 +199,11 @@
                     <tbody>
                         <% if (accountList != null) {
                             for (CompanyPackage acc : accountList) {
-                                boolean isSelected = (acc.getCompanyPackageID() == selectedCp.getCompanyPackageID());
+                                String accCpId = acc.getCompanyPackageID() != null ? acc.getCompanyPackageID() : "";
+                                boolean isSelected = !selectedCpId.isEmpty() && selectedCpId.equals(accCpId);
                         %>
                         <tr class="<%= isSelected ? "highlight-row" : "" %>">
-                            <td>CP-<%= acc.getCompanyPackageID() %></td>
+                            <td><%= escHtml(accCpId) %></td>
                             <td><%= escHtml(acc.getPackageName() != null ? acc.getPackageName() : "-") %></td>
                             <td><%= escHtml(acc.getCompAcc() != null ? acc.getCompAcc() : "-") %></td>
                             <td><%= escHtml(acc.getAccUsername() != null ? acc.getAccUsername() : "-") %></td>
