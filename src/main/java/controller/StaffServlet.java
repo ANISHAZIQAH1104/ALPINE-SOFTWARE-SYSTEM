@@ -77,8 +77,10 @@ public class StaffServlet extends HttpServlet {
 
         Integer adminID = (session.getAttribute("userID") != null) ? (Integer) session.getAttribute("userID") : 1;
 
-        String rawUser = request.getParameter("username") != null ? request.getParameter("username").trim().toUpperCase() : "";
-        String phone   = request.getParameter("phone") != null ? request.getParameter("phone").trim() : "";
+        String rawUser  = request.getParameter("username") != null ? request.getParameter("username").trim().toUpperCase() : "";
+        String fullName = request.getParameter("fullName") != null ? request.getParameter("fullName").trim() : "";
+        String email    = request.getParameter("email") != null ? request.getParameter("email").trim() : "";
+        String phone    = request.getParameter("phone") != null ? request.getParameter("phone").trim() : "";
 
         String password = request.getParameter("password") != null
                 ? request.getParameter("password").trim()
@@ -118,9 +120,14 @@ public class StaffServlet extends HttpServlet {
             userRole = (userLevel == 3) ? "Admin" : "Staff";
         }
 
+        // Gabungkan mengikut format "Full Name | email | phone"
         String userContact = request.getParameter("userContact");
         if (userContact == null || userContact.trim().isEmpty()) {
-            userContact = phone;
+            if (!fullName.isEmpty() || !email.isEmpty()) {
+                userContact = fullName + " | " + email + " | " + phone;
+            } else {
+                userContact = phone;
+            }
         } else {
             userContact = userContact.trim();
         }
