@@ -76,6 +76,15 @@
         }
     }
 
+    // Kumpulkan senarai nama company yang unik untuk dropdown pertama
+    Set<String> uniqueCompanies = new LinkedHashSet<>();
+    for (CompanyPackage cp : cpList) {
+        String cName = (cp.getCompName() != null && !cp.getCompName().trim().isEmpty())
+                ? cp.getCompName().trim()
+                : ("Company #" + cp.getCompID());
+        uniqueCompanies.add(cName);
+    }
+
     int nextFollowCount = 1;
     if (srList != null) {
         for (ServiceRequest item : srList) {
@@ -225,13 +234,27 @@
                 <div>
                     <h3 style="margin-bottom: 22px;">COMPANY DETAILS</h3>
 
+                    <!-- 1. PILIH NAMA COMPANY SAHAJA -->
                     <div class="sr-field">
-                        <label>Company Subscription Account (Company &bull; Package &bull; Account)</label>
-                        <select name="companyPackageID" id="in-cp" class="sr-pill-input" onchange="syncCompanyInfo()" required>
-                            <option value="" disabled <%= !isFollowUp ? "selected" : "" %>>Select Company Package Account</option>
+                        <label>Company Name</label>
+                        <select id="in-company-name" class="sr-pill-input" onchange="filterAccountsByCompany()" required>
+                            <option value="" disabled <%= !isFollowUp ? "selected" : "" %>>Select Company Name</option>
+                            <% for (String cName : uniqueCompanies) { %>
+                                <option value="<%= escHtml(cName) %>" <%= (isFollowUp && cName.equals(prevCompany)) ? "selected" : "" %>>
+                                    <%= escHtml(cName) %>
+                                </option>
+                            <% } %>
+                        </select>
+                    </div>
+
+                    <!-- 2. PILIH AKAUN MANA SATU (HANYA KELUAR AKAUN COMPANY DI ATAS) -->
+                    <div class="sr-field">
+                        <label>Selected Company Account</label>
+                        <select name="companyPackageID" id="in-cp" class="sr-pill-input" onchange="syncCompanyInfo()" required <%= !isFollowUp ? "disabled" : "" %>>
+                            <option value="" disabled <%= !isFollowUp ? "selected" : "" %>>Select Company Name First</option>
                             <% for (CompanyPackage cp : cpList) {
                                 String cpId = cp.getCompanyPackageID() != null ? cp.getCompanyPackageID() : "";
-                                String cName = cp.getCompName() != null ? cp.getCompName() : "Company #" + cp.getCompID();
+                                String cName = (cp.getCompName() != null && !cp.getCompName().trim().isEmpty()) ? cp.getCompName().trim() : "Company #" + cp.getCompID();
                                 String pName = cp.getPackageName() != null ? cp.getPackageName() : "Package #" + cp.getPackageID();
                                 String accStr = (cp.getCompAcc() != null ? cp.getCompAcc() : "") + " - " + (cp.getAccUsername() != null ? cp.getAccUsername() : "");
                             %>
@@ -240,20 +263,16 @@
                                         data-package="<%= escHtml(pName) %>"
                                         data-account="<%= escHtml(accStr) %>"
                                         <%= (isFollowUp && cpId.equals(prevCpId)) ? "selected" : "" %>>
-                                    <%= escHtml(cName) %> | <%= escHtml(pName) %> (<%= escHtml(accStr) %>)
+                                    <%= escHtml(accStr) %>
                                 </option>
                             <% } %>
                         </select>
                     </div>
 
+                    <!-- 3. AUTO-FILLED PACKAGE -->
                     <div class="sr-field">
                         <label>Selected Package</label>
-                        <input type="text" id="in-package-display" class="sr-pill-input" value="<%= isFollowUp ? escHtml(prevPackage) : "" %>" placeholder="Auto-filled from selection" readonly>
-                    </div>
-
-                    <div class="sr-field">
-                        <label>Selected Company Account</label>
-                        <input type="text" id="in-account-display" class="sr-pill-input" value="<%= isFollowUp ? escHtml(prevAccount) : "" %>" placeholder="Auto-filled from selection" readonly>
+                        <input type="text" id="in-package-display" class="sr-pill-input" value="<%= isFollowUp ? escHtml(prevPackage) : "" %>" placeholder="Auto-filled from selected account" readonly>
                     </div>
                 </div>
 
@@ -342,7 +361,7 @@
                             </div>
                         </div>
 
-                    <% } else { %>
+<% } else { %>
                         <!-- FORM NEW REQUEST -->
                         <div class="sr-field">
                             <label>Category <span style="color:#DC2626;">*</span></label>
@@ -576,6 +595,63 @@
             3: "Level 3 (Administrator)"
         };
 
+        // Simpan semua option akaun asal sebelum ditapis mengikut Company Name
+        const allAccountOptions = [];
+
+        function filterAccountsByCompany(keepSelected) {
+            const compSelect = document.getElementById("in-company-name");
+            const cpSelect   = document.getElementById("in-cp");
+            const pkgDisplay = document.getElementById("in-package-display");
+            if (!compSelect || !cpSelect) return;
+
+            const selectedComp = compSelect.value;
+            const prevVal = keepSelected ? cpSelect.value : "";
+
+            cpSelect.innerHTML = "";
+
+            if (!selectedComp) {
+                cpSelect.disabled = true;
+                cpSelect.innerHTML = '<option value="" disabled selected>Select Company Name First</option>';
+                if (pkgDisplay) pkgDisplay.value = "";
+                return;
+            }
+
+            const matched = allAccountOptions.filter(item => item.company === selectedComp);
+
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.disabled = true;
+            placeholder.selected = !prevVal;
+            placeholder.textContent = matched.length > 0 ? "Select Company Account" : "No accounts found for this company";
+            cpSelect.appendChild(placeholder);
+
+            matched.forEach(item => {
+                const opt = document.createElement("option");
+                opt.value = item.value;
+                opt.setAttribute("data-company", item.company);
+                opt.setAttribute("data-package", item.packageName);
+                opt.setAttribute("data-account", item.account);
+                opt.textContent = item.text;
+                if (prevVal && item.value === prevVal) {
+                    opt.selected = true;
+                }
+                cpSelect.appendChild(opt);
+            });
+
+            cpSelect.disabled = matched.length === 0;
+            syncCompanyInfo();
+        }
+
+        function syncCompanyInfo() {
+            const cpSelect   = document.getElementById("in-cp");
+            const pkgDisplay = document.getElementById("in-package-display");
+            if (!cpSelect) return;
+            const opt = cpSelect.options[cpSelect.selectedIndex];
+            if (pkgDisplay) {
+                pkgDisplay.value = (opt && opt.value) ? (opt.getAttribute("data-package") || "") : "";
+            }
+        }
+
         function filterStaffByLevel(level) {
             const staffSelect = document.getElementById("in-staff");
             const hintEl      = document.getElementById("staff-level-hint");
@@ -593,14 +669,6 @@
             if (hintEl) {
                 hintEl.textContent = "Showing " + levelDescriptions[level] + " users from database.";
             }
-        }
-
-        function syncCompanyInfo() {
-            const cpSelect = document.getElementById("in-cp");
-            if (!cpSelect) return;
-            const opt = cpSelect.options[cpSelect.selectedIndex];
-            document.getElementById("in-package-display").value = opt.getAttribute("data-package") || "";
-            document.getElementById("in-account-display").value = opt.getAttribute("data-account") || "";
         }
 
         function syncCategoryTitle() {
@@ -646,9 +714,14 @@
 
         function nextStep(current, target) {
             if (current === 1) {
-                const cpSelect = document.getElementById("in-cp");
+                const compSelect = document.getElementById("in-company-name");
+                const cpSelect   = document.getElementById("in-cp");
+                if (!compSelect || !compSelect.value) {
+                    alert("Please select a Company Name first.");
+                    return;
+                }
                 if (!cpSelect || !cpSelect.value) {
-                    alert("Please select a Company Subscription Account first.");
+                    alert("Please select a Company Account.");
                     return;
                 }
             } else if (current === 2) {
@@ -740,6 +813,27 @@
         }
 
         document.addEventListener("DOMContentLoaded", function () {
+            // Simpan semua option akaun asal sebelum ditapis
+            const cpSelect = document.getElementById("in-cp");
+            if (cpSelect) {
+                Array.from(cpSelect.options).forEach(opt => {
+                    if (opt.value) {
+                        allAccountOptions.push({
+                            value: opt.value,
+                            company: opt.getAttribute("data-company") || "",
+                            packageName: opt.getAttribute("data-package") || "",
+                            account: opt.getAttribute("data-account") || "",
+                            text: opt.textContent.trim()
+                        });
+                    }
+                });
+
+                const compSelect = document.getElementById("in-company-name");
+                if (compSelect && compSelect.value) {
+                    filterAccountsByCompany(true);
+                }
+            }
+
             filterStaffByLevel(1);
         });
     </script>
