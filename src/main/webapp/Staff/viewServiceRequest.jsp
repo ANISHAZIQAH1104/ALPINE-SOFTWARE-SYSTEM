@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="model.ServiceRequest" %>
+<%@ page import="java.lang.reflect.Method, model.ServiceRequest" %>
 <%!
     private String escHtml(String text) {
         if (text == null) return "";
@@ -19,17 +19,37 @@
         }
         return iso;
     }
+
+    // Helper selamat: cuba beberapa kemungkinan nama getter tanpa buat JSP crash
+    private String getProp(Object obj, String... methodNames) {
+        if (obj == null) return "";
+        for (String name : methodNames) {
+            try {
+                Method m = obj.getClass().getMethod(name);
+                Object res = m.invoke(obj);
+                if (res != null && !res.toString().trim().isEmpty()) {
+                    return res.toString().trim();
+                }
+            } catch (Exception ignore) { }
+        }
+        return "";
+    }
 %>
 <%
     request.setCharacterEncoding("UTF-8");
 
     String loggedStaff = (String) session.getAttribute("username");
+    String loggedUserId = session.getAttribute("userID") != null ? String.valueOf(session.getAttribute("userID")) : "";
     if (loggedStaff == null || loggedStaff.trim().isEmpty()) {
         response.sendRedirect(request.getContextPath() + "/login.jsp");
         return;
     }
 
-    ServiceRequest sr = (ServiceRequest) request.getAttribute("serviceRequest");
+    // Cuba ambil objek ServiceRequest daripada pelbagai nama attribute yang biasa digunakan
+    Object sr = request.getAttribute("serviceRequest");
+    if (sr == null) sr = request.getAttribute("sr");
+    if (sr == null) sr = request.getAttribute("selectedSR");
+
     if (sr == null) {
         String idParam = request.getParameter("id");
         if (idParam == null || idParam.trim().isEmpty()) {
@@ -43,44 +63,46 @@
         return;
     }
 
-    String reqId            = sr.getRequestID() != null ? sr.getRequestID() : "-";
-    String dateRequested    = formatDate(sr.getRequestDate());
-    String reqTitle         = sr.getRequestTitle() != null ? sr.getRequestTitle() : "-";
-    String assignedStaff    = sr.getAssignedTo() != null ? sr.getAssignedTo() : "-";
-    String reqType          = sr.getRequestType() != null ? sr.getRequestType() : "NEW REQUEST";
-    String reqStatus        = sr.getRequestStatus() != null ? sr.getRequestStatus() : "PENDING";
-    String companyName      = sr.getCompName() != null ? sr.getCompName() : "-";
-    String initialRemark    = sr.getRequestRemark() != null ? sr.getRequestRemark() : "-";
-    String dueDate          = sr.getPreferredCompletionDate() != null ? formatDate(sr.getPreferredCompletionDate()) : dateRequested;
-    String proofFile        = sr.getRequestEvidence() != null ? sr.getRequestEvidence() : "";
-    String prevReqId        = sr.getPreviousRequestID() != null ? sr.getPreviousRequestID() : "";
-    String followUpCount    = "";
-    String followUpReason   = sr.getFollowUpReason() != null ? sr.getFollowUpReason() : "";
-    String completionRemark = "";
+    String reqId            = getProp(sr, "getRequestID", "getRequestId", "getSrId", "getId");
+    if (reqId.isEmpty()) reqId = "-";
 
-    // Ambil getter tambahan secara selamat jika wujud dalam model.ServiceRequest
-    try {
-        java.lang.reflect.Method mCount = sr.getClass().getMethod("getFollowUpCount");
-        Object val = mCount.invoke(sr);
-        if (val != null && !val.toString().trim().isEmpty()) {
-            followUpCount = val.toString().trim();
-        }
-    } catch (Exception ignore) { }
+    String rawDate          = getProp(sr, "getRequestDate", "getDateRequested", "getCreatedDate");
+    String dateRequested    = rawDate.isEmpty() ? "-" : formatDate(rawDate);
 
-    try {
-        java.lang.reflect.Method mRem = sr.getClass().getMethod("getCompletionRemark");
-        Object val = mRem.invoke(sr);
-        if (val != null && !val.toString().trim().isEmpty()) {
-            completionRemark = val.toString().trim();
-        }
-    } catch (Exception ignore) { }
+    String reqTitle         = getProp(sr, "getRequestTitle", "getTitle", "getSubject");
+    if (reqTitle.isEmpty()) reqTitle = "-";
+
+    String assignedStaff    = getProp(sr, "getAssignedTo", "getAssignedStaff", "getStaffName", "getStaffID");
+    if (assignedStaff.isEmpty()) assignedStaff = "-";
+
+    String reqType          = getProp(sr, "getRequestType", "getType");
+    if (reqType.isEmpty()) reqType = "NEW REQUEST";
+
+    String reqStatus        = getProp(sr, "getRequestStatus", "getStatus");
+    if (reqStatus.isEmpty()) reqStatus = "PENDING";
+
+    String companyName      = getProp(sr, "getCompName", "getCompanyName");
+    if (companyName.isEmpty()) companyName = "-";
+
+    String initialRemark    = getProp(sr, "getRequestRemark", "getRemark", "getDescription");
+    if (initialRemark.isEmpty()) initialRemark = "-";
+
+    String rawDue           = getProp(sr, "getPreferredCompletionDate", "getDueDate", "getTargetDate");
+    String dueDate          = rawDue.isEmpty() ? dateRequested : formatDate(rawDue);
+
+    String proofFile        = getProp(sr, "getRequestEvidence", "getProofFile", "getEvidence");
+    String prevReqId        = getProp(sr, "getPreviousRequestID", "getPrevRequestId", "getParentRequestId");
+    String followUpCount    = getProp(sr, "getFollowUpCount");
+    String followUpReason   = getProp(sr, "getFollowUpReason", "getReason");
+    String completionRemark = getProp(sr, "getCompletionRemark", "getStaffRemark");
 
     String toastMessage = request.getParameter("msg");
 
-    boolean isMyTask    = assignedStaff.equalsIgnoreCase(loggedStaff);
+    boolean isMyTask    = assignedStaff.equalsIgnoreCase(loggedStaff)
+                          || (!loggedUserId.isEmpty() && assignedStaff.equalsIgnoreCase(loggedUserId));
     boolean isPending   = "PENDING".equalsIgnoreCase(reqStatus);
     boolean isInProcess = "IN PROCESS".equalsIgnoreCase(reqStatus);
-    boolean isFollowUp  = "FOLLOW UP".equalsIgnoreCase(reqStatus) || "FOLLOW-UP".equalsIgnoreCase(reqStatus) || reqStatus.toUpperCase().contains("FOLLOW");
+    boolean isFollowUp  = reqStatus.toUpperCase().contains("FOLLOW");
     boolean isCompleted = "COMPLETED".equalsIgnoreCase(reqStatus);
 
     String badgeClass = "status-pending";

@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.List, java.util.ArrayList, java.util.Map, java.util.LinkedHashMap, model.Company, model.CompanyPackage" %>
+<%@ page import="java.util.List, java.util.ArrayList, java.util.Map, java.util.LinkedHashMap, java.time.LocalDate, model.Company, model.CompanyPackage" %>
 <%!
     private String escHtml(String text) {
         if (text == null) return "";
@@ -27,6 +27,18 @@
             if (p.length == 3) return p[2] + "/" + p[1] + "/" + p[0];
         }
         return iso;
+    }
+
+    // Semak sama ada tarikh tamat sudah lepas hari ini
+    private boolean isDateExpired(String rawExpiry) {
+        if (rawExpiry == null || rawExpiry.trim().isEmpty()) return false;
+        try {
+            String iso = rawExpiry.length() >= 10 ? rawExpiry.substring(0, 10) : rawExpiry.trim();
+            LocalDate expDate = LocalDate.parse(iso);
+            return LocalDate.now().isAfter(expDate);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     // Helper: Cadangkan kod akaun seterusnya (cth: ACCST005 -> ACCST006)
@@ -88,6 +100,9 @@
 
     String msg = request.getParameter("msg");
     String err = request.getParameter("error");
+
+    String todayIso = LocalDate.now().toString();
+    String nextYearIso = LocalDate.now().plusYears(1).toString();
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -222,13 +237,9 @@
         }
         .vc-acc-table tr:last-child td { border-bottom: none; }
 
-        /* Gaya baris INACTIVE (soft delete) */
-        .vc-acc-table tr.row-inactive {
-            background-color: #F8FAFC;
-            opacity: 0.62;
-        }
-        .vc-acc-table tr.row-inactive .vc-username-input {
-            background-color: #F1F5F9;
+        /* Gaya baris EXPIRED */
+        .vc-acc-table tr.row-expired {
+            background-color: #FEF2F2;
         }
 
         .status-pill {
@@ -237,7 +248,7 @@
         }
         .status-assigned { background: #dcfce7; color: #15803d; }
         .status-pending  { background: #fef3c7; color: #b45309; }
-        .status-inactive { background: #fee2e2; color: #b91c1c; }
+        .status-expired  { background: #fee2e2; color: #b91c1c; }
 
         .vc-inline-form {
             display: flex; gap: 8px; align-items: center; margin: 0;
@@ -255,22 +266,17 @@
         .btn-save-user:hover { background-color: #1B1854; }
         .btn-save-user:disabled { opacity: 0.65; cursor: not-allowed; }
 
-        /* Butang Soft Delete Toggle (ACTIVE / INACTIVE) */
-        .btn-toggle-status {
-            border: 1.5px solid transparent; padding: 6px 11px; border-radius: 9px;
-            font-size: 11px; font-weight: 800; cursor: pointer; letter-spacing: 0.3px;
-            white-space: nowrap; transition: all 0.15s ease;
+        /* Butang RENEW */
+        .btn-renew-acc {
+            background-color: #FEF3C7; color: #B45309; border: 1.5px solid #FCD34D;
+            padding: 6px 12px; border-radius: 9px; font-size: 11px; font-weight: 800;
+            cursor: pointer; letter-spacing: 0.3px; white-space: nowrap;
+            display: inline-flex; align-items: center; gap: 5px;
+            transition: all 0.15s ease;
         }
-        .btn-toggle-active {
-            background-color: #FEE2E2; color: #B91C1C; border-color: #FCA5A5;
-        }
-        .btn-toggle-active:hover { background-color: #DC2626; color: #FFFFFF; }
-        .btn-toggle-inactive {
-            background-color: #DCFCE7; color: #15803D; border-color: #86EFAC;
-        }
-        .btn-toggle-inactive:hover { background-color: #16A34A; color: #FFFFFF; }
+        .btn-renew-acc:hover { background-color: #D97706; color: #FFFFFF; border-color: #D97706; }
 
-        /* Modal Popup Add Account */
+        /* Modal Popup */
         .vc-modal-overlay {
             display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
             z-index: 9999; align-items: center; justify-content: center; padding: 16px;
@@ -389,8 +395,8 @@
                     List<CompanyPackage> accList = entry.getValue();
                     String pkgIdVal = accList.isEmpty() ? "" : (accList.get(0).getPackageID() != null ? accList.get(0).getPackageID() : "");
                     String nextCode = suggestNextAccCode(accList);
-                    String defaultStart = accList.isEmpty() || accList.get(0).getStartDate() == null ? "" : accList.get(0).getStartDate();
-                    String defaultExpiry = accList.isEmpty() || accList.get(0).getExpiryDate() == null ? "" : accList.get(0).getExpiryDate();
+                    String defaultStart = accList.isEmpty() || accList.get(0).getStartDate() == null ? todayIso : accList.get(0).getStartDate();
+                    String defaultExpiry = accList.isEmpty() || accList.get(0).getExpiryDate() == null ? nextYearIso : accList.get(0).getExpiryDate();
             %>
             <div class="vc-pkg-card">
                 <div class="vc-pkg-top">
@@ -417,7 +423,7 @@
                                 <th style="width: 12%;">Expiry Date</th>
                                 <th style="width: 14%;">Status</th>
                                 <th>Account Username</th>
-                                <th style="width: 12%; text-align: center;">Action</th>
+                                <th style="width: 12%; text-align: center;">Renewal</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -425,25 +431,17 @@
                             String accCode = cp.getCompAcc() != null ? cp.getCompAcc() : "-";
                             String accUser = cp.getAccUsername() != null ? cp.getAccUsername() : "";
                             boolean isAssigned = !accUser.trim().isEmpty();
-
-                            // Sokong soft delete jika model CompanyPackage ada status (fallback: ACTIVE)
-                            String accStatus = "ACTIVE";
-                            try {
-                                java.lang.reflect.Method m = cp.getClass().getMethod("getStatus");
-                                Object val = m.invoke(cp);
-                                if (val != null && !val.toString().trim().isEmpty()) {
-                                    accStatus = val.toString().trim().toUpperCase();
-                                }
-                            } catch (Exception ignore) { }
-                            boolean isActive = !"INACTIVE".equalsIgnoreCase(accStatus);
+                            boolean isExpired = isDateExpired(cp.getExpiryDate());
                         %>
-                            <tr class="<%= isActive ? "" : "row-inactive" %>" data-status="<%= isActive ? "ACTIVE" : "INACTIVE" %>">
+                            <tr class="<%= isExpired ? "row-expired" : "" %>">
                                 <td><strong><%= escHtml(accCode) %></strong></td>
                                 <td><%= formatDate(cp.getStartDate()) %></td>
-                                <td><%= formatDate(cp.getExpiryDate()) %></td>
+                                <td style="<%= isExpired ? "color:#B91C1C; font-weight:800;" : "" %>">
+                                    <%= formatDate(cp.getExpiryDate()) %>
+                                </td>
                                 <td>
-                                    <% if (!isActive) { %>
-                                        <span class="status-pill status-inactive">Inactive</span>
+                                    <% if (isExpired) { %>
+                                        <span class="status-pill status-expired">Expired</span>
                                     <% } else { %>
                                         <span class="status-pill <%= isAssigned ? "status-assigned" : "status-pending" %>">
                                             <%= isAssigned ? "Assigned" : "Pending Username" %>
@@ -466,9 +464,9 @@
                                 </td>
                                 <td style="text-align: center;">
                                     <button type="button"
-                                            class="btn-toggle-status <%= isActive ? "btn-toggle-active" : "btn-toggle-inactive" %>"
-                                            onclick="toggleAccountStatus(this, '<%= escJs(cp.getCompanyPackageID()) %>')">
-                                        <%= isActive ? "DEACTIVATE" : "ACTIVATE" %>
+                                            class="btn-renew-acc"
+                                            onclick="openRenewModal('<%= escJs(cp.getCompanyPackageID()) %>', '<%= escJs(accCode) %>', '<%= escJs(todayIso) %>', '<%= escJs(nextYearIso) %>')">
+                                        <i class="fa-solid fa-rotate-right"></i> RENEW
                                     </button>
                                 </td>
                             </tr>
@@ -482,7 +480,7 @@
         </div>
     </main>
 
-    <!-- MODAL POPUP: ADD ACCOUNT (TAMBAH PC/AKAUN DALAM SOFTWARE SEDIA ADA) -->
+    <!-- MODAL POPUP 1: ADD ACCOUNT (TAMBAH PC/AKAUN DALAM SOFTWARE SEDIA ADA) -->
     <div class="vc-modal-overlay" id="addAccountModal">
         <div class="vc-modal-box">
             <div class="vc-modal-header">
@@ -534,6 +532,42 @@
         </div>
     </div>
 
+    <!-- MODAL POPUP 2: RENEW ACCOUNT (PILIH TARIKH MULA & TAMAT BAHARU) -->
+    <div class="vc-modal-overlay" id="renewAccountModal">
+        <div class="vc-modal-box">
+            <div class="vc-modal-header">
+                <h3 class="vc-modal-title">RENEW ACCOUNT</h3>
+                <button type="button" class="vc-modal-close" onclick="closeRenewModal()">&times;</button>
+            </div>
+            <form action="${pageContext.request.contextPath}/CompanyServlet" method="post">
+                <input type="hidden" name="action" value="renewAccount">
+                <input type="hidden" name="compID" value="<%= escHtml(compId) %>">
+                <input type="hidden" name="companyPackageID" id="renew-cp-id" value="">
+
+                <div class="vc-modal-field">
+                    <label>Account Code</label>
+                    <input type="text" id="renew-acc-code" class="vc-modal-input" style="background:#F1F5F9; font-weight:700;" readonly>
+                </div>
+
+                <div class="vc-modal-row">
+                    <div class="vc-modal-field">
+                        <label>New Start Date</label>
+                        <input type="date" name="startDate" id="renew-start-date" class="vc-modal-input" required>
+                    </div>
+                    <div class="vc-modal-field">
+                        <label>New Expiry Date</label>
+                        <input type="date" name="expiryDate" id="renew-expiry-date" class="vc-modal-input" required>
+                    </div>
+                </div>
+
+                <div class="vc-modal-footer">
+                    <button type="button" class="btn-modal-cancel" onclick="closeRenewModal()">CANCEL</button>
+                    <button type="submit" class="btn-modal-submit">CONFIRM RENEW</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         // Modal Add Account
         function openAddAccountModal(pkgId, pkgName, nextCode, startDate, expiryDate) {
@@ -550,72 +584,17 @@
             document.getElementById('addAccountModal').classList.remove('show');
         }
 
-        // Soft Delete: Toggle ACTIVE / INACTIVE
-        async function toggleAccountStatus(btn, companyPackageID) {
-            const row = btn.closest('tr');
-            const currentStatus = row ? (row.getAttribute('data-status') || 'ACTIVE') : 'ACTIVE';
-            const nextStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-            const confirmMsg = nextStatus === 'INACTIVE'
-                ? 'Set this account to INACTIVE? (Soft delete - record will remain saved)'
-                : 'Reactivate this account back to ACTIVE?';
+        // Modal Renew Account
+        function openRenewModal(cpId, accCode, defaultStart, defaultExpiry) {
+            document.getElementById('renew-cp-id').value = cpId || '';
+            document.getElementById('renew-acc-code').value = accCode || '';
+            document.getElementById('renew-start-date').value = defaultStart || '';
+            document.getElementById('renew-expiry-date').value = defaultExpiry || '';
+            document.getElementById('renewAccountModal').classList.add('show');
+        }
 
-            if (!confirm(confirmMsg)) return;
-
-            const originalText = btn.textContent;
-            btn.disabled = true;
-            btn.textContent = '...';
-
-            try {
-                const params = new URLSearchParams();
-                params.append('action', 'toggleAccountStatus');
-                params.append('companyPackageID', companyPackageID);
-                params.append('status', nextStatus);
-
-                const response = await fetch('${pageContext.request.contextPath}/CompanyServlet', {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                        'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    body: params.toString()
-                });
-
-                if (!response.ok) {
-                    const errText = await response.text();
-                    throw new Error('Server error ' + response.status + (errText ? ': ' + errText : ''));
-                }
-
-                // Kemas kini UI baris tanpa reload
-                const statusPill = row.querySelector('.status-pill');
-                const usernameVal = (row.querySelector('input[name="accUsername"]')?.value || '').trim();
-                row.setAttribute('data-status', nextStatus);
-
-                if (nextStatus === 'INACTIVE') {
-                    row.classList.add('row-inactive');
-                    btn.classList.remove('btn-toggle-active');
-                    btn.classList.add('btn-toggle-inactive');
-                    btn.textContent = 'ACTIVATE';
-                    if (statusPill) {
-                        statusPill.textContent = 'Inactive';
-                        statusPill.className = 'status-pill status-inactive';
-                    }
-                } else {
-                    row.classList.remove('row-inactive');
-                    btn.classList.remove('btn-toggle-inactive');
-                    btn.classList.add('btn-toggle-active');
-                    btn.textContent = 'DEACTIVATE';
-                    if (statusPill) {
-                        statusPill.textContent = usernameVal ? 'Assigned' : 'Pending Username';
-                        statusPill.className = 'status-pill ' + (usernameVal ? 'status-assigned' : 'status-pending');
-                    }
-                }
-            } catch (err) {
-                alert('Failed to update status: ' + err.message);
-                btn.textContent = originalText;
-            } finally {
-                btn.disabled = false;
-            }
+        function closeRenewModal() {
+            document.getElementById('renewAccountModal').classList.remove('show');
         }
 
         // Save Account Username (AJAX)
@@ -669,9 +648,9 @@
                     return false;
                 }
 
-                if (statusPill && row.getAttribute('data-status') !== 'INACTIVE') {
+                if (statusPill && !statusPill.classList.contains('status-expired')) {
                     statusPill.textContent = 'Assigned';
-                    statusPill.classList.remove('status-pending', 'status-inactive');
+                    statusPill.classList.remove('status-pending');
                     statusPill.classList.add('status-assigned');
                 }
                 btn.textContent = 'SAVED!';

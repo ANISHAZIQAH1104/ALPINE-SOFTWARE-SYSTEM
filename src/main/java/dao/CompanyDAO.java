@@ -235,6 +235,21 @@ public class CompanyDAO {
         }
     }
 
+    // RENEW ACCOUNT: Kemaskini startdate & expirydate tanpa tambah kolum baru
+    public boolean renewAccount(String companyPackageID, String startDate, String expiryDate) {
+        String sql = "UPDATE companypackage SET startdate = TO_DATE(?, 'YYYY-MM-DD'), expirydate = TO_DATE(?, 'YYYY-MM-DD') WHERE companypackageid = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, startDate);
+            ps.setString(2, expiryDate);
+            ps.setString(3, companyPackageID);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
     public List<CompanyPackage> getAllCompanyPackages() {
         List<CompanyPackage> list = new ArrayList<>();
         String sql = "SELECT cp.companypackageid, cp.compacc, cp.accusername, " +

@@ -8,6 +8,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import java.io.IOException;
+import java.net.URLEncoder;
 import java.util.List;
 
 @WebServlet("/CompanyServlet")
@@ -195,6 +196,19 @@ public class CompanyServlet extends HttpServlet {
                 response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
                 response.getWriter().write("Database update returned false");
             }
+            return;
+
+        } else if ("renewAccount".equals(action)) {
+            String cpId       = request.getParameter("companyPackageID");
+            String compID     = request.getParameter("compID");
+            String startDate  = request.getParameter("startDate");
+            String expiryDate = request.getParameter("expiryDate");
+
+            boolean ok = companyDAO.renewAccount(cpId, startDate, expiryDate);
+            String msg = ok ? "Account renewed successfully!" : "Failed to renew account.";
+            response.sendRedirect(request.getContextPath() + "/CompanyServlet?action=view&id="
+                    + URLEncoder.encode(compID != null ? compID : "", "UTF-8")
+                    + "&" + (ok ? "msg=" : "error=") + URLEncoder.encode(msg, "UTF-8"));
             return;
         }
 
