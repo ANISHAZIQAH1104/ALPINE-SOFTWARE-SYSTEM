@@ -9,6 +9,15 @@
                    .replace("\"", "&quot;")
                    .replace("'", "&#x27;");
     }
+
+    private String escJs(String text) {
+        if (text == null) return "";
+        return text.replace("\\", "\\\\")
+                   .replace("\"", "\\\"")
+                   .replace("'", "\\'")
+                   .replace("\n", " ")
+                   .replace("\r", "");
+    }
 %>
 <%
     request.setCharacterEncoding("UTF-8");
@@ -36,7 +45,8 @@
     int totalStaff  = staffList.size();
     int activeCount = 0;
     for (User u : staffList) {
-        if (!"INACTIVE".equalsIgnoreCase(u.getUserRole())) {
+        String st = u.getUserStatus() != null ? u.getUserStatus().trim() : "ACTIVE";
+        if (!"INACTIVE".equalsIgnoreCase(st)) {
             activeCount++;
         }
     }
@@ -123,6 +133,7 @@
         .sm-header-row { background-color: #A5B4FC; color: #1E1B4B; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; }
         .sm-data-row { background-color: #C7D2FE; transition: 0.18s ease; border: 1.5px solid transparent; }
         .sm-data-row:hover { border-color: rgba(41, 38, 120, 0.35); transform: translateY(-1px); }
+        .sm-data-row.is-inactive { opacity: 0.78; background-color: #E2E8F0; }
 
         .sm-user-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
         .sm-avatar {
@@ -181,6 +192,8 @@
             width: 38px; height: 38px; border-radius: 13px; background-color: #292678;
             color: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
         }
+        .sm-head-icon.warn { background-color: #DC2626; }
+        .sm-head-icon.ok   { background-color: #15803D; }
         .sm-modal-top h2 { font-size: 16px; font-weight: 800; color: #1E1B4B; margin: 0; }
         .sm-modal-top span { font-size: 11.5px; color: #5A6599; font-weight: 600; }
 
@@ -226,6 +239,17 @@
             color: #292678; font-size: 10px; font-weight: 800; cursor: pointer;
         }
 
+        .sm-confirm-box {
+            background-color: #FFFFFF;
+            border: 1.5px solid #C7D2FE;
+            border-radius: 16px;
+            padding: 16px 18px;
+            font-size: 13px;
+            color: #1E293B;
+            line-height: 1.6;
+        }
+        .sm-confirm-box strong { color: #1E1B4B; }
+
         .sm-modal-actions {
             display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;
         }
@@ -241,6 +265,10 @@
             cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
         }
         .sm-btn-submit:hover { background-color: #1B1854; }
+        .sm-btn-submit.danger { background-color: #DC2626; }
+        .sm-btn-submit.danger:hover { background-color: #B91C1C; }
+        .sm-btn-submit.success { background-color: #15803D; }
+        .sm-btn-submit.success:hover { background-color: #166534; }
     </style>
 </head>
 <body>
@@ -266,7 +294,7 @@
 
             <% if (toastMsg != null) { %>
                 <div class="sm-toast <%= escHtml(toastType) %>">
-                    <i class="fa-regular fa-circle-check" style="font-size: 18px;"></i>
+                    <i class="fa-regular <%= "error".equalsIgnoreCase(toastType) ? "fa-circle-xmark" : "fa-circle-check" %>" style="font-size: 18px;"></i>
                     <span><%= escHtml(toastMsg) %></span>
                 </div>
             <% } %>
@@ -301,10 +329,13 @@
                     </div>
                 <% } else {
                     for (User u : staffList) {
-                        String uId    = u.getUserID() != null ? u.getUserID() : "";
-                        String uName  = u.getUsername() != null ? u.getUsername() : "-";
-                        String uRole  = u.getUserRole() != null ? u.getUserRole().toUpperCase() : "STAFF";
-                        int uLevel    = u.getUserLevel();
+                        String uId     = u.getUserID() != null ? u.getUserID() : "";
+                        String uName   = u.getUsername() != null ? u.getUsername() : "-";
+                        String uRole   = u.getUserRole() != null ? u.getUserRole().toUpperCase() : "STAFF";
+                        String uStatus = (u.getUserStatus() != null && !u.getUserStatus().trim().isEmpty())
+                                         ? u.getUserStatus().trim().toUpperCase()
+                                         : "ACTIVE";
+                        int uLevel     = u.getUserLevel();
 
                         // Ambil terus dari kolum berasingan (selaras dengan ERD baharu)
                         String fName  = (u.getFullName() != null && !u.getFullName().trim().isEmpty()) ? u.getFullName().trim() : uName;
@@ -326,7 +357,7 @@
                             uPhone = "";
                         }
 
-                        boolean isActive  = !"INACTIVE".equalsIgnoreCase(uRole);
+                        boolean isActive  = !"INACTIVE".equalsIgnoreCase(uStatus);
                         String statusText = isActive ? "ACTIVE" : "INACTIVE";
 
                         String levelBadgeText = "Level 1 • Junior";
@@ -339,9 +370,9 @@
                             levelBadgeCss  = "lvl-3";
                         }
                 %>
-                <div class="sm-grid-row sm-data-row staff-row-item"
+                <div class="sm-grid-row sm-data-row staff-row-item <%= isActive ? "" : "is-inactive" %>"
                      data-level="<%= uLevel %>"
-                     data-search="<%= escHtml((uId + " " + uName + " " + fName + " " + uEmail + " " + uPhone).toLowerCase()) %>">
+                     data-search="<%= escHtml((uId + " " + uName + " " + fName + " " + uEmail + " " + uPhone + " " + statusText).toLowerCase()) %>">
 
                     <div class="sm-user-cell">
                         <div class="sm-avatar"><%= escHtml(fName.isEmpty() ? "S" : fName.substring(0, 1).toUpperCase()) %></div>
@@ -367,13 +398,11 @@
                     </div>
 
                     <div style="text-align: right;">
-                        <form action="${pageContext.request.contextPath}/StaffServlet" method="post" style="display:inline;">
-                            <input type="hidden" name="action" value="toggleStatus">
-                            <input type="hidden" name="userId" value="<%= escHtml(uId) %>">
-                            <button type="submit" class="sm-btn-toggle <%= isActive ? "deactivate" : "activate" %>">
-                                <%= isActive ? "DEACTIVATE" : "ACTIVATE" %>
-                            </button>
-                        </form>
+                        <button type="button"
+                                class="sm-btn-toggle <%= isActive ? "deactivate" : "activate" %>"
+                                onclick="openToggleModal('<%= escJs(uId) %>', '<%= escJs(fName) %>', '<%= escJs(uName) %>', <%= isActive %>)">
+                            <%= isActive ? "DEACTIVATE" : "ACTIVATE" %>
+                        </button>
                     </div>
                 </div>
                 <% } } %>
@@ -473,6 +502,38 @@
         </div>
     </div>
 
+    <!--CONFIRM DEACTIVATE / ACTIVATE MODAL-->
+    <div class="sm-modal-backdrop" id="toggleStatusBackdrop" onclick="handleToggleBackdropClick(event)">
+        <div class="sm-modal-card" style="max-width: 440px;">
+            <div class="sm-modal-top">
+                <div class="sm-modal-title-group">
+                    <div class="sm-head-icon warn" id="toggleModalIconWrap">
+                        <i class="fa-solid fa-user-slash" id="toggleModalIcon" style="font-size: 16px;"></i>
+                    </div>
+                    <div>
+                        <h2 id="toggleModalTitle">DEACTIVATE ACCOUNT</h2>
+                        <span id="toggleModalSubtitle">Confirm status change</span>
+                    </div>
+                </div>
+                <button type="button" class="sm-modal-close" onclick="closeToggleModal()" title="Close">&times;</button>
+            </div>
+
+            <form action="${pageContext.request.contextPath}/StaffServlet" method="post">
+                <input type="hidden" name="action" value="toggleStatus">
+                <input type="hidden" name="userId" id="toggleUserIdInput" value="">
+
+                <div class="sm-confirm-box" id="toggleModalMessage">
+                    Are you sure you want to change the status of this account?
+                </div>
+
+                <div class="sm-modal-actions">
+                    <button type="button" class="sm-btn-cancel" onclick="closeToggleModal()">CANCEL</button>
+                    <button type="submit" class="sm-btn-submit danger" id="toggleConfirmBtn">YES, DEACTIVATE</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         let currentLevelFilter = "ALL";
 
@@ -492,9 +553,52 @@
             }
         }
 
+        // Modal Pengesahan Deactivate / Activate
+        function openToggleModal(userId, fullName, username, isCurrentlyActive) {
+            document.getElementById("toggleUserIdInput").value = userId;
+
+            const iconWrap  = document.getElementById("toggleModalIconWrap");
+            const iconEl    = document.getElementById("toggleModalIcon");
+            const titleEl   = document.getElementById("toggleModalTitle");
+            const subEl     = document.getElementById("toggleModalSubtitle");
+            const msgEl     = document.getElementById("toggleModalMessage");
+            const submitBtn = document.getElementById("toggleConfirmBtn");
+
+            if (isCurrentlyActive) {
+                iconWrap.className  = "sm-head-icon warn";
+                iconEl.className    = "fa-solid fa-user-slash";
+                titleEl.textContent = "DEACTIVATE ACCOUNT";
+                subEl.textContent   = "User will no longer be able to log in";
+                msgEl.innerHTML     = "Are you sure you want to <strong>deactivate</strong> <strong>" + fullName + "</strong> (" + username + ")?<br><span style='font-size:12px;color:#64748B;'>Their past records and assignments will be preserved safely.</span>";
+                submitBtn.className = "sm-btn-submit danger";
+                submitBtn.textContent = "YES, DEACTIVATE";
+            } else {
+                iconWrap.className  = "sm-head-icon ok";
+                iconEl.className    = "fa-solid fa-user-check";
+                titleEl.textContent = "ACTIVATE ACCOUNT";
+                subEl.textContent   = "Restore login access for this user";
+                msgEl.innerHTML     = "Are you sure you want to <strong>reactivate</strong> <strong>" + fullName + "</strong> (" + username + ")?<br><span style='font-size:12px;color:#64748B;'>They will be able to log in and receive tasks again.</span>";
+                submitBtn.className = "sm-btn-submit success";
+                submitBtn.textContent = "YES, ACTIVATE";
+            }
+
+            document.getElementById("toggleStatusBackdrop").classList.add("open");
+        }
+
+        function closeToggleModal() {
+            document.getElementById("toggleStatusBackdrop").classList.remove("open");
+        }
+
+        function handleToggleBackdropClick(e) {
+            if (e.target.id === "toggleStatusBackdrop") {
+                closeToggleModal();
+            }
+        }
+
         document.addEventListener("keydown", function(e) {
             if (e.key === "Escape") {
                 closeRegisterModal();
+                closeToggleModal();
             }
         });
 
