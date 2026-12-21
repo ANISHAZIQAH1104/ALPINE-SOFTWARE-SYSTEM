@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.List, model.Company" %>
+<%@ page import="java.util.List, java.time.LocalDate, java.time.temporal.ChronoUnit, model.Company, model.CompanyPackage" %>
 <%!
     private String escHtml(String text) {
         if (text == null) return "";
@@ -8,6 +8,18 @@
                    .replace(">", "&gt;")
                    .replace("\"", "&quot;")
                    .replace("'", "&#x27;");
+    }
+
+    // Kira baki hari sebelum tarikh tamat (negatif jika sudah expired)
+    private long getDaysUntilExpiry(String rawExpiry) {
+        if (rawExpiry == null || rawExpiry.trim().isEmpty()) return 9999;
+        try {
+            String iso = rawExpiry.length() >= 10 ? rawExpiry.substring(0, 10) : rawExpiry.trim();
+            LocalDate expDate = LocalDate.parse(iso);
+            return ChronoUnit.DAYS.between(LocalDate.now(), expDate);
+        } catch (Exception e) {
+            return 9999;
+        }
     }
 %>
 <%
@@ -24,6 +36,9 @@
         return;
     }
 
+    @SuppressWarnings("unchecked")
+    List<CompanyPackage> allCompPkgs = (List<CompanyPackage>) request.getAttribute("companyPackageList");
+
     String msg = request.getParameter("msg");
 %>
 <!DOCTYPE html>
@@ -33,6 +48,28 @@
     <title>Company Management - Alpine Software Solutions</title>
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css?v=<%= System.currentTimeMillis() %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .comp-renew-notice {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            padding: 5px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .notice-expired {
+            background-color: #FEE2E2;
+            color: #B91C1C;
+            border: 1px solid #FCA5A5;
+        }
+        .notice-soon {
+            background-color: #FEF3C7;
+            color: #B45309;
+            border: 1px solid #FCD34D;
+        }
+    </style>
 </head>
 <body>
 
@@ -76,6 +113,23 @@
                 <p style="color: #5A6599; font-weight: 600; padding: 16px;">No company records found.</p>
             <% } else {
                 for (Company c : companyList) {
+                    boolean hasExpired = false;
+                    boolean hasExpiringSoon = false;
+                    long minDaysLeft = 9999;
+
+                    if (allCompPkgs != null) {
+                        for (CompanyPackage cp : allCompPkgs) {
+                            if (c.getCompID() != null && c.getCompID().equals(cp.getCompID())) {
+                                long d = getDaysUntilExpiry(cp.getExpiryDate());
+                                if (d < 0) {
+                                    hasExpired = true;
+                                } else if (d <= 7) {
+                                    hasExpiringSoon = true;
+                                    if (d < minDaysLeft) minDaysLeft = d;
+                                }
+                            }
+                        }
+                    }
             %>
             <div class="company-card">
                 <div class="company-info">
@@ -83,6 +137,16 @@
                     <p>Company ID: <%= c.getCompID() %></p>
                     <p>Phone Number: <%= escHtml(c.getCompNoPhone() != null ? c.getCompNoPhone() : "-") %></p>
                     <p>Contact Person : <%= escHtml(c.getContactPerson() != null ? c.getContactPerson() : "-") %></p>
+
+                    <% if (hasExpired) { %>
+                        <div class="comp-renew-notice notice-expired">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Package expired! Please renew soon.
+                        </div>
+                    <% } else if (hasExpiringSoon) { %>
+                        <div class="comp-renew-notice notice-soon">
+                            <i class="fa-solid fa-clock"></i> Expiring in <%= minDaysLeft %> day<%= minDaysLeft == 1 ? "" : "s" %> — notify customer to renew!
+                        </div>
+                    <% } %>
                 </div>
                 <div class="company-actions">
                     <span class="badge badge-active">ACTIVE</span>
