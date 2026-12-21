@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.List, java.util.ArrayList, java.util.Map, java.util.LinkedHashMap, java.time.LocalDate, model.Company, model.CompanyPackage" %>
+<%@ page import="java.util.List, java.util.ArrayList, java.util.Map, java.util.LinkedHashMap, java.time.LocalDate, java.time.temporal.ChronoUnit, model.Company, model.CompanyPackage" %>
 <%!
     private String escHtml(String text) {
         if (text == null) return "";
@@ -29,15 +29,15 @@
         return iso;
     }
 
-    // Semak sama ada tarikh tamat sudah lepas hari ini
-    private boolean isDateExpired(String rawExpiry) {
-        if (rawExpiry == null || rawExpiry.trim().isEmpty()) return false;
+    // Kira baki hari sebelum tarikh tamat (negatif jika sudah expired)
+    private long getDaysUntilExpiry(String rawExpiry) {
+        if (rawExpiry == null || rawExpiry.trim().isEmpty()) return 9999;
         try {
             String iso = rawExpiry.length() >= 10 ? rawExpiry.substring(0, 10) : rawExpiry.trim();
             LocalDate expDate = LocalDate.parse(iso);
-            return LocalDate.now().isAfter(expDate);
+            return ChronoUnit.DAYS.between(LocalDate.now(), expDate);
         } catch (Exception e) {
-            return false;
+            return 9999;
         }
     }
 
@@ -223,7 +223,7 @@
             overflow-x: auto;
         }
         .vc-acc-table {
-            width: 100%; border-collapse: collapse; min-width: 760px;
+            width: 100%; border-collapse: collapse; min-width: 780px;
         }
         .vc-acc-table th {
             text-align: left; font-size: 11px; font-weight: 800; color: #4B5589;
@@ -237,10 +237,9 @@
         }
         .vc-acc-table tr:last-child td { border-bottom: none; }
 
-        /* Gaya baris EXPIRED */
-        .vc-acc-table tr.row-expired {
-            background-color: #FEF2F2;
-        }
+        /* Gaya baris EXPIRED & EXPIRING SOON */
+        .vc-acc-table tr.row-expired  { background-color: #FEF2F2; }
+        .vc-acc-table tr.row-expiring { background-color: #FFFBEB; }
 
         .status-pill {
             display: inline-block; padding: 4px 10px; border-radius: 10px;
@@ -248,7 +247,20 @@
         }
         .status-assigned { background: #dcfce7; color: #15803d; }
         .status-pending  { background: #fef3c7; color: #b45309; }
+        .status-expiring { background: #FEF3C7; color: #B45309; border: 1px solid #FCD34D; }
         .status-expired  { background: #fee2e2; color: #b91c1c; }
+
+        .renew-notice-banner {
+            display: block;
+            margin-top: 5px;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 6px;
+            line-height: 1.3;
+        }
+        .notice-soon    { background: #FEF3C7; color: #92400E; }
+        .notice-expired { background: #FEE2E2; color: #991B1B; }
 
         .vc-inline-form {
             display: flex; gap: 8px; align-items: center; margin: 0;
@@ -418,12 +430,12 @@
                     <table class="vc-acc-table">
                         <thead>
                             <tr>
-                                <th style="width: 13%;">Account Code</th>
+                                <th style="width: 12%;">Account Code</th>
                                 <th style="width: 12%;">Start Date</th>
-                                <th style="width: 12%;">Expiry Date</th>
-                                <th style="width: 14%;">Status</th>
+                                <th style="width: 20%;">Expiry Date</th>
+                                <th style="width: 13%;">Status</th>
                                 <th>Account Username</th>
-                                <th style="width: 12%; text-align: center;">Renewal</th>
+                                <th style="width: 11%; text-align: center;">Renewal</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -431,17 +443,35 @@
                             String accCode = cp.getCompAcc() != null ? cp.getCompAcc() : "-";
                             String accUser = cp.getAccUsername() != null ? cp.getAccUsername() : "";
                             boolean isAssigned = !accUser.trim().isEmpty();
-                            boolean isExpired = isDateExpired(cp.getExpiryDate());
+
+                            String rawStart  = cp.getStartDate() != null ? cp.getStartDate() : "";
+                            String rawExpiry = cp.getExpiryDate() != null ? cp.getExpiryDate() : "";
+                            long daysLeft    = getDaysUntilExpiry(rawExpiry);
+
+                            boolean isExpired      = daysLeft < 0;
+                            boolean isExpiringSoon = !isExpired && daysLeft <= 30;
+                            String rowClass        = isExpired ? "row-expired" : (isExpiringSoon ? "row-expiring" : "");
                         %>
-                            <tr class="<%= isExpired ? "row-expired" : "" %>">
+                            <tr class="<%= rowClass %>">
                                 <td><strong><%= escHtml(accCode) %></strong></td>
-                                <td><%= formatDate(cp.getStartDate()) %></td>
-                                <td style="<%= isExpired ? "color:#B91C1C; font-weight:800;" : "" %>">
-                                    <%= formatDate(cp.getExpiryDate()) %>
+                                <td><%= formatDate(rawStart) %></td>
+                                <td style="<%= isExpired ? "color:#B91C1C; font-weight:800;" : (isExpiringSoon ? "color:#B45309; font-weight:800;" : "") %>">
+                                    <%= formatDate(rawExpiry) %>
+                                    <% if (isExpired) { %>
+                                        <span class="renew-notice-banner notice-expired">
+                                            <i class="fa-solid fa-triangle-exclamation"></i> Expired! Please notify customer to renew.
+                                        </span>
+                                    <% } else if (isExpiringSoon) { %>
+                                        <span class="renew-notice-banner notice-soon">
+                                            <i class="fa-solid fa-clock"></i> Expiring in <%= daysLeft %> day<%= daysLeft == 1 ? "" : "s" %> — please inform customer to renew!
+                                        </span>
+                                    <% } %>
                                 </td>
                                 <td>
                                     <% if (isExpired) { %>
                                         <span class="status-pill status-expired">Expired</span>
+                                    <% } else if (isExpiringSoon) { %>
+                                        <span class="status-pill status-expiring">Expiring Soon</span>
                                     <% } else { %>
                                         <span class="status-pill <%= isAssigned ? "status-assigned" : "status-pending" %>">
                                             <%= isAssigned ? "Assigned" : "Pending Username" %>
@@ -648,7 +678,7 @@
                     return false;
                 }
 
-                if (statusPill && !statusPill.classList.contains('status-expired')) {
+                if (statusPill && !statusPill.classList.contains('status-expired') && !statusPill.classList.contains('status-expiring')) {
                     statusPill.textContent = 'Assigned';
                     statusPill.classList.remove('status-pending');
                     statusPill.classList.add('status-assigned');
