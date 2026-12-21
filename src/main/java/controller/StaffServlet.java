@@ -37,7 +37,7 @@ public class StaffServlet extends HttpServlet {
             return;
         }
 
-        // Sekat sebarang tindakan daftar / ubah status jika bukan Admin Level 3
+        
         if (!AuthServlet.isAdminLevel3(session)) {
             session.setAttribute("toastMsg", "Access Denied: Only Level 3 Admin can perform this action.");
             session.setAttribute("toastType", "error");
@@ -52,14 +52,11 @@ public class StaffServlet extends HttpServlet {
                 String userId = request.getParameter("userId");
                 User targetUser = userDAO.getUserById(userId);
                 if (targetUser != null) {
-                    String nextRole;
-                    if ("INACTIVE".equalsIgnoreCase(targetUser.getUserRole())) {
-                        nextRole = (targetUser.getUserLevel() == 3) ? "Admin" : "Staff";
-                    } else {
-                        nextRole = "INACTIVE";
-                    }
-                    if (userDAO.updateUserRole(userId, nextRole)) {
-                        session.setAttribute("toastMsg", "Account " + targetUser.getUsername() + " updated to " + nextRole + ".");
+                    String currentStatus = targetUser.getUserStatus();
+                    String nextStatus = "INACTIVE".equalsIgnoreCase(currentStatus) ? "ACTIVE" : "INACTIVE";
+
+                    if (userDAO.updateUserStatus(userId, nextStatus)) {
+                        session.setAttribute("toastMsg", "Account " + targetUser.getUsername() + " updated to " + nextStatus + ".");
                         session.setAttribute("toastType", "success");
                     } else {
                         session.setAttribute("toastMsg", "Failed to update status: " + userDAO.lastError);
@@ -105,22 +102,22 @@ public class StaffServlet extends HttpServlet {
             return;
         }
 
-        // 1. Tentukan prefix berdasarkan level
+        
         String prefix = (userLevel == 3) ? "ADMIN_" : "STAFF_";
 
-        // 2. Ambil nama depan (perkataan pertama) daripada fullName & buang simbol/ruang
+        
         String firstWord = fullName.split("\\s+")[0]
                 .toUpperCase()
                 .replaceAll("[^A-Z0-9]", "");
         if (firstWord.isEmpty()) {
             firstWord = "USER";
         }
-        // Hadkan maksimum 10 huruf supaya username tak terlalu panjang
+       
         if (firstWord.length() > 10) {
             firstWord = firstWord.substring(0, 10);
         }
 
-        // 3. Gabungkan dan pastikan tiada duplicate dalam database
+        
         String baseUsername = prefix + firstWord;
         String rawUser = baseUsername;
         int counter = 2;
@@ -143,6 +140,7 @@ public class StaffServlet extends HttpServlet {
         u.setUserContact(phone);
         u.setUserLevel(userLevel);
         u.setAdminID("Admin".equalsIgnoreCase(userRole) ? null : adminID);
+        u.setUserStatus("ACTIVE");
 
         boolean added = userDAO.addUser(u);
         if (added) {

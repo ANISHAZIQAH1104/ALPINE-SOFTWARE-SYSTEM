@@ -30,7 +30,7 @@ public class UserDAO {
     }
 
     public User authenticate(String username, String password) {
-        String sql = "SELECT * FROM \"User\" WHERE UPPER(username) = UPPER(?) AND userPass = ? AND UPPER(userRole) <> 'INACTIVE'";
+        String sql = "SELECT * FROM \"User\" WHERE UPPER(username) = UPPER(?) AND userPass = ? AND UPPER(COALESCE(userStatus, 'ACTIVE')) = 'ACTIVE'";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, username);
@@ -91,7 +91,7 @@ public class UserDAO {
 
     public boolean addUser(User u) {
         lastError = "";
-        String sql = "INSERT INTO \"User\" (userID, username, fullName, userPass, userRole, userContact, userEmail, userLevel, adminID) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO \"User\" (userID, username, fullName, userPass, userRole, userContact, userEmail, userLevel, adminID, userStatus) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
@@ -99,6 +99,11 @@ public class UserDAO {
                     ? u.getUserID()
                     : generateUserID();
             u.setUserID(newUserID);
+
+            String status = (u.getUserStatus() != null && !u.getUserStatus().trim().isEmpty())
+                    ? u.getUserStatus().trim().toUpperCase()
+                    : "ACTIVE";
+            u.setUserStatus(status);
 
             ps.setString(1, newUserID);
             ps.setString(2, u.getUsername());
@@ -115,6 +120,8 @@ public class UserDAO {
                 ps.setNull(9, Types.VARCHAR);
             }
 
+            ps.setString(10, status);
+
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();
@@ -129,6 +136,22 @@ public class UserDAO {
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, newRole);
+            ps.setString(2, userID);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            lastError = e.getMessage();
+            return false;
+        }
+    }
+
+    // Soft Delete / Activate User
+    public boolean updateUserStatus(String userID, String newStatus) {
+        lastError = "";
+        String sql = "UPDATE \"User\" SET userStatus = ? WHERE userID = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, newStatus);
             ps.setString(2, userID);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -166,6 +189,8 @@ public class UserDAO {
         u.setUserEmail(rs.getString("userEmail"));
         u.setUserLevel(rs.getInt("userLevel"));
         u.setAdminID(rs.getString("adminID"));
+        String status = rs.getString("userStatus");
+        u.setUserStatus(status != null && !status.trim().isEmpty() ? status : "ACTIVE");
         return u;
     }
 }

@@ -9,6 +9,7 @@ public class User {
     private String userContact;
     private String userEmail;
     private int userLevel;
+    private String userStatus;
     private String adminID;
 
     public User() {}
@@ -39,4 +40,12 @@ public class User {
 
     public String getAdminID() { return adminID; }
     public void setAdminID(String adminID) { this.adminID = adminID; }
+    
+    public String getUserStatus() {
+        return userStatus;
+    }
+
+    public void setUserStatus(String userStatus) {
+        this.userStatus = userStatus;
+    }
 }
