@@ -432,15 +432,6 @@
                                 <i class="fa-regular fa-calendar"></i>
                                 <%= formatDate(defaultStart) %> – <%= formatDate(defaultExpiry) %>
                             </span>
-                            <% if (isExpired) { %>
-                                <span class="status-pill status-expired">
-                                    <i class="fa-solid fa-triangle-exclamation"></i> Expired! Please notify customer to renew
-                                </span>
-                            <% } else if (isSoon) { %>
-                                <span class="status-pill status-expiring">
-                                    <i class="fa-solid fa-clock"></i> Expiring in <%= daysLeft %> day<%= daysLeft == 1 ? "" : "s" %> — inform customer to renew
-                                </span>
-                            <% } %>
                         </div>
                     </div>
 
