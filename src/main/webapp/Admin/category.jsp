@@ -164,18 +164,6 @@ public String getProp(Object obj, String getterName) {
                                 </svg>
                                 <span>Edit</span>
                             </button>
-
-                            <button type="button"
-                                data-id="<%= esc(cId) %>"
-                                data-display-id="<%= esc(badgeLabel) %>"
-                                data-name="<%= esc(cName) %>"
-                                onclick="openDeleteModalFromDataset(this)"
-                                class="btn-delete">
-                                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                </svg>
-                                <span>Delete</span>
-                            </button>
                         </div>
                     </div>
                 <%  } 
@@ -382,27 +370,6 @@ public String getProp(Object obj, String getterName) {
     </div>
 </main>
 
-<!-- DELETE CONFIRMATION MODAL -->
-<div id="deleteModal" class="modal-backdrop hidden">
-    <form action="<%= ctx %>/CategoryServlet" method="post" class="modal-card view-fade">
-        <input type="hidden" name="action" value="delete">
-        <input type="hidden" name="categoryId" id="deleteCatIdInput" value="">
-
-        <div class="modal-header">
-            <h3 class="modal-title">Delete Category</h3>
-        </div>
-        <div class="review-box" style="margin-bottom: 20px;">
-            <p style="font-size: 13px; color: #1e293b; margin: 0; line-height: 1.6;">
-                Are you sure you want to delete <strong id="deleteTargetName" style="color: var(--alpine-navy);">this category</strong>? This action cannot be undone.
-            </p>
-        </div>
-        <div style="display: flex; justify-content: flex-end; gap: 12px;">
-            <button type="button" onclick="closeDeleteModal()" class="btn-pill-outline">Cancel</button>
-            <button type="submit" class="btn-pill-danger">Confirm Delete</button>
-        </div>
-    </form>
-</div>
-
 <script>
     let currentMode = 'add';
     const defaultNextDisplayId = '<%= jsEsc(nextDisplayId) %>';
@@ -491,16 +458,6 @@ public String getProp(Object obj, String getterName) {
 
     function backFromConfirmation() {
         switchView(currentMode === 'edit' ? 'edit' : 'add');
-    }
-
-    function openDeleteModalFromDataset(btn) {
-        document.getElementById('deleteCatIdInput').value = btn.dataset.id; // ID sebenar ke PostgreSQL
-        document.getElementById('deleteTargetName').textContent = btn.dataset.name + ' (' + btn.dataset.displayId + ')';
-        document.getElementById('deleteModal').classList.remove('hidden');
-    }
-
-    function closeDeleteModal() {
-        document.getElementById('deleteModal').classList.add('hidden');
     }
 </script>
 </body>
