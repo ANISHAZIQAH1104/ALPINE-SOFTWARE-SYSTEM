@@ -1,13 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*" %>
+<%@ page import="model.ServiceRequest" %>
 <%!
-    private String safeVal(String[] arr, int idx, String fallback) {
-        if (arr != null && idx >= 0 && idx < arr.length && arr[idx] != null && !arr[idx].trim().isEmpty()) {
-            return arr[idx].trim();
-        }
-        return fallback;
-    }
-
     private String escHtml(String text) {
         if (text == null) return "";
         return text.replace("&", "&amp;")
@@ -15,6 +8,16 @@
                    .replace(">", "&gt;")
                    .replace("\"", "&quot;")
                    .replace("'", "&#x27;");
+    }
+
+    private String formatDate(String rawDate) {
+        if (rawDate == null || rawDate.trim().isEmpty()) return "-";
+        String iso = rawDate.length() >= 10 ? rawDate.substring(0, 10) : rawDate;
+        if (iso.contains("-")) {
+            String[] p = iso.split("-");
+            if (p.length == 3) return p[2] + "/" + p[1] + "/" + p[0];
+        }
+        return iso;
     }
 %>
 <%
@@ -26,95 +29,58 @@
         return;
     }
 
-    String srId = request.getParameter("id");
-    if (srId == null || srId.trim().isEmpty()) {
-        srId = request.getParameter("srId");
-    }
-    if (srId == null || srId.trim().isEmpty()) {
-        response.sendRedirect(request.getContextPath() + "/Staff/serviceRequest.jsp");
+    ServiceRequest sr = (ServiceRequest) request.getAttribute("serviceRequest");
+    if (sr == null) {
+        String idParam = request.getParameter("id");
+        if (idParam == null || idParam.trim().isEmpty()) {
+            idParam = request.getParameter("srId");
+        }
+        if (idParam != null && !idParam.trim().isEmpty()) {
+            response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet?action=view&id=" + escHtml(idParam.trim()));
+        } else {
+            response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
+        }
         return;
     }
 
-    @SuppressWarnings("unchecked")
-    List<String[]> srList = (List<String[]>) request.getAttribute("serviceRequestList");
-    if (srList == null) {
-        @SuppressWarnings("unchecked")
-        List<String[]> sessionSrList = (List<String[]>) session.getAttribute("serviceRequestList");
-        srList = (sessionSrList != null) ? sessionSrList : new ArrayList<>();
-    }
+    String reqId            = sr.getRequestID() != null ? sr.getRequestID() : "-";
+    String dateRequested    = formatDate(sr.getRequestDate());
+    String reqTitle         = sr.getRequestTitle() != null ? sr.getRequestTitle() : "-";
+    String assignedStaff    = sr.getAssignedTo() != null ? sr.getAssignedTo() : "-";
+    String reqType          = sr.getRequestType() != null ? sr.getRequestType() : "NEW REQUEST";
+    String reqStatus        = sr.getRequestStatus() != null ? sr.getRequestStatus() : "PENDING";
+    String companyName      = sr.getCompName() != null ? sr.getCompName() : "-";
+    String initialRemark    = sr.getRequestRemark() != null ? sr.getRequestRemark() : "-";
+    String dueDate          = sr.getPreferredCompletionDate() != null ? formatDate(sr.getPreferredCompletionDate()) : dateRequested;
+    String proofFile        = sr.getRequestEvidence() != null ? sr.getRequestEvidence() : "";
+    String prevReqId        = sr.getPreviousRequestID() != null ? sr.getPreviousRequestID() : "";
+    String followUpCount    = "";
+    String followUpReason   = sr.getFollowUpReason() != null ? sr.getFollowUpReason() : "";
+    String completionRemark = "";
 
-    String action = request.getParameter("action");
-    String toastMessage = null;
-
-    if ("POST".equalsIgnoreCase(request.getMethod()) && action != null) {
-        for (int i = 0; i < srList.size(); i++) {
-            String[] item = srList.get(i);
-            if (item != null && item.length > 0 && srId.equalsIgnoreCase(item[0])) {
-                String[] updated = Arrays.copyOf(item, 20);
-
-                if ("acceptTask".equals(action)) {
-                    updated[6] = "IN PROCESS";
-                    srList.set(i, updated);
-                    session.setAttribute("serviceRequestList", srList);
-                    toastMessage = "Task accepted! Status is now IN PROCESS. Please fill in your update and proof below.";
-
-                } else if ("completeTask".equals(action) || "staffUpdateSR".equals(action)) {
-                    String newStatus = request.getParameter("status");
-                    if (newStatus == null || newStatus.trim().isEmpty()) {
-                        newStatus = "COMPLETED";
-                    }
-                    String remarkVal = request.getParameter("completionRemark");
-                    String proofVal  = request.getParameter("proofFileName");
-
-                    updated[6] = newStatus.trim().toUpperCase();
-                    if (proofVal != null && !proofVal.trim().isEmpty()) {
-                        updated[10] = proofVal.trim();
-                    }
-                    if (remarkVal != null && !remarkVal.trim().isEmpty()) {
-                        updated[11] = remarkVal.trim();
-                    }
-                    srList.set(i, updated);
-                    session.setAttribute("serviceRequestList", srList);
-                    toastMessage = "Task updated successfully! Status marked as " + updated[6] + ".";
-                }
-                break;
-            }
+    // Ambil getter tambahan secara selamat jika wujud dalam model.ServiceRequest
+    try {
+        java.lang.reflect.Method mCount = sr.getClass().getMethod("getFollowUpCount");
+        Object val = mCount.invoke(sr);
+        if (val != null && !val.toString().trim().isEmpty()) {
+            followUpCount = val.toString().trim();
         }
-    }
+    } catch (Exception ignore) { }
 
-    // Cari rekod semasa daripada senarai sebenar
-    String[] currentSR = null;
-    for (String[] item : srList) {
-        if (item != null && item.length > 0 && srId.equalsIgnoreCase(item[0])) {
-            currentSR = Arrays.copyOf(item, 20);
-            break;
+    try {
+        java.lang.reflect.Method mRem = sr.getClass().getMethod("getCompletionRemark");
+        Object val = mRem.invoke(sr);
+        if (val != null && !val.toString().trim().isEmpty()) {
+            completionRemark = val.toString().trim();
         }
-    }
+    } catch (Exception ignore) { }
 
-    if (currentSR == null) {
-        response.sendRedirect(request.getContextPath() + "/Staff/serviceRequest.jsp");
-        return;
-    }
-
-    String reqId            = safeVal(currentSR, 0, "-");
-    String dateRequested    = safeVal(currentSR, 1, "-");
-    String reqTitle         = safeVal(currentSR, 3, "-");
-    String assignedStaff    = safeVal(currentSR, 4, "-");
-    String reqType          = safeVal(currentSR, 5, "NEW REQUEST");
-    String reqStatus        = safeVal(currentSR, 6, "PENDING");
-    String companyName      = safeVal(currentSR, 7, "-");
-    String initialRemark    = safeVal(currentSR, 8, "-");
-    String dueDate          = safeVal(currentSR, 9, dateRequested);
-    String proofFile        = safeVal(currentSR, 10, "");
-    String completionRemark = safeVal(currentSR, 11, "");
-    String prevReqId        = safeVal(currentSR, 17, "");
-    String followUpCount    = safeVal(currentSR, 18, "");
-    String followUpReason   = safeVal(currentSR, 19, "");
+    String toastMessage = request.getParameter("msg");
 
     boolean isMyTask    = assignedStaff.equalsIgnoreCase(loggedStaff);
     boolean isPending   = "PENDING".equalsIgnoreCase(reqStatus);
     boolean isInProcess = "IN PROCESS".equalsIgnoreCase(reqStatus);
-    boolean isFollowUp  = "FOLLOW UP".equalsIgnoreCase(reqStatus) || "FOLLOW-UP".equalsIgnoreCase(reqStatus);
+    boolean isFollowUp  = "FOLLOW UP".equalsIgnoreCase(reqStatus) || "FOLLOW-UP".equalsIgnoreCase(reqStatus) || reqStatus.toUpperCase().contains("FOLLOW");
     boolean isCompleted = "COMPLETED".equalsIgnoreCase(reqStatus);
 
     String badgeClass = "status-pending";
@@ -145,13 +111,13 @@
 
     <main class="main-content">
         <div class="title-header">
-            <a href="${pageContext.request.contextPath}/Staff/serviceRequest.jsp" class="btn-back-square" title="Back to Service Request">
+            <a href="${pageContext.request.contextPath}/ServiceRequestServlet" class="btn-back-square" title="Back to Service Request">
                 <i class="fa-solid fa-chevron-left"></i>
             </a>
             <h1 class="page-title">SERVICE REQUEST DETAILS</h1>
         </div>
 
-        <% if (toastMessage != null) { %>
+        <% if (toastMessage != null && !toastMessage.trim().isEmpty()) { %>
             <div class="toast-banner">
                 <i class="fa-solid fa-circle-check"></i>
                 <span><%= escHtml(toastMessage) %></span>
@@ -198,8 +164,9 @@
                 <p style="font-size: 13px; color: #292678; margin-bottom: 16px;">
                     Click <strong>Accept Task</strong> to start working on this request. The status will automatically update to <strong>IN PROCESS</strong> and unlock the task update form.
                 </p>
-                <form action="${pageContext.request.contextPath}/Staff/viewServiceRequest.jsp?id=<%= escHtml(reqId) %>" method="post" style="text-align: right;">
+                <form action="${pageContext.request.contextPath}/ServiceRequestServlet" method="post" style="text-align: right;">
                     <input type="hidden" name="action" value="acceptTask">
+                    <input type="hidden" name="requestID" value="<%= escHtml(reqId) %>">
                     <input type="hidden" name="srId" value="<%= escHtml(reqId) %>">
                     <button type="submit" class="btn-navy" style="background-color: #15803D;">
                         <i class="fa-solid fa-check"></i> ACCEPT TASK
@@ -213,9 +180,10 @@
                     Fill in your completion remark and attach proof (screenshot, photo, or signed document). Submitting this form will automatically update the request status to <strong>COMPLETED</strong>.
                 </p>
 
-                <form action="${pageContext.request.contextPath}/Staff/viewServiceRequest.jsp?id=<%= escHtml(reqId) %>" method="post" onsubmit="return validateAndSyncProof()">
+                <form action="${pageContext.request.contextPath}/ServiceRequestServlet" method="post" onsubmit="return validateAndSyncProof()">
                     <input type="hidden" name="action" value="completeTask">
                     <input type="hidden" name="status" value="COMPLETED">
+                    <input type="hidden" name="requestID" value="<%= escHtml(reqId) %>">
                     <input type="hidden" name="srId" value="<%= escHtml(reqId) %>">
                     <input type="hidden" name="proofFileName" id="hiddenProofName" value="">
 

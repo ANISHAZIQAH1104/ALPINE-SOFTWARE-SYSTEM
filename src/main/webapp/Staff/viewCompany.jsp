@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*, model.Company, dao.CompanyDAO" %>
+<%@ page import="java.util.List, java.util.ArrayList, java.util.Map, java.util.LinkedHashMap, model.Company, model.CompanyPackage" %>
 <%!
     private String escHtml(String text) {
         if (text == null) return "";
@@ -9,43 +9,57 @@
                    .replace("\"", "&quot;")
                    .replace("'", "&#x27;");
     }
+
+    private String formatDate(String rawDate) {
+        if (rawDate == null || rawDate.trim().isEmpty()) return "-";
+        String iso = rawDate.length() >= 10 ? rawDate.substring(0, 10) : rawDate;
+        if (iso.contains("-")) {
+            String[] p = iso.split("-");
+            if (p.length == 3) return p[2] + "/" + p[1] + "/" + p[0];
+        }
+        return iso;
+    }
 %>
 <%
-    String compIdParam = request.getParameter("id");
-    String compId = (compIdParam != null && !compIdParam.trim().isEmpty()) ? compIdParam.trim() : "";
+    String loggedUser = (String) session.getAttribute("username");
+    if (loggedUser == null || loggedUser.trim().isEmpty()) {
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
+    }
 
-    CompanyDAO dao = new CompanyDAO();
-    Company company = null;
-    if (!compId.isEmpty()) {
-        for (Company c : dao.getAllCompanies()) {
-            if (compId.equalsIgnoreCase(c.getCompID())) {
-                company = c;
-                break;
-            }
+    Company company = (Company) request.getAttribute("company");
+    if (company == null) {
+        String idParam = request.getParameter("id");
+        if (idParam != null && !idParam.trim().isEmpty()) {
+            response.sendRedirect(request.getContextPath() + "/CompanyServlet?action=view&id=" + escHtml(idParam));
+        } else {
+            response.sendRedirect(request.getContextPath() + "/CompanyServlet");
+        }
+        return;
+    }
+
+    @SuppressWarnings("unchecked")
+    List<CompanyPackage> companyPackages = (List<CompanyPackage>) request.getAttribute("companyPackageList");
+    if (companyPackages == null) {
+        companyPackages = (List<CompanyPackage>) request.getAttribute("companyPackages");
+    }
+
+    // GROUPING: Kumpulkan akaun mengikut nama software package (1 pakej = 1 kad table)
+    Map<String, List<CompanyPackage>> groupedPackages = new LinkedHashMap<>();
+    if (companyPackages != null) {
+        for (CompanyPackage cp : companyPackages) {
+            String pkgTitle = (cp.getPackageName() != null && !cp.getPackageName().trim().isEmpty())
+                    ? cp.getPackageName()
+                    : ("Package #" + cp.getPackageID());
+            groupedPackages.computeIfAbsent(pkgTitle, k -> new ArrayList<>()).add(cp);
         }
     }
 
-    String compName    = (company != null) ? company.getCompName()      : "ABC Sdn Bhd";
-    String phoneNumber = (company != null) ? company.getCompNoPhone()   : "019-2404247";
-    String address     = (company != null && company.getCompAddress() != null) 
-                         ? company.getCompAddress() 
-                         : "Lot 12, Jalan Teknologi 3/4, Taman Sains Selangor, 47810 Petaling Jaya, Selangor";
-    String salesPerson = (company != null) ? company.getContactPerson() : "Admin Natra";
-    
-    // Kolum status tiada dalam Company.java / table Company, guna default "ACTIVE"
-    String status      = "ACTIVE";
-    boolean isActive   = "ACTIVE".equalsIgnoreCase(status);
-
-    @SuppressWarnings("unchecked")
-    Map<String, List<String[]>> companyPackages = (Map<String, List<String[]>>) session.getAttribute("companyPackages");
-    List<String[]> pkgList = (companyPackages != null && companyPackages.containsKey(compId)) 
-                             ? companyPackages.get(compId) 
-                             : new ArrayList<>();
-
-    if (pkgList.isEmpty()) {
-        pkgList.add(new String[]{"PKG001", "SQL ACCOUNT", "01/01/2026", "31/12/2026", "5"});
-        pkgList.add(new String[]{"PKG002", "SQL PAYROLL", "01/03/2026", "28/02/2027", "3"});
-    }
+    String compId      = company.getCompID() != null ? company.getCompID() : "";
+    String compName    = company.getCompName() != null ? company.getCompName() : "-";
+    String compAddr    = company.getCompAddress() != null && !company.getCompAddress().trim().isEmpty() ? company.getCompAddress() : "-";
+    String compPhone   = company.getCompNoPhone() != null ? company.getCompNoPhone() : "-";
+    String compContact = company.getContactPerson() != null ? company.getContactPerson() : "-";
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -54,6 +68,122 @@
     <title>View Company (Staff) - Alpine Software Solutions</title>
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .vc-wrapper { max-width: 1080px; }
+
+        .vc-page-header {
+            display: flex; align-items: center; gap: 14px; margin-bottom: 20px;
+        }
+        .btn-back-square {
+            width: 38px; height: 38px; border-radius: 10px;
+            background-color: transparent; border: 1.5px solid #94A3B8;
+            color: #292678; display: inline-flex; align-items: center; justify-content: center;
+            text-decoration: none; flex-shrink: 0;
+        }
+        .btn-back-square:hover {
+            background-color: #292678; border-color: #292678; color: #FFFFFF;
+        }
+        .vc-page-title { font-size: 24px; font-weight: 800; color: #292678; margin: 0; letter-spacing: 0.4px; }
+
+        .vc-company-card {
+            background-color: #C7D2FE; border-radius: 24px; padding: 26px 30px; margin-bottom: 28px;
+            box-shadow: 0 6px 18px rgba(41, 38, 120, 0.06);
+        }
+        .vc-card-top {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+            padding-bottom: 14px; border-bottom: 1.5px solid rgba(41, 38, 120, 0.14);
+        }
+        .vc-section-kicker {
+            display: block; font-size: 11px; font-weight: 800; color: #4B5589;
+            text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px;
+        }
+        .vc-company-name { font-size: 24px; font-weight: 800; color: #1E1B4B; margin: 0; }
+        .vc-id-pill {
+            background-color: #292678; color: #FFFFFF; font-size: 12px; font-weight: 700;
+            padding: 6px 14px; border-radius: 14px; letter-spacing: 0.4px;
+        }
+
+        .vc-info-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+        }
+        .vc-info-item {
+            background-color: rgba(255, 255, 255, 0.68); border-radius: 16px; padding: 13px 18px;
+        }
+        .vc-info-item.full-width { grid-column: 1 / -1; }
+        .vc-field-label {
+            display: block; font-size: 11px; font-weight: 700; color: #5A6599;
+            text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 5px;
+        }
+        .vc-field-value {
+            font-size: 14.5px; font-weight: 700; color: #1E1B4B; line-height: 1.4;
+        }
+
+        .vc-pkg-header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+        }
+        .vc-pkg-header h3 {
+            font-size: 17px; font-weight: 800; color: #292678; margin: 0; letter-spacing: 0.4px;
+        }
+        .vc-readonly-tag {
+            font-size: 11.5px; font-weight: 700; color: #4B5589;
+            background: #EEF2FF; border: 1px solid #C7D2FE;
+            padding: 5px 12px; border-radius: 12px;
+        }
+
+        /* 1 Kad = 1 Software Package dengan Table */
+        .vc-pkg-card {
+            background-color: #C7D2FE; border-radius: 24px; padding: 22px 26px;
+            margin-bottom: 20px; border: 1.5px solid transparent;
+        }
+        .vc-pkg-top {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
+        }
+        .vc-pkg-title { font-size: 19px; font-weight: 800; color: #1E1B4B; margin: 0; }
+        .vc-pkg-count {
+            font-size: 12px; font-weight: 700; color: #4B5589;
+            background-color: rgba(255, 255, 255, 0.72); padding: 4px 12px; border-radius: 12px;
+        }
+
+        .vc-table-wrap {
+            background-color: rgba(255, 255, 255, 0.88);
+            border-radius: 16px;
+            overflow-x: auto;
+        }
+        .vc-acc-table {
+            width: 100%; border-collapse: collapse; min-width: 640px;
+        }
+        .vc-acc-table th {
+            text-align: left; font-size: 11px; font-weight: 800; color: #4B5589;
+            text-transform: uppercase; letter-spacing: 0.6px;
+            padding: 12px 14px; border-bottom: 1.5px solid #C7D2FE;
+            background-color: rgba(238, 242, 255, 0.9);
+        }
+        .vc-acc-table td {
+            padding: 12px 14px; font-size: 13.5px; color: #1E1B4B;
+            border-bottom: 1px solid #E2E8F0; vertical-align: middle;
+        }
+        .vc-acc-table tr:last-child td { border-bottom: none; }
+
+        .vc-acc-table tr.row-inactive {
+            background-color: #F8FAFC;
+            opacity: 0.65;
+        }
+
+        .status-pill {
+            display: inline-block; padding: 4px 10px; border-radius: 10px;
+            font-size: 11.5px; font-weight: 700; white-space: nowrap;
+        }
+        .status-assigned { background: #dcfce7; color: #15803d; }
+        .status-pending  { background: #fef3c7; color: #b45309; }
+        .status-inactive { background: #fee2e2; color: #b91c1c; }
+
+        @media (max-width: 720px) {
+            .vc-info-grid { grid-template-columns: 1fr; }
+        }
+    </style>
 </head>
 <body>
 
@@ -62,49 +192,120 @@
     </jsp:include>
 
     <main class="main-content">
-        <!-- Butang Kembali ke Senarai Syarikat Staff -->
-        <div class="title-header">
-            <a href="${pageContext.request.contextPath}/Staff/companyPack.jsp" class="btn-back-square" title="Back to Company List">
-                <i class="fa-solid fa-chevron-left"></i>
-            </a>
-            <h1 class="page-title">COMPANY DETAILS</h1>
-        </div>
+        <div class="vc-wrapper">
 
-        <!--Read-Only-->
-        <div class="detail-card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
-                <h2 style="margin: 0;"><%= escHtml(compName) %> (<%= escHtml(compId) %>)</h2>
-                <span class="badge <%= isActive ? "badge-active" : "badge-inactive" %>"><%= status %></span>
+            <!-- HEADER HALAMAN -->
+            <div class="vc-page-header">
+                <a href="${pageContext.request.contextPath}/CompanyServlet" class="btn-back-square" title="Back to Company List">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </a>
+                <h1 class="vc-page-title">COMPANY DETAILS</h1>
             </div>
 
-            <h4>COMPANY INFORMATION</h4>
-            <p><strong>Company ID:</strong> <%= escHtml(compId) %></p>
-            <p><strong>Phone Number:</strong> <%= escHtml(phoneNumber) %></p>
-            <p><strong>Address:</strong> <%= escHtml(address) %></p>
-            <p><strong>Sales Person:</strong> <%= escHtml(salesPerson) %></p>
-        </div>
-
-     
-        <div class="list-header" style="margin-top: 28px;">
-            <h3>SUBSCRIBED PACKAGES</h3>
-        </div>
-
-        
-        <div class="company-list">
-            <% for (String[] pkg : pkgList) { %>
-            <div class="company-card">
-                <div class="company-info">
-                    <h4><%= escHtml(pkg[1]) %></h4>
-                    <p>Package ID: <%= escHtml(pkg[0]) %></p>
-                    <p>Duration: <%= escHtml(pkg[2]) %> – <%= escHtml(pkg[3]) %></p>
-                    <p>Quantity: <%= escHtml(pkg[4]) %> Users</p>
+            <!-- COMPANY INFORMATION (READ-ONLY) -->
+            <div class="vc-company-card">
+                <div class="vc-card-top">
+                    <div>
+                        <span class="vc-section-kicker">Company Profile</span>
+                        <h2 class="vc-company-name"><%= escHtml(compName) %></h2>
+                    </div>
+                    <span class="vc-id-pill">ID: <%= escHtml(compId) %></span>
                 </div>
-                <div class="company-actions">
-                    <a href="${pageContext.request.contextPath}/Staff/viewAccount.jsp?compId=<%= escHtml(compId) %>&pkgId=<%= escHtml(pkg[0]) %>" 
-                       class="btn-action">VIEW ACCOUNTS</a>
+
+                <div class="vc-info-grid">
+                    <div class="vc-info-item">
+                        <span class="vc-field-label">Phone Number</span>
+                        <div class="vc-field-value"><%= escHtml(compPhone) %></div>
+                    </div>
+
+                    <div class="vc-info-item">
+                        <span class="vc-field-label">Contact Person</span>
+                        <div class="vc-field-value"><%= escHtml(compContact) %></div>
+                    </div>
+
+                    <div class="vc-info-item full-width">
+                        <span class="vc-field-label">Company Address</span>
+                        <div class="vc-field-value"><%= escHtml(compAddr) %></div>
+                    </div>
                 </div>
             </div>
-            <% } %>
+
+            <!-- COMPANY PACKAGE HEADER -->
+            <div class="vc-pkg-header">
+                <h3>SUBSCRIBED ACCOUNTS &amp; PACKAGES</h3>
+                <span class="vc-readonly-tag"><i class="fa-solid fa-eye"></i> Read-Only View</span>
+            </div>
+
+            <!-- SENARAI PAKEJ (1 TABLE PER SOFTWARE PACKAGE) -->
+            <% if (groupedPackages.isEmpty()) { %>
+                <div class="vc-pkg-card" style="text-align: center; color: #4B5589; font-weight: 600;">
+                    No software packages subscribed by this company yet.
+                </div>
+            <% } else {
+                for (Map.Entry<String, List<CompanyPackage>> entry : groupedPackages.entrySet()) {
+                    String pkgTitle = entry.getKey();
+                    List<CompanyPackage> accList = entry.getValue();
+            %>
+            <div class="vc-pkg-card">
+                <div class="vc-pkg-top">
+                    <div>
+                        <h4 class="vc-pkg-title"><%= escHtml(pkgTitle) %></h4>
+                        <span class="vc-pkg-count"><%= accList.size() %> Account<%= accList.size() > 1 ? "s" : "" %></span>
+                    </div>
+                    <span class="badge badge-active">ACTIVE</span>
+                </div>
+
+                <div class="vc-table-wrap">
+                    <table class="vc-acc-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 18%;">Account Code</th>
+                                <th style="width: 16%;">Start Date</th>
+                                <th style="width: 16%;">Expiry Date</th>
+                                <th style="width: 18%;">Status</th>
+                                <th>Account Username</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <% for (CompanyPackage cp : accList) {
+                            String accCode = cp.getCompAcc() != null ? cp.getCompAcc() : "-";
+                            String accUser = cp.getAccUsername() != null ? cp.getAccUsername() : "";
+                            boolean isAssigned = !accUser.trim().isEmpty();
+
+                            String accStatus = "ACTIVE";
+                            try {
+                                java.lang.reflect.Method m = cp.getClass().getMethod("getStatus");
+                                Object val = m.invoke(cp);
+                                if (val != null && !val.toString().trim().isEmpty()) {
+                                    accStatus = val.toString().trim().toUpperCase();
+                                }
+                            } catch (Exception ignore) { }
+                            boolean isActive = !"INACTIVE".equalsIgnoreCase(accStatus);
+                        %>
+                            <tr class="<%= isActive ? "" : "row-inactive" %>">
+                                <td><strong><%= escHtml(accCode) %></strong></td>
+                                <td><%= formatDate(cp.getStartDate()) %></td>
+                                <td><%= formatDate(cp.getExpiryDate()) %></td>
+                                <td>
+                                    <% if (!isActive) { %>
+                                        <span class="status-pill status-inactive">Inactive</span>
+                                    <% } else { %>
+                                        <span class="status-pill <%= isAssigned ? "status-assigned" : "status-pending" %>">
+                                            <%= isAssigned ? "Assigned" : "Pending Username" %>
+                                        </span>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <%= isAssigned ? escHtml(accUser) : "<span style='color:#94A3B8; font-style:italic;'>Not assigned yet</span>" %>
+                                </td>
+                            </tr>
+                        <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <% } } %>
+
         </div>
     </main>
 
