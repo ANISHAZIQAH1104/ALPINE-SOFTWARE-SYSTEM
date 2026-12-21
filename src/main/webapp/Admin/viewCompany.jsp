@@ -201,10 +201,20 @@
             display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
         }
         .vc-pkg-title { font-size: 19px; font-weight: 800; color: #1E1B4B; margin: 0; }
+        .vc-pkg-meta {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px;
+        }
         .vc-pkg-count {
             font-size: 12px; font-weight: 700; color: #4B5589;
             background-color: rgba(255, 255, 255, 0.72); padding: 4px 12px; border-radius: 12px;
         }
+        .vc-pkg-date {
+            font-size: 12px; font-weight: 700; color: #1E1B4B;
+            background-color: rgba(255, 255, 255, 0.72); padding: 4px 12px; border-radius: 12px;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .vc-pkg-date.date-expired { background-color: #FEE2E2; color: #B91C1C; }
+        .vc-pkg-date.date-soon    { background-color: #FEF3C7; color: #B45309; }
 
         /* Butang Outline + ADD ACCOUNT dalam kad */
         .btn-add-acc-outline {
@@ -223,7 +233,7 @@
             overflow-x: auto;
         }
         .vc-acc-table {
-            width: 100%; border-collapse: collapse; min-width: 780px;
+            width: 100%; border-collapse: collapse; min-width: 680px;
         }
         .vc-acc-table th {
             text-align: left; font-size: 11px; font-weight: 800; color: #4B5589;
@@ -250,18 +260,6 @@
         .status-expiring { background: #FEF3C7; color: #B45309; border: 1px solid #FCD34D; }
         .status-expired  { background: #fee2e2; color: #b91c1c; }
 
-        .renew-notice-banner {
-            display: block;
-            margin-top: 5px;
-            font-size: 11px;
-            font-weight: 700;
-            padding: 4px 8px;
-            border-radius: 6px;
-            line-height: 1.3;
-        }
-        .notice-soon    { background: #FEF3C7; color: #92400E; }
-        .notice-expired { background: #FEE2E2; color: #991B1B; }
-
         .vc-inline-form {
             display: flex; gap: 8px; align-items: center; margin: 0;
         }
@@ -281,12 +279,17 @@
         /* Butang RENEW */
         .btn-renew-acc {
             background-color: #FEF3C7; color: #B45309; border: 1.5px solid #FCD34D;
-            padding: 6px 12px; border-radius: 9px; font-size: 11px; font-weight: 800;
+            padding: 6px 14px; border-radius: 16px; font-size: 11.5px; font-weight: 800;
             cursor: pointer; letter-spacing: 0.3px; white-space: nowrap;
             display: inline-flex; align-items: center; gap: 5px;
             transition: all 0.15s ease;
         }
         .btn-renew-acc:hover { background-color: #D97706; color: #FFFFFF; border-color: #D97706; }
+        .btn-renew-acc:disabled,
+        .btn-renew-acc:disabled:hover {
+            background-color: #E2E8F0; color: #94A3B8; border-color: #CBD5E1;
+            cursor: not-allowed; opacity: 0.78;
+        }
 
         /* Modal Popup */
         .vc-modal-overlay {
@@ -405,18 +408,49 @@
                 for (Map.Entry<String, List<CompanyPackage>> entry : groupedPackages.entrySet()) {
                     String pkgTitle = entry.getKey();
                     List<CompanyPackage> accList = entry.getValue();
-                    String pkgIdVal = accList.isEmpty() ? "" : (accList.get(0).getPackageID() != null ? accList.get(0).getPackageID() : "");
-                    String nextCode = suggestNextAccCode(accList);
-                    String defaultStart = accList.isEmpty() || accList.get(0).getStartDate() == null ? todayIso : accList.get(0).getStartDate();
-                    String defaultExpiry = accList.isEmpty() || accList.get(0).getExpiryDate() == null ? nextYearIso : accList.get(0).getExpiryDate();
+                    CompanyPackage firstCp = accList.isEmpty() ? null : accList.get(0);
+
+                    String pkgIdVal      = (firstCp != null && firstCp.getPackageID() != null) ? firstCp.getPackageID() : "";
+                    String firstCpId     = (firstCp != null && firstCp.getCompanyPackageID() != null) ? firstCp.getCompanyPackageID() : "";
+                    String nextCode      = suggestNextAccCode(accList);
+                    String defaultStart  = (firstCp != null && firstCp.getStartDate() != null) ? firstCp.getStartDate() : todayIso;
+                    String defaultExpiry = (firstCp != null && firstCp.getExpiryDate() != null) ? firstCp.getExpiryDate() : nextYearIso;
+
+                    long daysLeft        = getDaysUntilExpiry(defaultExpiry);
+                    boolean isExpired    = daysLeft < 0;
+                    boolean isSoon       = !isExpired && daysLeft <= 7; // Tinggal seminggu
+                    boolean canRenew     = daysLeft <= 7;               // Boleh tekan bila <= 7 hari
+                    String dateCls       = isExpired ? "date-expired" : (isSoon ? "date-soon" : "");
             %>
             <div class="vc-pkg-card">
                 <div class="vc-pkg-top">
                     <div>
                         <h4 class="vc-pkg-title"><%= escHtml(pkgTitle) %></h4>
-                        <span class="vc-pkg-count"><%= accList.size() %> Account<%= accList.size() > 1 ? "s" : "" %></span>
+                        <div class="vc-pkg-meta">
+                            <span class="vc-pkg-count"><%= accList.size() %> Account<%= accList.size() > 1 ? "s" : "" %></span>
+                            <span class="vc-pkg-date <%= dateCls %>">
+                                <i class="fa-regular fa-calendar"></i>
+                                <%= formatDate(defaultStart) %> – <%= formatDate(defaultExpiry) %>
+                            </span>
+                            <% if (isExpired) { %>
+                                <span class="status-pill status-expired">
+                                    <i class="fa-solid fa-triangle-exclamation"></i> Expired! Please notify customer to renew
+                                </span>
+                            <% } else if (isSoon) { %>
+                                <span class="status-pill status-expiring">
+                                    <i class="fa-solid fa-clock"></i> Expiring in <%= daysLeft %> day<%= daysLeft == 1 ? "" : "s" %> — inform customer to renew
+                                </span>
+                            <% } %>
+                        </div>
                     </div>
+
                     <div class="vc-pkg-actions">
+                        <button type="button"
+                                class="btn-renew-acc"
+                                <%= canRenew ? "" : "disabled title='Available when 7 days or less remain before expiry'" %>
+                                onclick="openRenewModal('<%= escJs(firstCpId) %>', '<%= escJs(pkgTitle) %>', '<%= escJs(todayIso) %>', '<%= escJs(nextYearIso) %>')">
+                            <i class="fa-solid fa-rotate-right"></i> RENEW
+                        </button>
                         <button type="button"
                                 class="btn-add-acc-outline"
                                 onclick="openAddAccountModal('<%= escJs(pkgIdVal) %>', '<%= escJs(pkgTitle) %>', '<%= escJs(nextCode) %>', '<%= escJs(defaultStart) %>', '<%= escJs(defaultExpiry) %>')">
@@ -430,12 +464,9 @@
                     <table class="vc-acc-table">
                         <thead>
                             <tr>
-                                <th style="width: 12%;">Account Code</th>
-                                <th style="width: 12%;">Start Date</th>
-                                <th style="width: 20%;">Expiry Date</th>
-                                <th style="width: 13%;">Status</th>
+                                <th style="width: 22%;">Account Code</th>
+                                <th style="width: 20%;">Status</th>
                                 <th>Account Username</th>
-                                <th style="width: 11%; text-align: center;">Renewal</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -443,34 +474,13 @@
                             String accCode = cp.getCompAcc() != null ? cp.getCompAcc() : "-";
                             String accUser = cp.getAccUsername() != null ? cp.getAccUsername() : "";
                             boolean isAssigned = !accUser.trim().isEmpty();
-
-                            String rawStart  = cp.getStartDate() != null ? cp.getStartDate() : "";
-                            String rawExpiry = cp.getExpiryDate() != null ? cp.getExpiryDate() : "";
-                            long daysLeft    = getDaysUntilExpiry(rawExpiry);
-
-                            boolean isExpired      = daysLeft < 0;
-                            boolean isExpiringSoon = !isExpired && daysLeft <= 30;
-                            String rowClass        = isExpired ? "row-expired" : (isExpiringSoon ? "row-expiring" : "");
                         %>
-                            <tr class="<%= rowClass %>">
+                            <tr class="<%= isExpired ? "row-expired" : (isSoon ? "row-expiring" : "") %>">
                                 <td><strong><%= escHtml(accCode) %></strong></td>
-                                <td><%= formatDate(rawStart) %></td>
-                                <td style="<%= isExpired ? "color:#B91C1C; font-weight:800;" : (isExpiringSoon ? "color:#B45309; font-weight:800;" : "") %>">
-                                    <%= formatDate(rawExpiry) %>
-                                    <% if (isExpired) { %>
-                                        <span class="renew-notice-banner notice-expired">
-                                            <i class="fa-solid fa-triangle-exclamation"></i> Expired! Please notify customer to renew.
-                                        </span>
-                                    <% } else if (isExpiringSoon) { %>
-                                        <span class="renew-notice-banner notice-soon">
-                                            <i class="fa-solid fa-clock"></i> Expiring in <%= daysLeft %> day<%= daysLeft == 1 ? "" : "s" %> — please inform customer to renew!
-                                        </span>
-                                    <% } %>
-                                </td>
                                 <td>
                                     <% if (isExpired) { %>
                                         <span class="status-pill status-expired">Expired</span>
-                                    <% } else if (isExpiringSoon) { %>
+                                    <% } else if (isSoon) { %>
                                         <span class="status-pill status-expiring">Expiring Soon</span>
                                     <% } else { %>
                                         <span class="status-pill <%= isAssigned ? "status-assigned" : "status-pending" %>">
@@ -491,13 +501,6 @@
                                                required>
                                         <button type="submit" class="btn-save-user">SAVE</button>
                                     </form>
-                                </td>
-                                <td style="text-align: center;">
-                                    <button type="button"
-                                            class="btn-renew-acc"
-                                            onclick="openRenewModal('<%= escJs(cp.getCompanyPackageID()) %>', '<%= escJs(accCode) %>', '<%= escJs(todayIso) %>', '<%= escJs(nextYearIso) %>')">
-                                        <i class="fa-solid fa-rotate-right"></i> RENEW
-                                    </button>
                                 </td>
                             </tr>
                         <% } %>
@@ -562,11 +565,11 @@
         </div>
     </div>
 
-    <!-- MODAL POPUP 2: RENEW ACCOUNT (PILIH TARIKH MULA & TAMAT BAHARU) -->
+    <!-- MODAL POPUP 2: RENEW PACKAGE (PILIH TARIKH MULA & TAMAT BAHARU) -->
     <div class="vc-modal-overlay" id="renewAccountModal">
         <div class="vc-modal-box">
             <div class="vc-modal-header">
-                <h3 class="vc-modal-title">RENEW ACCOUNT</h3>
+                <h3 class="vc-modal-title">RENEW PACKAGE</h3>
                 <button type="button" class="vc-modal-close" onclick="closeRenewModal()">&times;</button>
             </div>
             <form action="${pageContext.request.contextPath}/CompanyServlet" method="post">
@@ -575,7 +578,7 @@
                 <input type="hidden" name="companyPackageID" id="renew-cp-id" value="">
 
                 <div class="vc-modal-field">
-                    <label>Account Code</label>
+                    <label>Software Package</label>
                     <input type="text" id="renew-acc-code" class="vc-modal-input" style="background:#F1F5F9; font-weight:700;" readonly>
                 </div>
 
@@ -614,10 +617,10 @@
             document.getElementById('addAccountModal').classList.remove('show');
         }
 
-        // Modal Renew Account
-        function openRenewModal(cpId, accCode, defaultStart, defaultExpiry) {
+        // Modal Renew Package
+        function openRenewModal(cpId, pkgTitle, defaultStart, defaultExpiry) {
             document.getElementById('renew-cp-id').value = cpId || '';
-            document.getElementById('renew-acc-code').value = accCode || '';
+            document.getElementById('renew-acc-code').value = pkgTitle || '';
             document.getElementById('renew-start-date').value = defaultStart || '';
             document.getElementById('renew-expiry-date').value = defaultExpiry || '';
             document.getElementById('renewAccountModal').classList.add('show');
