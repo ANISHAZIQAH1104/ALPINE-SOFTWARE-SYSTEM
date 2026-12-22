@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.List, java.time.LocalDate, java.time.temporal.ChronoUnit, model.Company, model.CompanyPackage" %>
+<%@ page import="java.util.*, java.lang.reflect.Method, java.time.LocalDate, java.time.temporal.ChronoUnit, model.Company, model.CompanyPackage" %>
 <%!
     private String escHtml(String text) {
         if (text == null) return "";
@@ -8,6 +8,21 @@
                    .replace(">", "&gt;")
                    .replace("\"", "&quot;")
                    .replace("'", "&#x27;");
+    }
+
+    // Helper selamat untuk baca getter status/ID tanpa buat JSP crash
+    private String getProp(Object obj, String... methodNames) {
+        if (obj == null) return "";
+        for (String name : methodNames) {
+            try {
+                Method m = obj.getClass().getMethod(name);
+                Object res = m.invoke(obj);
+                if (res != null && !res.toString().trim().isEmpty()) {
+                    return res.toString().trim();
+                }
+            } catch (Exception ignore) { }
+        }
+        return "";
     }
 
     // Kira baki hari sebelum tarikh tamat (negatif jika sudah expired)
@@ -19,6 +34,16 @@
             return ChronoUnit.DAYS.between(LocalDate.now(), expDate);
         } catch (Exception e) {
             return 9999;
+        }
+    }
+
+    private LocalDate parseExpiryDate(String rawExpiry) {
+        if (rawExpiry == null || rawExpiry.trim().isEmpty()) return null;
+        try {
+            String iso = rawExpiry.length() >= 10 ? rawExpiry.substring(0, 10) : rawExpiry.trim();
+            return LocalDate.parse(iso);
+        } catch (Exception e) {
+            return null;
         }
     }
 %>
@@ -112,22 +137,47 @@
             <% if (companyList.isEmpty()) { %>
                 <p style="color: #5A6599; font-weight: 600; padding: 16px;">No company records found.</p>
             <% } else {
+                LocalDate today = LocalDate.now();
                 for (Company c : companyList) {
                     boolean hasExpired = false;
                     boolean hasExpiringSoon = false;
-                    long minDaysLeft = 9999;
+                    long minDaysLeft = Long.MAX_VALUE;
+
+                    // Simpan tarikh tamat paling baharu bagi setiap pakej milik company ini
+                    Map<String, LocalDate> latestExpiryByPkg = new HashMap<>();
 
                     if (allCompPkgs != null) {
                         for (CompanyPackage cp : allCompPkgs) {
                             if (c.getCompID() != null && c.getCompID().equals(cp.getCompID())) {
-                                long d = getDaysUntilExpiry(cp.getExpiryDate());
-                                if (d < 0) {
-                                    hasExpired = true;
-                                } else if (d <= 7) {
-                                    hasExpiringSoon = true;
-                                    if (d < minDaysLeft) minDaysLeft = d;
+                                // 1. Abaikan jika status pakej sudah RENEWED / INACTIVE / REPLACED
+                                String cpStatus = getProp(cp, "getStatus", "getPackageStatus", "getRenewalStatus", "getCpStatus").toUpperCase();
+                                if (cpStatus.contains("RENEW") || "INACTIVE".equals(cpStatus) || "REPLACED".equals(cpStatus) || "ARCHIVED".equals(cpStatus)) {
+                                    continue;
+                                }
+
+                                LocalDate expDate = parseExpiryDate(cp.getExpiryDate());
+                                if (expDate == null) continue;
+
+                                // 2. Kumpulkan ikut packageID (supaya jika ada rekod renewal baru, tarikh lama diabaikan)
+                                String pkgKey = getProp(cp, "getPackageID", "getPackageId", "getPkgID", "getPackageName");
+                                if (pkgKey.isEmpty()) pkgKey = "DEFAULT_PKG";
+
+                                LocalDate prevLatest = latestExpiryByPkg.get(pkgKey);
+                                if (prevLatest == null || expDate.isAfter(prevLatest)) {
+                                    latestExpiryByPkg.put(pkgKey, expDate);
                                 }
                             }
+                        }
+                    }
+
+                    // Semak hanya tarikh tamat paling baharu bagi setiap pakej
+                    for (LocalDate latestExp : latestExpiryByPkg.values()) {
+                        long d = ChronoUnit.DAYS.between(today, latestExp);
+                        if (d < 0) {
+                            hasExpired = true;
+                        } else if (d <= 7) {
+                            hasExpiringSoon = true;
+                            if (d < minDaysLeft) minDaysLeft = d;
                         }
                     }
             %>
@@ -144,7 +194,12 @@
                         </div>
                     <% } else if (hasExpiringSoon) { %>
                         <div class="comp-renew-notice notice-soon">
-                            <i class="fa-solid fa-clock"></i> Expiring in <%= minDaysLeft %> day<%= minDaysLeft == 1 ? "" : "s" %> — notify customer to renew!
+                            <i class="fa-solid fa-clock"></i>
+                            <% if (minDaysLeft == 0) { %>
+                                Package expired soon (expires today) — notify customer to renew!
+                            <% } else { %>
+                                Package expired soon (in <%= minDaysLeft %> day<%= minDaysLeft == 1 ? "" : "s" %>) — notify customer to renew!
+                            <% } %>
                         </div>
                     <% } %>
                 </div>

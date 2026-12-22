@@ -22,7 +22,9 @@ public class DashboardDAO {
     }
 
     public int countActiveStaff() {
-        String sql = "SELECT COUNT(*) FROM \"User\" WHERE UPPER(userRole) <> 'INACTIVE'";
+        String sql = "SELECT COUNT(*) FROM \"User\" " +
+                     "WHERE UPPER(COALESCE(userRole, '')) <> 'INACTIVE' " +
+                     "  AND UPPER(COALESCE(userStatus, 'ACTIVE')) NOT IN ('INACTIVE', 'DEACTIVATED', 'DISABLED')";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {

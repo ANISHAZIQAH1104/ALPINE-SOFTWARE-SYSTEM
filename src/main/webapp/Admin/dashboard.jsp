@@ -190,7 +190,7 @@
 
                 <a href="${pageContext.request.contextPath}/StaffServlet" class="dash-kpi-card kpi-staff">
                     <div>
-                        <div class="dash-kpi-label">ACTIVE PERSONNEL</div>
+                        <div class="dash-kpi-label">ACTIVE USERS</div>
                         <div class="dash-kpi-value"><%= activeStaff %></div>
                     </div>
                     <div class="dash-kpi-icon"><i class="fa-solid fa-users"></i></div>
@@ -239,11 +239,10 @@
                     for (String[] row : srList) {
                         String rawId   = safeVal(row, 0, "0");
                         String dispId  = rawId.matches("\\d+") ? String.format("SR%03d", Integer.parseInt(rawId)) : rawId;
-                        String title   = safeVal(row, 1, "-");
-                        String staff   = safeVal(row, 2, "-");
-                        String status  = safeVal(row, 3, "PENDING").toUpperCase();
-                        String dtRaw   = safeVal(row, 4, "-");
-                        String dtDisp  = dtRaw.length() >= 10 ? dtRaw.substring(0, 10) : dtRaw;
+                        String dtDisp  = safeVal(row, 1, "-");
+                        String title   = safeVal(row, 3, "-");
+                        String staff   = safeVal(row, 4, "-");
+                        String status  = safeVal(row, 6, "PENDING").toUpperCase();
 
                         String badgeCss = "background-color:#FEF3C7; color:#B45309; border:1px solid #F59E0B;";
                         if ("IN PROCESS".equals(status)) {
