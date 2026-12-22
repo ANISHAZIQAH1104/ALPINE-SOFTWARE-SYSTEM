@@ -41,7 +41,7 @@ public String getProp(Object obj, String getterName) {
         return;
     }
 
-    // 2. Pastikan halaman sentiasa melalui CategoryServlet untuk data sebenar dari Heroku
+    // 2. Pastikan halaman sentiasa melalui CategoryServlet untuk data sebenar
     @SuppressWarnings("unchecked")
     List<Object> categoryList = (List<Object>) request.getAttribute("categoryList");
     if (categoryList == null) {
@@ -58,6 +58,15 @@ public String getProp(Object obj, String getterName) {
     <link rel="stylesheet" type="text/css" href="<%= ctx %>/css/companyPackage.css">
     <link rel="stylesheet" type="text/css" href="<%= ctx %>/css/category.css?v=<%= System.currentTimeMillis() %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* Matikan semua pergerakan box bila cursor sentuh (no hover jump/lift) */
+        .category-card,
+        .category-card:hover {
+            transform: none !important;
+            transition: none !important;
+            cursor: default !important;
+        }
+    </style>
 </head>
 <body>
 
@@ -72,7 +81,7 @@ public String getProp(Object obj, String getterName) {
         <div class="page-header-row" style="margin-bottom: 1.5rem;">
             <div>
                 <h1 class="page-title">CATEGORY MANAGEMENT</h1>
-                <p class="page-subtitle staff">Browse support request categories</p>
+                <p class="page-subtitle staff">Browse support request categories (View Only)</p>
             </div>
         </div>
 
@@ -111,10 +120,10 @@ public String getProp(Object obj, String getterName) {
             <% if (!categoryList.isEmpty()) {
                 int displayNo = 1;
                 for (Object cat : categoryList) {
-                    String cId = getProp(cat, "getCategoryID");     // ID sebenar Heroku (cth: 3, 34)
+                    String cId = getProp(cat, "getCategoryID");
                     String cName = getProp(cat, "getCategoryName");
                     String cDesc = getProp(cat, "getCategoryDesc");
-                    String badgeLabel = "CAT-" + (displayNo++);   // Label urutan kemas (CAT-1, CAT-2)
+                    String badgeLabel = "CAT-" + (displayNo++);
                     String searchAttr = (badgeLabel + " " + cId + " " + cName + " " + cDesc).toLowerCase();
             %>
                 <article class="category-card" data-search="<%= esc(searchAttr) %>">
@@ -160,7 +169,7 @@ public String getProp(Object obj, String getterName) {
     </div>
 </main>
 
-<!-- CATEGORY DETAILS MODAL -->
+<!-- CATEGORY DETAILS MODAL (VIEW ONLY) -->
 <div id="detailModal" class="modal-backdrop hidden" onclick="handleBackdropClick(event)">
     <div class="modal-card view-fade" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-header">

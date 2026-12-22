@@ -8,6 +8,36 @@
         return fallback;
     }
 
+    private String safeSessionStr(HttpSession session, String... keys) {
+        if (session == null) return "";
+        for (String key : keys) {
+            Object val = session.getAttribute(key);
+            if (val != null && !val.toString().trim().isEmpty()) {
+                return val.toString().trim();
+            }
+        }
+        return "";
+    }
+
+    private boolean isAssignedToStaff(String assignedVal, List<String> staffIdentifiers) {
+        if (assignedVal == null || assignedVal.trim().isEmpty()) return false;
+        String cleanAssigned = assignedVal.trim().toLowerCase();
+
+        for (String id : staffIdentifiers) {
+            if (id == null || id.trim().isEmpty()) continue;
+            String cleanId = id.trim().toLowerCase();
+
+            // 1. Padanan tepat (username / staffId / nama penuh)
+            if (cleanAssigned.equals(cleanId)) return true;
+
+            // 2. Padanan separa (contoh: assignedVal = "STF001 - Ali" atau "Ali bin Abu" vs username "Ali")
+            if (cleanId.length() >= 3 && (cleanAssigned.contains(cleanId) || cleanId.contains(cleanAssigned))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private String escHtml(String text) {
         if (text == null) return "";
         return text.replace("&", "&amp;")
@@ -18,18 +48,30 @@
     }
 %>
 <%
-    String loggedStaff = (session != null) ? (String) session.getAttribute("username") : null;
-    if (loggedStaff == null || loggedStaff.trim().isEmpty()) {
+    String loggedStaff = safeSessionStr(session, "username", "staffName", "fullName", "name");
+    if (loggedStaff.isEmpty()) {
         response.sendRedirect(request.getContextPath() + "/login.jsp");
         return;
     }
 
+    // Kumpulkan semua identifier staf daripada session supaya padanan tidak gagal
+    List<String> staffIdentifiers = new ArrayList<>();
+    for (String key : new String[]{"username", "staffId", "staffID", "userId", "staffName", "fullName", "name"}) {
+        Object val = session.getAttribute(key);
+        if (val != null) {
+            String s = val.toString().trim();
+            if (!s.isEmpty() && !staffIdentifiers.contains(s)) {
+                staffIdentifiers.add(s);
+            }
+        }
+    }
+
     // Pastikan sentiasa melalui DashboardServlet supaya data pangkalan data terkini dimuatkan
     @SuppressWarnings("unchecked")
-    List<String[]> srList = (List<String[]>) request.getAttribute("recentSrList");
+    List<String[]> srList = (List<String[]>) request.getAttribute("serviceRequestList");
     if (srList == null) {
         @SuppressWarnings("unchecked")
-        List<String[]> altList = (List<String[]>) request.getAttribute("serviceRequestList");
+        List<String[]> altList = (List<String[]>) request.getAttribute("recentSrList");
         if (altList == null) {
             response.sendRedirect(request.getContextPath() + "/DashboardServlet");
             return;
@@ -39,32 +81,34 @@
 
     LocalDate today = LocalDate.now();
     String todayDisplay = today.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    String todayIso     = today.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
     String todayHeader  = today.format(DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale.ENGLISH));
 
     List<String[]> myTasks = new ArrayList<>();
     int dueTodayCount  = 0;
     int followUpCount  = 0;
-    int inProcessCount = 0;
+    int activeCount    = 0;
     int completedCount = 0;
 
     for (String[] sr : srList) {
         String assignedStaff = safeVal(sr, 4, "");
-        if (loggedStaff.equalsIgnoreCase(assignedStaff)) {
+        if (isAssignedToStaff(assignedStaff, staffIdentifiers)) {
             myTasks.add(sr);
+            String reqTypeVal = safeVal(sr, 5, "NEW REQUEST").toUpperCase();
             String statusVal  = safeVal(sr, 6, "PENDING").toUpperCase();
             String dueDateVal = safeVal(sr, 9, safeVal(sr, 1, ""));
 
             if ("COMPLETED".equals(statusVal)) {
                 completedCount++;
             } else {
-                if (todayDisplay.equals(dueDateVal)) {
+                // Semua task yang belum COMPLETED dikira sebagai Active Tasks
+                activeCount++;
+
+                if (todayDisplay.equals(dueDateVal) || todayIso.equals(dueDateVal)) {
                     dueTodayCount++;
                 }
-                if ("FOLLOW UP".equals(statusVal) || "FOLLOW-UP".equals(statusVal)) {
+                if ("FOLLOW UP".equals(statusVal) || "FOLLOW-UP".equals(statusVal) || reqTypeVal.contains("FOLLOW")) {
                     followUpCount++;
-                }
-                if ("IN PROCESS".equals(statusVal) || "PENDING".equals(statusVal)) {
-                    inProcessCount++;
                 }
             }
         }
@@ -120,7 +164,7 @@
                 <div class="kpi-card" onclick="filterDailyTasks('ACTIVE')" style="cursor: pointer;" title="Click to view all active tasks">
                     <div>
                         <span class="kpi-label">Active Tasks</span>
-                        <span class="kpi-num"><%= inProcessCount %></span>
+                        <span class="kpi-num"><%= activeCount %></span>
                     </div>
                     <div class="kpi-icon"><i class="fa-solid fa-list-check"></i></div>
                 </div>
@@ -177,8 +221,10 @@
                         if (isCompleted) continue;
 
                         activeShown++;
-                        boolean isDueToday  = todayDisplay.equals(dueDateVal);
-                        boolean isFollowRow = "FOLLOW-UP REQUEST".equalsIgnoreCase(reqTypeVal) || "FOLLOW UP".equalsIgnoreCase(statusVal);
+                        boolean isDueToday  = todayDisplay.equals(dueDateVal) || todayIso.equals(dueDateVal);
+                        boolean isFollowRow = reqTypeVal.toUpperCase().contains("FOLLOW")
+                                           || "FOLLOW UP".equalsIgnoreCase(statusVal)
+                                           || "FOLLOW-UP".equalsIgnoreCase(statusVal);
 
                         String badgeCss = "background-color: #FEF3C7; color: #B45309; border: 1px solid #F59E0B;";
                         if ("IN PROCESS".equalsIgnoreCase(statusVal)) badgeCss = "background-color: #DBEAFE; color: #1D4ED8; border: 1px solid #3B82F6;";

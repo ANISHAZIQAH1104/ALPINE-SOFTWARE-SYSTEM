@@ -8,6 +8,32 @@
         return fallback;
     }
 
+    private String safeSessionStr(HttpSession session, String... keys) {
+        if (session == null) return "";
+        for (String key : keys) {
+            Object val = session.getAttribute(key);
+            if (val != null && !val.toString().trim().isEmpty()) {
+                return val.toString().trim();
+            }
+        }
+        return "";
+    }
+
+    private boolean isAssignedToStaff(String assignedVal, List<String> staffIdentifiers) {
+        if (assignedVal == null || assignedVal.trim().isEmpty()) return false;
+        String cleanAssigned = assignedVal.trim().toLowerCase();
+
+        for (String id : staffIdentifiers) {
+            if (id == null || id.trim().isEmpty()) continue;
+            String cleanId = id.trim().toLowerCase();
+            if (cleanAssigned.equals(cleanId)) return true;
+            if (cleanId.length() >= 3 && (cleanAssigned.contains(cleanId) || cleanId.contains(cleanAssigned))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private String escHtml(String text) {
         if (text == null) return "";
         return text.replace("&", "&amp;")
@@ -20,50 +46,36 @@
 <%
     request.setCharacterEncoding("UTF-8");
 
-    String loggedStaff = (String) session.getAttribute("username");
-    if (loggedStaff == null || loggedStaff.trim().isEmpty()) {
-        loggedStaff = "STAFF_CHAQI";
+    String loggedStaff = safeSessionStr(session, "username", "staffName", "fullName", "name");
+    if (loggedStaff.isEmpty()) {
+        response.sendRedirect(request.getContextPath() + "/login.jsp");
+        return;
     }
 
- 	//dummy data
-    @SuppressWarnings("unchecked")
-    List<String[]> srList = (List<String[]>) session.getAttribute("serviceRequestList");
-
-    boolean needsReset = (srList == null || srList.isEmpty() || srList.get(0) == null || srList.get(0).length < 20);
-    if (needsReset) {
-        srList = new ArrayList<>();
-        srList.add(new String[]{"SR001", "21/07/2026", "2026-07-21", "INSTALLATION SQL ACCOUNTING", "STAFF_CHAQI", "NEW REQUEST", "IN PROCESS", "ABC Sdn Bhd", "New installation for 5 user terminals at client HQ.", "21/07/2026", "", "", "SQL ACCOUNT", "ACC001 - admin_abc", "019-2404247", "client_floorplan.pdf", "Medium", "", "", ""});
-        srList.add(new String[]{"SR008", "22/07/2026", "2026-07-22", "INSTALLATION SQL ACCOUNTING", "STAFF_CHAQI", "FOLLOW-UP REQUEST", "FOLLOW UP", "ABC Sdn Bhd", "New installation for 5 user terminals at client HQ.", "24/07/2026", "", "", "SQL ACCOUNT", "ACC001 - admin_abc", "019-2404247", "sst_mapping_note.pdf", "High", "SR001", "1", "Client requested additional SST tax mapping and receipt printer setup."});
-        srList.add(new String[]{"SR002", "20/07/2026", "2026-07-20", "INSTALLATION SQL ACCOUNTING", "STAFF_MAIRA", "NEW REQUEST", "PENDING", "TechNova Sdn Bhd", "Setup SQL Accounting server and client workstation.", "21/07/2026", "", "", "SQL ACCOUNT", "ACC002 - finance_abc", "012-3456789", "network_layout.pdf", "High", "", "", ""});
-        srList.add(new String[]{"SR003", "16/07/2026", "2026-07-16", "INSTALLATION SQL ACCOUNTING", "STAFF_IMAN", "NEW REQUEST", "IN PROCESS", "Maju Jaya Trading", "Database migration and module activation.", "17/07/2026", "", "", "SQL PAYROLL", "ACC003 - hq_user01", "013-8899001", "db_backup.zip", "Medium", "", "", ""});
-        srList.add(new String[]{"SR004", "16/07/2026", "2026-07-16", "INSTALLATION SQL ACCOUNTING", "STAFF_ANIS", "NEW REQUEST", "PENDING", "Bintang Enterprise", "Initial installation and user account setup.", "18/07/2026", "", "", "SQL ACCOUNT", "ACC001 - admin_abc", "017-5544332", "No file attached", "Low", "", "", ""});
-        srList.add(new String[]{"SR005", "16/07/2026", "2026-07-16", "INSTALLATION SQL ACCOUNTING", "STAFF_HAJAR", "NEW REQUEST", "COMPLETED", "Sinaran Global", "Module setup and user training.", "16/07/2026", "training_signoff.pdf", "Training completed for 4 staff.", "SQL ACCOUNT", "ACC002 - finance_abc", "019-7788990", "No file attached", "Medium", "", "", ""});
-        srList.add(new String[]{"SR006", "15/07/2026", "2026-07-15", "INSTALLATION SQL ACCOUNTING", "ADMIN_NATRA", "FOLLOW-UP REQUEST", "FOLLOW UP", "ABC Sdn Bhd", "Follow-up SST tax code configuration & printer alignment.", "20/07/2026", "", "", "SQL ACCOUNT", "ACC001 - admin_abc", "019-2404247", "sst_error_screen.png", "High", "SR001", "1", "Client requested additional SST tax mapping after initial setup."});
-        srList.add(new String[]{"SR007", "10/07/2026", "2026-07-10", "INSTALLATION SQL ACCOUNTING", "STAFF_ABU", "NEW REQUEST", "COMPLETED", "Kencana Logistics", "Installed SQL Accounting & backup scheduler.", "12/07/2026", "install_proof.jpg", "All terminals tested.", "Alpine Inventory System", "ACC003 - hq_user01", "011-2233445", "No file attached", "Medium", "", "", ""});
-        session.setAttribute("serviceRequestList", srList);
-    }
-
-    String toastMsg = null;
-
-    
-    if ("POST".equalsIgnoreCase(request.getMethod()) && "staffUpdateSR".equals(request.getParameter("action"))) {
-        String targetId  = request.getParameter("srId");
-        String updStatus = request.getParameter("status");
-        String updRemark = request.getParameter("completionRemark");
-        String updProof  = request.getParameter("proofFileName");
-
-        for (int i = 0; i < srList.size(); i++) {
-            String[] item = Arrays.copyOf(srList.get(i), 20);
-            if (targetId != null && targetId.equals(item[0])) {
-                if (updStatus != null && !updStatus.trim().isEmpty()) item[6] = updStatus.trim();
-                if (updProof != null && !updProof.trim().isEmpty()) item[10] = updProof.trim();
-                if (updRemark != null && !updRemark.trim().isEmpty()) item[11] = updRemark.trim();
-                srList.set(i, item);
-                toastMsg = "Task " + targetId + " status updated to " + item[6] + ".";
-                break;
+    // Kumpulkan semua identifier staf daripada session
+    List<String> staffIdentifiers = new ArrayList<>();
+    for (String key : new String[]{"username", "staffId", "staffID", "userId", "staffName", "fullName", "name"}) {
+        Object val = session.getAttribute(key);
+        if (val != null) {
+            String s = val.toString().trim();
+            if (!s.isEmpty() && !staffIdentifiers.contains(s)) {
+                staffIdentifiers.add(s);
             }
         }
-        session.setAttribute("serviceRequestList", srList);
+    }
+
+    // Ambil data sebenar dari ServiceRequestServlet (tiada dummy data)
+    @SuppressWarnings("unchecked")
+    List<String[]> srList = (List<String[]>) request.getAttribute("serviceRequestList");
+    if (srList == null) {
+        response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
+        return;
+    }
+
+    String toastMsg = (String) request.getAttribute("toastMsg");
+    if (toastMsg == null) {
+        toastMsg = (String) session.getAttribute("toastMsg");
+        session.removeAttribute("toastMsg");
     }
 %>
 <!DOCTYPE html>
@@ -83,7 +95,6 @@
 
     <main class="main-content">
 
-        <!-- Header & Penunjuk Staf Semasa -->
         <div style="max-width: 1050px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
             <h1 class="page-title" style="margin-bottom: 0;">MY SERVICE REQUEST</h1>
             <div style="background-color: #C7D2FE; color: #292678; padding: 8px 18px; border-radius: 20px; font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px;">
@@ -92,18 +103,16 @@
             </div>
         </div>
 
-        <% if (toastMsg != null) { %>
+        <% if (toastMsg != null && !toastMsg.trim().isEmpty()) { %>
             <div style="max-width: 1050px; background-color: #DCFCE7; border: 1.5px solid #22C55E; color: #15803D; padding: 12px 20px; border-radius: 16px; font-size: 13px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 10px;">
                 <i class="fa-solid fa-circle-check" style="font-size: 16px;"></i>
                 <span><%= escHtml(toastMsg) %></span>
             </div>
         <% } %>
 
-     
         <div class="sr-top-bar">
             <div class="sr-filters-area">
                 <div class="sr-filter-row">
-                
                     <div class="sr-pill" style="background-color: #292678; color: #FFFFFF;">
                         <i class="fa-solid fa-list-check" style="color: #FFFFFF;"></i>
                         <select id="viewScopeFilter" onchange="filterStaffRequests()" style="color: #FFFFFF; font-weight: 700;">
@@ -112,7 +121,6 @@
                         </select>
                     </div>
 
-               
                     <div class="sr-pill">
                         <i class="fa-solid fa-filter"></i>
                         <select id="statusFilter" onchange="filterStaffRequests()">
@@ -124,7 +132,7 @@
                         </select>
                     </div>
 
-                    <button type="button" id="resetFilterBtn" onclick="resetStaffFilters()" 
+                    <button type="button" id="resetFilterBtn" onclick="resetStaffFilters()"
                             style="display: none; align-items: center; gap: 6px; background: transparent; border: 1.5px solid #292678; color: #292678; padding: 7px 16px; border-radius: 20px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
                         <i class="fa-solid fa-rotate-left"></i> RESET FILTER
                     </button>
@@ -140,17 +148,17 @@
 
                     <div class="sr-pill sr-search-pill">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" id="searchInput" onkeyup="filterStaffRequests()" placeholder="Search title, due date, or request type...">
+                        <input type="text" id="searchInput" onkeyup="filterStaffRequests()" placeholder="Search title, staff, due date, or request type...">
                     </div>
                 </div>
             </div>
         </div>
 
-      
         <div class="sr-list-container" id="staffRequestList">
-            <div class="sr-grid-row sr-header-row" style="grid-template-columns: 110px 1.8fr 120px 1.2fr 130px 125px;">
+            <div class="sr-grid-row sr-header-row" style="grid-template-columns: 105px 1.6fr 125px 110px 1.1fr 120px 140px;">
                 <span>DATE</span>
                 <span>TITLE</span>
+                <span>ASSIGNED TO</span>
                 <span>DUE DATE</span>
                 <span>REQUEST TYPE</span>
                 <span>STATUS</span>
@@ -158,11 +166,19 @@
             </div>
 
             <% for (String[] sr : srList) {
-                String srIdVal        = safeVal(sr, 0, "SR001");
+                String srIdVal        = safeVal(sr, 0, "-");
+                String reqDateDisplay = safeVal(sr, 1, "-");
+                String reqDateIso     = safeVal(sr, 2, "");
+                String titleVal       = safeVal(sr, 3, "-");
+                String assignedStaff  = safeVal(sr, 4, "-");
                 String reqTypeVal     = safeVal(sr, 5, "NEW REQUEST");
                 String statusVal      = safeVal(sr, 6, "PENDING");
-                String dueDateVal     = safeVal(sr, 9, safeVal(sr, 1, "21/07/2026"));
-                boolean isFollowRow   = "FOLLOW-UP REQUEST".equalsIgnoreCase(reqTypeVal) || "FOLLOW UP".equalsIgnoreCase(statusVal);
+                String dueDateVal     = safeVal(sr, 9, reqDateDisplay);
+
+                boolean isMine        = isAssignedToStaff(assignedStaff, staffIdentifiers);
+                boolean isFollowRow   = reqTypeVal.toUpperCase().contains("FOLLOW")
+                                      || "FOLLOW UP".equalsIgnoreCase(statusVal)
+                                      || "FOLLOW-UP".equalsIgnoreCase(statusVal);
 
                 String badgeClass     = "status-pending";
                 String inlineBadgeCss = "background-color: #FEF3C7; color: #B45309; border: 1px solid #F59E0B;";
@@ -178,32 +194,36 @@
                     inlineBadgeCss = "background-color: #FEE2E2; color: #B91C1C; border: 1.5px solid #EF4444;";
                 }
 
-                String encodedId      = URLEncoder.encode(srIdVal, "UTF-8");
+                String encodedId = URLEncoder.encode(srIdVal, "UTF-8");
+                String actionUrl = request.getContextPath()
+                                 + "/ServiceRequestServlet?action=view&id=" + encodedId
+                                 + "&mode=" + (isMine ? "edit" : "readonly");
             %>
             <div class="sr-grid-row sr-data-row"
-                 style="grid-template-columns: 110px 1.8fr 120px 1.2fr 130px 125px;"
+                 style="grid-template-columns: 105px 1.6fr 125px 110px 1.1fr 120px 140px;"
                  data-id="<%= escHtml(srIdVal) %>"
-                 data-date="<%= escHtml(safeVal(sr, 2, "2026-07-21")) %>"
+                 data-date="<%= escHtml(reqDateIso) %>"
                  data-status="<%= escHtml(statusVal.toUpperCase()) %>"
-                 data-staff="<%= escHtml(safeVal(sr, 4, "STAFF_CHAQI")) %>">
-                <span><%= escHtml(safeVal(sr, 1, "21/07/2026")) %></span>
-                <span class="sr-title-cell"><%= escHtml(safeVal(sr, 3, "INSTALLATION SQL ACCOUNTING")) %></span>
+                 data-mine="<%= isMine %>">
+                <span><%= escHtml(reqDateDisplay) %></span>
+                <span class="sr-title-cell"><%= escHtml(titleVal) %></span>
+                <span style="font-size: 12px; font-weight: <%= isMine ? "700" : "500" %>; color: <%= isMine ? "#292678" : "#6B7280" %>;">
+                    <%= escHtml(assignedStaff) %>
+                </span>
                 <span style="font-weight: 600; color: #292678;"><%= escHtml(dueDateVal) %></span>
 
-            
                 <span>
                     <% if (isFollowRow) { %>
                         <span style="display: inline-block; background-color: rgba(255, 255, 255, 0.78); color: #B91C1C; border: 1px solid rgba(185, 28, 28, 0.35); padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; white-space: nowrap;">
-                            FOLLOW-UP REQUEST
+                            <%= escHtml(reqTypeVal) %>
                         </span>
                     <% } else { %>
                         <span style="display: inline-block; background-color: rgba(255, 255, 255, 0.65); color: #292678; border: 1px solid rgba(41, 38, 120, 0.25); padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap;">
-                            NEW REQUEST
+                            <%= escHtml(reqTypeVal) %>
                         </span>
                     <% } %>
                 </span>
 
-             
                 <span>
                     <span class="sr-status <%= badgeClass %>" style="<%= inlineBadgeCss %> white-space: nowrap;">
                         <%= escHtml(statusVal) %>
@@ -211,20 +231,26 @@
                 </span>
 
                 <div style="text-align: right;">
-                    <a href="${pageContext.request.contextPath}/Staff/viewServiceRequest.jsp?id=<%= encodedId %>" class="btn-view-details">VIEW DETAILS</a>
+                    <% if (isMine) { %>
+                        <a href="<%= actionUrl %>" class="btn-view-details" style="background-color: #292678; color: #FFFFFF;">
+                            <i class="fa-solid fa-pen-to-square"></i> UPDATE
+                        </a>
+                    <% } else { %>
+                        <a href="<%= actionUrl %>" class="btn-view-details" style="background-color: #E5E7EB; color: #374151;">
+                            <i class="fa-solid fa-eye"></i> VIEW ONLY
+                        </a>
+                    <% } %>
                 </div>
             </div>
             <% } %>
 
             <div class="sr-empty-msg" id="emptyMessage">
-                No assigned service requests match your current filter criteria.
+                No service requests match your current filter criteria.
             </div>
         </div>
     </main>
 
     <script>
-        const currentStaffUser = "<%= escHtml(loggedStaff) %>";
-
         function resetStaffFilters() {
             document.getElementById("viewScopeFilter").value = "MINE";
             document.getElementById("statusFilter").value = "ALL";
@@ -251,14 +277,14 @@
                 const rowId     = (row.getAttribute("data-id") || "").toLowerCase();
                 const rowStatus = row.getAttribute("data-status") || "";
                 const rowDate   = row.getAttribute("data-date") || "";
-                const rowStaff  = row.getAttribute("data-staff") || "";
+                const isMine    = row.getAttribute("data-mine") === "true";
                 const rowText   = row.innerText.toLowerCase();
 
-                const matchScope  = (scopeVal === "ALL" || rowStaff.toUpperCase() === currentStaffUser.toUpperCase());
+                const matchScope  = (scopeVal === "ALL" || isMine);
                 const matchStatus = (statusVal === "ALL" || rowStatus === statusVal);
                 const matchSearch = (rowText.includes(searchVal) || rowId.includes(searchVal));
-                const matchStart  = (!startDate || rowDate >= startDate);
-                const matchEnd    = (!endDate || rowDate <= endDate);
+                const matchStart  = (!startDate || (rowDate && rowDate >= startDate));
+                const matchEnd    = (!endDate || (rowDate && rowDate <= endDate));
 
                 if (matchScope && matchStatus && matchSearch && matchStart && matchEnd) {
                     row.style.display = "grid";
@@ -271,7 +297,6 @@
             document.getElementById("emptyMessage").style.display = (visibleCount === 0) ? "block" : "none";
         }
 
-       
         window.addEventListener("DOMContentLoaded", filterStaffRequests);
     </script>
 

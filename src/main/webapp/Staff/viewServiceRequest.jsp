@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.lang.reflect.Method, model.ServiceRequest" %>
+<%@ page import="java.lang.reflect.Method, java.util.*, java.net.URLEncoder" %>
 <%!
     private String escHtml(String text) {
         if (text == null) return "";
@@ -20,6 +20,34 @@
         return iso;
     }
 
+    private String safeSessionStr(HttpSession session, String... keys) {
+        if (session == null) return "";
+        for (String key : keys) {
+            Object val = session.getAttribute(key);
+            if (val != null && !val.toString().trim().isEmpty()) {
+                return val.toString().trim();
+            }
+        }
+        return "";
+    }
+
+    private boolean isAssignedToStaff(String assignedVal, List<String> staffIdentifiers) {
+        if (assignedVal == null || assignedVal.trim().isEmpty() || "-".equals(assignedVal.trim())) {
+            return false;
+        }
+        String cleanAssigned = assignedVal.trim().toLowerCase();
+
+        for (String id : staffIdentifiers) {
+            if (id == null || id.trim().isEmpty()) continue;
+            String cleanId = id.trim().toLowerCase();
+            if (cleanAssigned.equals(cleanId)) return true;
+            if (cleanId.length() >= 3 && (cleanAssigned.contains(cleanId) || cleanId.contains(cleanAssigned))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Helper selamat: cuba beberapa kemungkinan nama getter tanpa buat JSP crash
     private String getProp(Object obj, String... methodNames) {
         if (obj == null) return "";
@@ -38,11 +66,22 @@
 <%
     request.setCharacterEncoding("UTF-8");
 
-    String loggedStaff = (String) session.getAttribute("username");
-    String loggedUserId = session.getAttribute("userID") != null ? String.valueOf(session.getAttribute("userID")) : "";
-    if (loggedStaff == null || loggedStaff.trim().isEmpty()) {
+    String loggedStaff = safeSessionStr(session, "username", "staffName", "fullName", "name");
+    if (loggedStaff.isEmpty()) {
         response.sendRedirect(request.getContextPath() + "/login.jsp");
         return;
+    }
+
+    // Kumpulkan semua identifier staf daripada session
+    List<String> staffIdentifiers = new ArrayList<>();
+    for (String key : new String[]{"username", "userID", "userId", "staffId", "staffID", "staffName", "fullName", "name"}) {
+        Object val = session.getAttribute(key);
+        if (val != null) {
+            String s = val.toString().trim();
+            if (!s.isEmpty() && !staffIdentifiers.contains(s)) {
+                staffIdentifiers.add(s);
+            }
+        }
     }
 
     // Cuba ambil objek ServiceRequest daripada pelbagai nama attribute yang biasa digunakan
@@ -56,7 +95,7 @@
             idParam = request.getParameter("srId");
         }
         if (idParam != null && !idParam.trim().isEmpty()) {
-            response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet?action=view&id=" + escHtml(idParam.trim()));
+            response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet?action=view&id=" + URLEncoder.encode(idParam.trim(), "UTF-8"));
         } else {
             response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
         }
@@ -97,12 +136,18 @@
     String completionRemark = getProp(sr, "getCompletionRemark", "getStaffRemark");
 
     String toastMessage = request.getParameter("msg");
+    if (toastMessage == null || toastMessage.trim().isEmpty()) {
+        toastMessage = (String) request.getAttribute("toastMsg");
+    }
 
-    boolean isMyTask    = assignedStaff.equalsIgnoreCase(loggedStaff)
-                          || (!loggedUserId.isEmpty() && assignedStaff.equalsIgnoreCase(loggedUserId));
+    // Semak hak akses: mesti task sendiri & bukan dalam mod readonly
+    String modeParam    = request.getParameter("mode");
+    boolean forceRead   = "readonly".equalsIgnoreCase(modeParam);
+    boolean isMyTask    = !forceRead && isAssignedToStaff(assignedStaff, staffIdentifiers);
+
     boolean isPending   = "PENDING".equalsIgnoreCase(reqStatus);
     boolean isInProcess = "IN PROCESS".equalsIgnoreCase(reqStatus);
-    boolean isFollowUp  = reqStatus.toUpperCase().contains("FOLLOW");
+    boolean isFollowUp  = reqStatus.toUpperCase().contains("FOLLOW") || reqType.toUpperCase().contains("FOLLOW");
     boolean isCompleted = "COMPLETED".equalsIgnoreCase(reqStatus);
 
     String badgeClass = "status-pending";
@@ -174,10 +219,10 @@
 
             <hr style="border:0; border-top:1px solid #A5B4FC; margin:20px 0;">
 
-            <% if (!isMyTask) { %>
+            <% if (!isMyTask && !isCompleted) { %>
                 <!-- PAPARAN READ-ONLY JIKA BUKAN TUGASAN STAFF INI -->
                 <div style="background-color: rgba(255,255,255,0.65); padding: 14px 18px; border-radius: 16px; font-size: 13px; color: #292678; font-weight: 600;">
-                    <i class="fa-solid fa-lock"></i> Read-Only Mode: This task belongs to <strong><%= escHtml(assignedStaff) %></strong>.
+                    <i class="fa-solid fa-lock"></i> Read-Only Mode: This task belongs to <strong><%= escHtml(assignedStaff) %></strong>. You can only view details.
                 </div>
 
             <% } else if (isPending) { %>
