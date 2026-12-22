@@ -1,11 +1,48 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*, java.net.URLEncoder" %>
+<%@ page import="java.util.*, java.net.URLEncoder, java.lang.reflect.Method" %>
 <%!
     private String safeVal(String[] arr, int idx, String fallback) {
         if (arr != null && idx >= 0 && idx < arr.length && arr[idx] != null && !arr[idx].trim().isEmpty()) {
             return arr[idx].trim();
         }
         return fallback;
+    }
+
+    private String getProp(Object obj, String... methodNames) {
+        if (obj == null) return "";
+        for (String name : methodNames) {
+            try {
+                Method m = obj.getClass().getMethod(name);
+                Object res = m.invoke(obj);
+                if (res != null && !res.toString().trim().isEmpty()) {
+                    return res.toString().trim();
+                }
+            } catch (Exception ignore) { }
+        }
+        return "";
+    }
+
+    private String formatDate(String rawDate) {
+        if (rawDate == null || rawDate.trim().isEmpty()) return "-";
+        String iso = rawDate.length() >= 10 ? rawDate.substring(0, 10) : rawDate;
+        if (iso.contains("-")) {
+            String[] p = iso.split("-");
+            if (p.length == 3) return p[2] + "/" + p[1] + "/" + p[0];
+        }
+        return iso;
+    }
+
+    private String toIsoDate(String rawDate) {
+        if (rawDate == null || rawDate.trim().isEmpty()) return "";
+        String d = rawDate.trim();
+        if (d.length() >= 10 && d.charAt(4) == '-') {
+            return d.substring(0, 10);
+        }
+        if (d.contains("/")) {
+            String[] p = d.split("/");
+            if (p.length == 3) return p[2] + "-" + p[1] + "-" + p[0];
+        }
+        return "";
     }
 
     private String safeSessionStr(HttpSession session, String... keys) {
@@ -20,7 +57,7 @@
     }
 
     private boolean isAssignedToStaff(String assignedVal, List<String> staffIdentifiers) {
-        if (assignedVal == null || assignedVal.trim().isEmpty()) return false;
+        if (assignedVal == null || assignedVal.trim().isEmpty() || "-".equals(assignedVal.trim())) return false;
         String cleanAssigned = assignedVal.trim().toLowerCase();
 
         for (String id : staffIdentifiers) {
@@ -54,7 +91,7 @@
 
     // Kumpulkan semua identifier staf daripada session
     List<String> staffIdentifiers = new ArrayList<>();
-    for (String key : new String[]{"username", "staffId", "staffID", "userId", "staffName", "fullName", "name"}) {
+    for (String key : new String[]{"username", "userID", "userId", "staffId", "staffID", "staffName", "fullName", "name"}) {
         Object val = session.getAttribute(key);
         if (val != null) {
             String s = val.toString().trim();
@@ -64,16 +101,20 @@
         }
     }
 
-    // Ambil data sebenar dari ServiceRequestServlet (tiada dummy data)
+    // Ambil data sebenar dari ServiceRequestServlet ("requestList") tanpa redirect loop
     @SuppressWarnings("unchecked")
-    List<String[]> srList = (List<String[]>) request.getAttribute("serviceRequestList");
+    List<?> srList = (List<?>) request.getAttribute("requestList");
     if (srList == null) {
-        response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
-        return;
+        @SuppressWarnings("unchecked")
+        List<?> altList = (List<?>) request.getAttribute("serviceRequestList");
+        srList = (altList != null) ? altList : new ArrayList<>();
     }
 
-    String toastMsg = (String) request.getAttribute("toastMsg");
-    if (toastMsg == null) {
+    String toastMsg = request.getParameter("msg");
+    if (toastMsg == null || toastMsg.trim().isEmpty()) {
+        toastMsg = (String) request.getAttribute("toastMsg");
+    }
+    if (toastMsg == null || toastMsg.trim().isEmpty()) {
         toastMsg = (String) session.getAttribute("toastMsg");
         session.removeAttribute("toastMsg");
     }
@@ -165,15 +206,42 @@
                 <span style="text-align: right;">ACTION</span>
             </div>
 
-            <% for (String[] sr : srList) {
-                String srIdVal        = safeVal(sr, 0, "-");
-                String reqDateDisplay = safeVal(sr, 1, "-");
-                String reqDateIso     = safeVal(sr, 2, "");
-                String titleVal       = safeVal(sr, 3, "-");
-                String assignedStaff  = safeVal(sr, 4, "-");
-                String reqTypeVal     = safeVal(sr, 5, "NEW REQUEST");
-                String statusVal      = safeVal(sr, 6, "PENDING");
-                String dueDateVal     = safeVal(sr, 9, reqDateDisplay);
+            <% for (Object obj : srList) {
+                String srIdVal, reqDateDisplay, reqDateIso, titleVal, assignedStaff, reqTypeVal, statusVal, dueDateVal;
+
+                if (obj instanceof String[]) {
+                    String[] sr    = (String[]) obj;
+                    srIdVal        = safeVal(sr, 0, "-");
+                    reqDateDisplay = safeVal(sr, 1, "-");
+                    reqDateIso     = safeVal(sr, 2, "");
+                    titleVal       = safeVal(sr, 3, "-");
+                    assignedStaff  = safeVal(sr, 4, "-");
+                    reqTypeVal     = safeVal(sr, 5, "NEW REQUEST");
+                    statusVal      = safeVal(sr, 6, "PENDING");
+                    dueDateVal     = safeVal(sr, 9, reqDateDisplay);
+                } else {
+                    srIdVal        = getProp(obj, "getRequestID", "getRequestId", "getSrId", "getId");
+                    if (srIdVal.isEmpty()) srIdVal = "-";
+
+                    String rawDate = getProp(obj, "getAssignedDate", "getRequestDate", "getDateRequested", "getCreatedDate");
+                    reqDateDisplay = rawDate.isEmpty() ? "-" : formatDate(rawDate);
+                    reqDateIso     = toIsoDate(rawDate);
+
+                    titleVal       = getProp(obj, "getRequestTitle", "getTitle", "getSubject");
+                    if (titleVal.isEmpty()) titleVal = "-";
+
+                    assignedStaff  = getProp(obj, "getAssignedTo", "getAssignedStaff", "getStaffName", "getStaffID");
+                    if (assignedStaff.isEmpty()) assignedStaff = "-";
+
+                    reqTypeVal     = getProp(obj, "getRequestType", "getType");
+                    if (reqTypeVal.isEmpty()) reqTypeVal = "NEW REQUEST";
+
+                    statusVal      = getProp(obj, "getAssignStatus", "getRequestStatus", "getStatus");
+                    if (statusVal.isEmpty()) statusVal = "PENDING";
+
+                    String rawDue  = getProp(obj, "getPreferredCompletionDate", "getDueDate", "getTargetDate");
+                    dueDateVal     = rawDue.isEmpty() ? reqDateDisplay : formatDate(rawDue);
+                }
 
                 boolean isMine        = isAssignedToStaff(assignedStaff, staffIdentifiers);
                 boolean isFollowRow   = reqTypeVal.toUpperCase().contains("FOLLOW")

@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.lang.reflect.Method, java.util.*, java.net.URLEncoder" %>
+<%@ page import="java.lang.reflect.Method, java.util.*" %>
 <%!
     private String escHtml(String text) {
         if (text == null) return "";
@@ -20,10 +20,17 @@
         return iso;
     }
 
-    private String safeSessionStr(HttpSession session, String... keys) {
-        if (session == null) return "";
+    private String safeVal(String[] arr, int idx, String fallback) {
+        if (arr != null && idx >= 0 && idx < arr.length && arr[idx] != null && !arr[idx].trim().isEmpty()) {
+            return arr[idx].trim();
+        }
+        return fallback;
+    }
+
+    private String safeSessionStr(HttpSession sess, String... keys) {
+        if (sess == null) return "";
         for (String key : keys) {
-            Object val = session.getAttribute(key);
+            Object val = sess.getAttribute(key);
             if (val != null && !val.toString().trim().isEmpty()) {
                 return val.toString().trim();
             }
@@ -84,56 +91,99 @@
         }
     }
 
-    // Cuba ambil objek ServiceRequest daripada pelbagai nama attribute yang biasa digunakan
+    // Ambil objek ServiceRequest daripada ServiceRequestServlet
     Object sr = request.getAttribute("serviceRequest");
     if (sr == null) sr = request.getAttribute("sr");
     if (sr == null) sr = request.getAttribute("selectedSR");
 
+    // Elak ERR_TOO_MANY_REDIRECTS: papar mesej jika tiada data, jangan redirect balik ke servlet
     if (sr == null) {
-        String idParam = request.getParameter("id");
-        if (idParam == null || idParam.trim().isEmpty()) {
-            idParam = request.getParameter("srId");
-        }
-        if (idParam != null && !idParam.trim().isEmpty()) {
-            response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet?action=view&id=" + URLEncoder.encode(idParam.trim(), "UTF-8"));
-        } else {
-            response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
-        }
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Service Request Not Found</title>
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css">
+    <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/serviceRequest.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <jsp:include page="/includes/sidebar.jsp">
+        <jsp:param name="activeMenu" value="service" />
+    </jsp:include>
+    <main class="main-content">
+        <div class="detail-card" style="text-align: center; padding: 40px 24px;">
+            <i class="fa-solid fa-circle-exclamation" style="font-size: 36px; color: #B91C1C; margin-bottom: 12px;"></i>
+            <h2 style="color: #B91C1C; margin-bottom: 8px;">Service Request Not Found</h2>
+            <p style="color: #4B5589; font-size: 13.5px; margin-bottom: 20px;">
+                Unable to load details for this service request. Please go back and try again.
+            </p>
+            <a href="${pageContext.request.contextPath}/ServiceRequestServlet" class="btn-navy" style="text-decoration: none; display: inline-block;">
+                <i class="fa-solid fa-chevron-left"></i> BACK TO LIST
+            </a>
+        </div>
+    </main>
+</body>
+</html>
+<%
         return;
     }
 
-    String reqId            = getProp(sr, "getRequestID", "getRequestId", "getSrId", "getId");
-    if (reqId.isEmpty()) reqId = "-";
+    String reqId, dateRequested, reqTitle, assignedStaff, reqType, reqStatus,
+           companyName, initialRemark, dueDate, proofFile, prevReqId,
+           followUpCount, followUpReason, completionRemark;
 
-    String rawDate          = getProp(sr, "getRequestDate", "getDateRequested", "getCreatedDate");
-    String dateRequested    = rawDate.isEmpty() ? "-" : formatDate(rawDate);
+    if (sr instanceof String[]) {
+        String[] arr     = (String[]) sr;
+        reqId            = safeVal(arr, 0, "-");
+        dateRequested    = safeVal(arr, 1, "-");
+        reqTitle         = safeVal(arr, 3, "-");
+        assignedStaff    = safeVal(arr, 4, "-");
+        reqType          = safeVal(arr, 5, "NEW REQUEST");
+        reqStatus        = safeVal(arr, 6, "PENDING");
+        companyName      = safeVal(arr, 7, "-");
+        initialRemark    = safeVal(arr, 8, "-");
+        dueDate          = safeVal(arr, 9, dateRequested);
+        proofFile        = safeVal(arr, 10, "");
+        completionRemark = safeVal(arr, 11, "");
+        prevReqId        = safeVal(arr, 17, "");
+        followUpCount    = safeVal(arr, 18, "");
+        followUpReason   = safeVal(arr, 19, "");
+    } else {
+        reqId            = getProp(sr, "getRequestID", "getRequestId", "getSrId", "getId");
+        if (reqId.isEmpty()) reqId = "-";
 
-    String reqTitle         = getProp(sr, "getRequestTitle", "getTitle", "getSubject");
-    if (reqTitle.isEmpty()) reqTitle = "-";
+        String rawDate   = getProp(sr, "getAssignedDate", "getRequestDate", "getDateRequested", "getCreatedDate");
+        dateRequested    = rawDate.isEmpty() ? "-" : formatDate(rawDate);
 
-    String assignedStaff    = getProp(sr, "getAssignedTo", "getAssignedStaff", "getStaffName", "getStaffID");
-    if (assignedStaff.isEmpty()) assignedStaff = "-";
+        reqTitle         = getProp(sr, "getRequestTitle", "getTitle", "getSubject");
+        if (reqTitle.isEmpty()) reqTitle = "-";
 
-    String reqType          = getProp(sr, "getRequestType", "getType");
-    if (reqType.isEmpty()) reqType = "NEW REQUEST";
+        assignedStaff    = getProp(sr, "getAssignedTo", "getAssignedStaff", "getStaffName", "getStaffID");
+        if (assignedStaff.isEmpty()) assignedStaff = "-";
 
-    String reqStatus        = getProp(sr, "getRequestStatus", "getStatus");
-    if (reqStatus.isEmpty()) reqStatus = "PENDING";
+        reqType          = getProp(sr, "getRequestType", "getType");
+        if (reqType.isEmpty()) reqType = "NEW REQUEST";
 
-    String companyName      = getProp(sr, "getCompName", "getCompanyName");
-    if (companyName.isEmpty()) companyName = "-";
+        reqStatus        = getProp(sr, "getAssignStatus", "getRequestStatus", "getStatus");
+        if (reqStatus.isEmpty()) reqStatus = "PENDING";
 
-    String initialRemark    = getProp(sr, "getRequestRemark", "getRemark", "getDescription");
-    if (initialRemark.isEmpty()) initialRemark = "-";
+        companyName      = getProp(sr, "getCompName", "getCompanyName");
+        if (companyName.isEmpty()) companyName = "-";
 
-    String rawDue           = getProp(sr, "getPreferredCompletionDate", "getDueDate", "getTargetDate");
-    String dueDate          = rawDue.isEmpty() ? dateRequested : formatDate(rawDue);
+        initialRemark    = getProp(sr, "getRequestRemark", "getRemark", "getDescription");
+        if (initialRemark.isEmpty()) initialRemark = "-";
 
-    String proofFile        = getProp(sr, "getRequestEvidence", "getProofFile", "getEvidence");
-    String prevReqId        = getProp(sr, "getPreviousRequestID", "getPrevRequestId", "getParentRequestId");
-    String followUpCount    = getProp(sr, "getFollowUpCount");
-    String followUpReason   = getProp(sr, "getFollowUpReason", "getReason");
-    String completionRemark = getProp(sr, "getCompletionRemark", "getStaffRemark");
+        String rawDue    = getProp(sr, "getPreferredCompletionDate", "getDueDate", "getTargetDate");
+        dueDate          = rawDue.isEmpty() ? dateRequested : formatDate(rawDue);
+
+        proofFile        = getProp(sr, "getRequestEvidence", "getCompletionEvidence", "getProofFile", "getEvidence");
+        prevReqId        = getProp(sr, "getPreviousRequestID", "getPrevRequestId", "getParentRequestId");
+        followUpCount    = getProp(sr, "getFollowUpCount");
+        followUpReason   = getProp(sr, "getFollowUpReason", "getReason");
+        completionRemark = getProp(sr, "getCompletionRemark", "getStaffRemark");
+    }
 
     String toastMessage = request.getParameter("msg");
     if (toastMessage == null || toastMessage.trim().isEmpty()) {
@@ -192,7 +242,6 @@
         <% } %>
 
         <div class="detail-card">
-            <!-- Header Tajuk & Status Semasa -->
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px;">
                 <h2 style="margin-bottom:0;"><%= escHtml(reqTitle) %> (<%= escHtml(reqId) %>)</h2>
                 <span class="sr-status <%= badgeClass %>" style="<%= badgeStyle %>"><%= escHtml(reqStatus) %></span>
@@ -220,13 +269,11 @@
             <hr style="border:0; border-top:1px solid #A5B4FC; margin:20px 0;">
 
             <% if (!isMyTask && !isCompleted) { %>
-                <!-- PAPARAN READ-ONLY JIKA BUKAN TUGASAN STAFF INI -->
                 <div style="background-color: rgba(255,255,255,0.65); padding: 14px 18px; border-radius: 16px; font-size: 13px; color: #292678; font-weight: 600;">
                     <i class="fa-solid fa-lock"></i> Read-Only Mode: This task belongs to <strong><%= escHtml(assignedStaff) %></strong>. You can only view details.
                 </div>
 
             <% } else if (isPending) { %>
-
                 <h4>TASK ACTION REQUIRED</h4>
                 <p style="font-size: 13px; color: #292678; margin-bottom: 16px;">
                     Click <strong>Accept Task</strong> to start working on this request. The status will automatically update to <strong>IN PROCESS</strong> and unlock the task update form.
@@ -241,7 +288,6 @@
                 </form>
 
             <% } else if (isInProcess || isFollowUp) { %>
-
                 <h4><%= isFollowUp ? "UPDATE FOLLOW-UP TASK & UPLOAD PROOF" : "UPDATE TASK & UPLOAD PROOF" %></h4>
                 <p style="font-size: 12.5px; color: #4B5589; margin-bottom: 16px;">
                     Fill in your completion remark and attach proof (screenshot, photo, or signed document). Submitting this form will automatically update the request status to <strong>COMPLETED</strong>.
@@ -279,7 +325,6 @@
                 </form>
 
             <% } else if (isCompleted) { %>
-
                 <div class="summary-section-heading">4. COMPLETION SUMMARY &amp; PROOF</div>
 
                 <div class="summary-grid-2col">

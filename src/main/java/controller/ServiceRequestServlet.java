@@ -43,7 +43,6 @@ public class ServiceRequestServlet extends HttpServlet {
                 return;
             }
 
-            // Sekat pembukaan borang jika tiada Category wujud dalam pangkalan data
             if (!hasCategories) {
                 session.setAttribute("flashError", "Cannot create a Service Request because no Category exists yet. Please create at least one Category first.");
                 response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
@@ -87,13 +86,45 @@ public class ServiceRequestServlet extends HttpServlet {
             return;
         }
 
+        String userID = String.valueOf(session.getAttribute("userID"));
+        String username = String.valueOf(session.getAttribute("username"));
+        String action = request.getParameter("action");
+
+        // --- TINDAKAN STAFF: ACCEPT TASK / COMPLETE TASK ---
+        if ("acceptTask".equals(action)) {
+            String requestID = request.getParameter("requestID");
+            if (requestID == null || requestID.trim().isEmpty()) {
+                requestID = request.getParameter("srId");
+            }
+            if (requestID != null && !requestID.trim().isEmpty()) {
+                srDAO.updateRequest(requestID.trim(), username, "IN PROCESS", "");
+                response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet?action=view&id=" + requestID.trim() + "&msg=Task+accepted.+Status+updated+to+IN+PROCESS");
+                return;
+            }
+            response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
+            return;
+        }
+
+        if ("completeTask".equals(action)) {
+            String requestID = request.getParameter("requestID");
+            if (requestID == null || requestID.trim().isEmpty()) {
+                requestID = request.getParameter("srId");
+            }
+            String proofFileName = request.getParameter("proofFileName");
+            if (requestID != null && !requestID.trim().isEmpty()) {
+                srDAO.updateRequest(requestID.trim(), username, "COMPLETED", proofFileName != null ? proofFileName.trim() : "");
+                response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet?action=view&id=" + requestID.trim() + "&msg=Task+completed+successfully");
+                return;
+            }
+            response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
+            return;
+        }
+
+        // --- TINDAKAN ADMIN SAHAJA ---
         if (!AuthServlet.isAdminLevel3(session)) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN, "Only Level 3 Admin can create or modify service requests.");
             return;
         }
-
-        String userID = String.valueOf(session.getAttribute("userID"));
-        String action = request.getParameter("action");
 
         if ("createNew".equals(action) || "createFollowUp".equals(action)) {
             List<Category> categoryList = categoryDAO.getAllCategories();
