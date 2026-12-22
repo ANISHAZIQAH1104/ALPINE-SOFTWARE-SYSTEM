@@ -19,6 +19,36 @@
         }
         return iso;
     }
+
+    // HCI Chunking: Format nombor telefon supaya mudah dibaca
+    private String formatPhoneChunk(String rawPhone) {
+        if (rawPhone == null || rawPhone.trim().isEmpty() || "-".equals(rawPhone.trim())) {
+            return "-";
+        }
+        String digits = rawPhone.replaceAll("\\D+", "");
+        // Format nombor bimbit 011 (11 digit): 011-1234 5678
+        if (digits.startsWith("011") && digits.length() == 11) {
+            return digits.substring(0, 3) + "-" + digits.substring(3, 7) + " " + digits.substring(7);
+        }
+        // Format nombor bimbit biasa (10 digit): 012-345 6789
+        if (digits.startsWith("01") && digits.length() == 10) {
+            return digits.substring(0, 3) + "-" + digits.substring(3, 6) + " " + digits.substring(6);
+        }
+        // Format nombor pejabat KL/Selangor (03, 10 digit): 03-1234 5678
+        if (digits.startsWith("03") && digits.length() == 10) {
+            return digits.substring(0, 2) + "-" + digits.substring(2, 6) + " " + digits.substring(6);
+        }
+        // Format nombor pejabat negeri lain (9 digit): 07-123 4567
+        if (digits.startsWith("0") && digits.length() == 9) {
+            return digits.substring(0, 2) + "-" + digits.substring(2, 5) + " " + digits.substring(5);
+        }
+        // Format antarabangsa Malaysia (+60 / 60)
+        if (digits.startsWith("60") && digits.length() >= 11) {
+            String local = "0" + digits.substring(2);
+            return formatPhoneChunk(local);
+        }
+        return rawPhone.trim();
+    }
 %>
 <%
     String loggedUser = (String) session.getAttribute("username");
@@ -44,13 +74,14 @@
     @SuppressWarnings("unchecked")
     List<CompanyPackage> accountList = (List<CompanyPackage>) request.getAttribute("accountList");
 
-    String compId     = company.getCompID() != null ? company.getCompID() : "";
-    String compName   = company.getCompName() != null ? company.getCompName() : "-";
-    String pkgName    = selectedCp.getPackageName() != null ? selectedCp.getPackageName() : ("Package #" + selectedCp.getPackageID());
+    String compId       = company.getCompID() != null ? company.getCompID() : "";
+    String compName     = company.getCompName() != null ? company.getCompName() : "-";
+    String compPhone    = company.getCompNoPhone() != null ? formatPhoneChunk(company.getCompNoPhone()) : "-";
+    String pkgName      = selectedCp.getPackageName() != null ? selectedCp.getPackageName() : ("Package #" + selectedCp.getPackageID());
     String selectedCpId = selectedCp.getCompanyPackageID() != null ? selectedCp.getCompanyPackageID() : "";
-    String startDate  = formatDate(selectedCp.getStartDate());
-    String expiryDate = formatDate(selectedCp.getExpiryDate());
-    int totalQty      = selectedCp.getQty();
+    String startDate    = formatDate(selectedCp.getStartDate());
+    String expiryDate   = formatDate(selectedCp.getExpiryDate());
+    int totalQty        = selectedCp.getQty();
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -154,7 +185,9 @@
                     <div>
                         <span class="va-kicker">Subscribed Package</span>
                         <h2 class="va-pkg-name"><%= escHtml(pkgName) %></h2>
-                        <div class="va-company-sub">Company: <%= escHtml(compName) %> (ID: <%= escHtml(compId) %>)</div>
+                        <div class="va-company-sub">
+                            Company: <%= escHtml(compName) %> (ID: <%= escHtml(compId) %>) &bull; Phone: <%= escHtml(compPhone) %>
+                        </div>
                     </div>
                     <span class="badge badge-active">ACTIVE</span>
                 </div>

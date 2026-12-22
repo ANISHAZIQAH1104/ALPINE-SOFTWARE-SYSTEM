@@ -29,6 +29,36 @@
         return iso;
     }
 
+    // HCI Chunking: Format nombor telefon supaya mudah dibaca
+    private String formatPhoneChunk(String rawPhone) {
+        if (rawPhone == null || rawPhone.trim().isEmpty() || "-".equals(rawPhone.trim())) {
+            return "-";
+        }
+        String digits = rawPhone.replaceAll("\\D+", "");
+        // Format nombor bimbit 011 (11 digit): 011-1234 5678
+        if (digits.startsWith("011") && digits.length() == 11) {
+            return digits.substring(0, 3) + "-" + digits.substring(3, 7) + " " + digits.substring(7);
+        }
+        // Format nombor bimbit biasa (10 digit): 012-345 6789
+        if (digits.startsWith("01") && digits.length() == 10) {
+            return digits.substring(0, 3) + "-" + digits.substring(3, 6) + " " + digits.substring(6);
+        }
+        // Format nombor pejabat KL/Selangor (03, 10 digit): 03-1234 5678
+        if (digits.startsWith("03") && digits.length() == 10) {
+            return digits.substring(0, 2) + "-" + digits.substring(2, 6) + " " + digits.substring(6);
+        }
+        // Format nombor pejabat negeri lain (9 digit): 07-123 4567
+        if (digits.startsWith("0") && digits.length() == 9) {
+            return digits.substring(0, 2) + "-" + digits.substring(2, 5) + " " + digits.substring(5);
+        }
+        // Format antarabangsa Malaysia (+60 / 60)
+        if (digits.startsWith("60") && digits.length() >= 11) {
+            String local = "0" + digits.substring(2);
+            return formatPhoneChunk(local);
+        }
+        return rawPhone.trim();
+    }
+
     // Kira baki hari sebelum tarikh tamat (negatif jika sudah expired)
     private long getDaysUntilExpiry(String rawExpiry) {
         if (rawExpiry == null || rawExpiry.trim().isEmpty()) return 9999;
@@ -95,7 +125,7 @@
     String compId      = company.getCompID() != null ? company.getCompID() : "";
     String compName    = company.getCompName() != null ? company.getCompName() : "-";
     String compAddr    = company.getCompAddress() != null && !company.getCompAddress().trim().isEmpty() ? company.getCompAddress() : "-";
-    String compPhone   = company.getCompNoPhone() != null ? company.getCompNoPhone() : "-";
+    String compPhone   = company.getCompNoPhone() != null ? formatPhoneChunk(company.getCompNoPhone()) : "-";
     String compContact = company.getContactPerson() != null ? company.getContactPerson() : "-";
 
     String msg = request.getParameter("msg");
@@ -334,6 +364,32 @@
         }
         .btn-modal-submit:hover { background: #1B1854; }
 
+        /* HCI Success Feedback Modal */
+        .hci-success-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+            z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 16px;
+        }
+        .hci-success-box {
+            background: #FFFFFF; border-radius: 24px; max-width: 420px; width: 100%;
+            padding: 32px 28px; text-align: center; box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+        }
+        .hci-success-icon {
+            width: 72px; height: 72px; margin: 0 auto 18px; border-radius: 50%;
+            background: #DCFCE7; color: #16A34A; display: flex; align-items: center;
+            justify-content: center; font-size: 36px;
+        }
+        .hci-success-title {
+            margin: 0 0 8px; font-size: 22px; font-weight: 800; color: #1E1B4B;
+        }
+        .hci-success-msg {
+            margin: 0 0 24px; font-size: 14px; font-weight: 600; color: #475569; line-height: 1.5;
+        }
+        .hci-success-btn {
+            background: #292678; color: #FFFFFF; border: none; padding: 12px 42px;
+            border-radius: 14px; font-size: 14px; font-weight: 800; cursor: pointer; letter-spacing: 0.5px;
+        }
+        .hci-success-btn:hover { background: #1B1854; }
+
         @media (max-width: 720px) {
             .vc-info-grid, .vc-modal-row { grid-template-columns: 1fr; }
         }
@@ -356,9 +412,6 @@
                 <h1 class="vc-page-title">COMPANY DETAILS</h1>
             </div>
 
-            <% if (msg != null && !msg.trim().isEmpty()) { %>
-                <div class="vc-flash vc-flash-ok"><i class="fa-solid fa-circle-check"></i> <%= escHtml(msg) %></div>
-            <% } %>
             <% if (err != null && !err.trim().isEmpty()) { %>
                 <div class="vc-flash vc-flash-err"><i class="fa-solid fa-circle-exclamation"></i> <%= escHtml(err) %></div>
             <% } %>
@@ -504,6 +557,20 @@
         </div>
     </main>
 
+    <!-- POP-UP SUCCESS FEEDBACK BESAR (HCI) -->
+    <% if (msg != null && !msg.trim().isEmpty()) { %>
+    <div id="hciSuccessModal" class="hci-success-overlay">
+        <div class="hci-success-box">
+            <div class="hci-success-icon">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h2 class="hci-success-title">SUCCESS!</h2>
+            <p class="hci-success-msg"><%= escHtml(msg) %></p>
+            <button type="button" class="hci-success-btn" onclick="closeSuccessModal()">OK</button>
+        </div>
+    </div>
+    <% } %>
+
     <!-- MODAL POPUP 1: ADD ACCOUNT (TAMBAH PC/AKAUN DALAM SOFTWARE SEDIA ADA) -->
     <div class="vc-modal-overlay" id="addAccountModal">
         <div class="vc-modal-box">
@@ -593,6 +660,17 @@
     </div>
 
     <script>
+        // Tutup Modal Success & buang ?msg= dari URL supaya tak muncul semula bila refresh
+        function closeSuccessModal() {
+            const modal = document.getElementById('hciSuccessModal');
+            if (modal) modal.style.display = 'none';
+            if (window.history.replaceState) {
+                const url = new URL(window.location.href);
+                url.searchParams.delete('msg');
+                window.history.replaceState({}, document.title, url.toString());
+            }
+        }
+
         // Modal Add Account
         function openAddAccountModal(pkgId, pkgName, nextCode, startDate, expiryDate) {
             document.getElementById('modal-package-id').value = pkgId || '';

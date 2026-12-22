@@ -340,9 +340,9 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="in-qty">Quantity <span class="req-star">*</span></label>
+                        <label for="in-qty">Quantity Account <span class="req-star">*</span></label>
                         <input type="number" name="quantity" id="in-qty" class="form-input qty-input" min="1" value="1" required>
-                        <span class="field-hint">Minimum 1 license/unit.</span>
+                        <span class="field-hint">Minimum 1 acc.</span>
                     </div>
                 </div>
                 <div class="form-footer">
@@ -410,7 +410,7 @@
                                 </div>
                             </div>
                             <div class="form-group">
-                                <label>Quantity</label>
+                                <label>Quantity Account</label>
                                 <input type="text" id="conf-qty" class="form-input qty-input" readonly>
                             </div>
                         </div>
@@ -594,7 +594,7 @@
                 if (isNaN(qtyVal) || qtyVal < 1) {
                     document.getElementById('in-qty').classList.add('invalid-field');
                     document.getElementById('in-qty').focus();
-                    showError(2, 'Quantity must be at least 1.');
+                    showError(2, 'Quantity account must be at least 1 acc.');
                     return;
                 }
             }
