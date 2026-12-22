@@ -20,15 +20,18 @@ public String esc(Object val) {
     return sb.toString();
 }
 
-public String getProp(Object obj, String getterName) {
+public String getProp(Object obj, String... getterNames) {
     if (obj == null) return "";
-    try {
-        Method m = obj.getClass().getMethod(getterName);
-        Object res = m.invoke(obj);
-        return res != null ? String.valueOf(res) : "";
-    } catch (Exception e) {
-        return "";
+    for (String getterName : getterNames) {
+        try {
+            Method m = obj.getClass().getMethod(getterName);
+            Object res = m.invoke(obj);
+            if (res != null && !String.valueOf(res).trim().isEmpty()) {
+                return String.valueOf(res).trim();
+            }
+        } catch (Exception ignored) { }
     }
+    return "";
 }
 %>
 <%
@@ -59,11 +62,18 @@ public String getProp(Object obj, String getterName) {
     <link rel="stylesheet" type="text/css" href="<%= ctx %>/css/category.css?v=<%= System.currentTimeMillis() %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        /* Matikan semua pergerakan box bila cursor sentuh (no hover jump/lift) */
-        .category-card,
-        .category-card:hover {
+        /* Matikan semua pergerakan & hover effect pada card kategori */
+        .alpine-container .category-card,
+        .alpine-container .category-card:hover,
+        .alpine-container .category-card:focus,
+        .alpine-container .category-card:active {
             transform: none !important;
+            -webkit-transform: none !important;
             transition: none !important;
+            -webkit-transition: none !important;
+            animation: none !important;
+            top: auto !important;
+            margin-top: 0 !important;
             cursor: default !important;
         }
     </style>
@@ -120,9 +130,9 @@ public String getProp(Object obj, String getterName) {
             <% if (!categoryList.isEmpty()) {
                 int displayNo = 1;
                 for (Object cat : categoryList) {
-                    String cId = getProp(cat, "getCategoryID");
+                    String cId   = getProp(cat, "getCategoryID", "getCategoryId");
                     String cName = getProp(cat, "getCategoryName");
-                    String cDesc = getProp(cat, "getCategoryDesc");
+                    String cDesc = getProp(cat, "getCategoryDescription", "getCategoryDesc");
                     String badgeLabel = "CAT-" + (displayNo++);
                     String searchAttr = (badgeLabel + " " + cId + " " + cName + " " + cDesc).toLowerCase();
             %>
