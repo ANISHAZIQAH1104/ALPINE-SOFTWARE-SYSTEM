@@ -298,7 +298,7 @@
                                    placeholder="e.g. 0123456789"
                                    pattern="[0-9+\-\s]{7,15}"
                                    value="<%= escHtml(prePhone) %>" <%= isAddPackageOnly ? "readonly" : "required" %>>
-                            <span class="field-hint">Numbers only (7–15 digits).</span>
+                            <span class="field-hint">Numbers only.</span>
                         </div>
                         <div class="form-group">
                             <label for="in-address">Address <span class="req-star">*</span></label>

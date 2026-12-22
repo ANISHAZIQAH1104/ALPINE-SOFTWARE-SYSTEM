@@ -220,7 +220,7 @@
                         </div>
                         <div class="sm-contact-line phone">
                             <i class="fa-solid fa-phone"></i>
-                            <span><%= escHtml(uPhone) %></span>
+                            <span class="phone-chunk"><%= escHtml(uPhone) %></span>
                         </div>
                     </div>
 
@@ -276,6 +276,49 @@
 
             document.getElementById("staffEmptyState").style.display = (visibleCount === 0) ? "block" : "none";
         }
+
+        // Auto-chunking nombor telefon Malaysia
+        function chunkPhoneNumber(raw) {
+            if (!raw) return '';
+            let digits = raw.replace(/\D+/g, '');
+
+            if (digits.startsWith('60') && digits.length >= 11) {
+                digits = '0' + digits.substring(2);
+            }
+
+            if (digits.startsWith('011')) {
+                digits = digits.substring(0, 11);
+                if (digits.length > 7) return digits.slice(0, 3) + '-' + digits.slice(3, 7) + ' ' + digits.slice(7);
+                if (digits.length > 3) return digits.slice(0, 3) + '-' + digits.slice(3);
+                return digits;
+            }
+            if (digits.startsWith('01')) {
+                digits = digits.substring(0, 10);
+                if (digits.length > 6) return digits.slice(0, 3) + '-' + digits.slice(3, 6) + ' ' + digits.slice(6);
+                if (digits.length > 3) return digits.slice(0, 3) + '-' + digits.slice(3);
+                return digits;
+            }
+            if (digits.startsWith('03')) {
+                digits = digits.substring(0, 10);
+                if (digits.length > 6) return digits.slice(0, 2) + '-' + digits.slice(2, 6) + ' ' + digits.slice(6);
+                if (digits.length > 2) return digits.slice(0, 2) + '-' + digits.slice(2);
+                return digits;
+            }
+            if (digits.startsWith('0')) {
+                digits = digits.substring(0, 9);
+                if (digits.length > 5) return digits.slice(0, 2) + '-' + digits.slice(2, 5) + ' ' + digits.slice(5);
+                if (digits.length > 2) return digits.slice(0, 2) + '-' + digits.slice(2);
+                return digits;
+            }
+            return digits;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.phone-chunk').forEach(function(el) {
+                const val = el.textContent.trim();
+                el.textContent = (val && val !== '-') ? chunkPhoneNumber(val) : '-';
+            });
+        });
     </script>
 
 </body>

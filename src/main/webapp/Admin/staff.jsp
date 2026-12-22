@@ -283,7 +283,7 @@
             <div class="sm-header">
                 <div>
                     <h1 class="page-title" style="margin-bottom: 2px;">STAFF MANAGEMENT</h1>
-                    <p class="sm-subtitle">Showing <strong><%= activeCount %> active</strong> out of <%= totalStaff %> registered personnel.</p>
+                    <p class="sm-subtitle">Showing <strong><%= activeCount %> active</strong> out of <%= totalStaff %> registered users.</p>
                 </div>
 
                 <button type="button" class="btn-open-register" onclick="openRegisterModal()">
@@ -384,7 +384,7 @@
 
                     <div class="sm-contact-cell">
                         <div class="sm-email"><%= escHtml(uEmail) %></div>
-                        <div class="sm-phone"><%= escHtml(uPhone) %></div>
+                        <div class="sm-phone phone-chunk"><%= escHtml(uPhone) %></div>
                     </div>
 
                     <div>
@@ -455,7 +455,7 @@
 
                     <div class="sm-field">
                         <label for="reg-phone">Phone Number <span class="req">*</span></label>
-                        <input type="text" id="reg-phone" name="phone" class="sm-input" placeholder="012-3456789" required>
+                        <input type="text" id="reg-phone" name="phone" class="sm-input" placeholder="012-345 6789" required>
                     </div>
                 </div>
 
@@ -533,6 +533,63 @@
             </form>
         </div>
     </div>
+
+    <!-- Phone Number Chunking Script (General) -->
+    <script>
+        function chunkPhoneNumber(raw) {
+            if (!raw) return '';
+            let digits = raw.replace(/\D+/g, '');
+
+            if (digits.startsWith('60') && digits.length >= 11) {
+                digits = '0' + digits.substring(2);
+            }
+
+            if (digits.startsWith('011')) {
+                digits = digits.substring(0, 11);
+                if (digits.length > 7) return digits.slice(0, 3) + '-' + digits.slice(3, 7) + ' ' + digits.slice(7);
+                if (digits.length > 3) return digits.slice(0, 3) + '-' + digits.slice(3);
+                return digits;
+            }
+            if (digits.startsWith('01')) {
+                digits = digits.substring(0, 10);
+                if (digits.length > 6) return digits.slice(0, 3) + '-' + digits.slice(3, 6) + ' ' + digits.slice(6);
+                if (digits.length > 3) return digits.slice(0, 3) + '-' + digits.slice(3);
+                return digits;
+            }
+            if (digits.startsWith('03')) {
+                digits = digits.substring(0, 10);
+                if (digits.length > 6) return digits.slice(0, 2) + '-' + digits.slice(2, 6) + ' ' + digits.slice(6);
+                if (digits.length > 2) return digits.slice(0, 2) + '-' + digits.slice(2);
+                return digits;
+            }
+            if (digits.startsWith('0')) {
+                digits = digits.substring(0, 9);
+                if (digits.length > 5) return digits.slice(0, 2) + '-' + digits.slice(2, 5) + ' ' + digits.slice(5);
+                if (digits.length > 2) return digits.slice(0, 2) + '-' + digits.slice(2);
+                return digits;
+            }
+            return digits;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Auto-format semua paparan nombor telefon dalam senarai
+            document.querySelectorAll('.phone-chunk').forEach(function(el) {
+                const val = el.textContent.trim();
+                el.textContent = (val && val !== '-') ? chunkPhoneNumber(val) : '-';
+            });
+
+            // Auto-chunk semasa admin menaip dalam input #reg-phone
+            const phoneInput = document.getElementById('reg-phone');
+            if (phoneInput) {
+                phoneInput.addEventListener('input', function() {
+                    this.value = chunkPhoneNumber(this.value);
+                });
+            }
+        });
+    </script>
+
+	</body>
+	</html>
 
     <script>
         let currentLevelFilter = "ALL";

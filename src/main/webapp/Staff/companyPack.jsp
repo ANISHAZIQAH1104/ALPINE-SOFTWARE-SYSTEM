@@ -1,5 +1,44 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.util.List, java.util.ArrayList, model.Company, dao.CompanyDAO" %>
+<%!
+    private String escHtml(String text) {
+        if (text == null) return "";
+        return text.replace("&", "&amp;")
+                   .replace("<", "&lt;")
+                   .replace(">", "&gt;")
+                   .replace("\"", "&quot;")
+                   .replace("'", "&#x27;");
+    }
+
+    // HCI Chunking: Format nombor telefon supaya mudah dibaca
+    private String formatPhoneChunk(String rawPhone) {
+        if (rawPhone == null || rawPhone.trim().isEmpty() || "-".equals(rawPhone.trim())) {
+            return "-";
+        }
+        String digits = rawPhone.replaceAll("\\D+", "");
+        // Format antarabangsa Malaysia (+60 / 60)
+        if (digits.startsWith("60") && digits.length() >= 11) {
+            return formatPhoneChunk("0" + digits.substring(2));
+        }
+        // Format nombor bimbit 011 (11 digit): 011-1234 5678
+        if (digits.startsWith("011") && digits.length() == 11) {
+            return digits.substring(0, 3) + "-" + digits.substring(3, 7) + " " + digits.substring(7);
+        }
+        // Format nombor bimbit biasa (10 digit): 012-345 6789
+        if (digits.startsWith("01") && digits.length() == 10) {
+            return digits.substring(0, 3) + "-" + digits.substring(3, 6) + " " + digits.substring(6);
+        }
+        // Format nombor pejabat KL/Selangor (03, 10 digit): 03-1234 5678
+        if (digits.startsWith("03") && digits.length() == 10) {
+            return digits.substring(0, 2) + "-" + digits.substring(2, 6) + " " + digits.substring(6);
+        }
+        // Format nombor pejabat negeri lain (9 digit): 07-123 4567
+        if (digits.startsWith("0") && digits.length() == 9) {
+            return digits.substring(0, 2) + "-" + digits.substring(2, 5) + " " + digits.substring(5);
+        }
+        return rawPhone.trim();
+    }
+%>
 <%
     String loggedUser = (String) session.getAttribute("username");
     if (loggedUser == null || loggedUser.trim().isEmpty()) {
@@ -31,7 +70,7 @@
             <div class="search-wrapper">
                 <i class="fa-solid fa-magnifying-glass search-icon" style="font-size: 15px;"></i>
                 <input type="text" name="search" class="search-input" placeholder="Search company name" 
-                       value="<%= request.getParameter("search") != null ? request.getParameter("search") : "" %>">
+                       value="<%= request.getParameter("search") != null ? escHtml(request.getParameter("search")) : "" %>">
             </div>
         </form>
 
@@ -68,10 +107,10 @@
             %>
             <div class="company-card">
                 <div class="company-info">
-                    <h4><%= c.getCompName() %></h4>
+                    <h4><%= escHtml(c.getCompName()) %></h4>
                     <p>Company ID: <%= c.getCompID() %></p>
-                    <p>Phone Number: <%= c.getCompNoPhone() %></p>
-                    <p>Sales Person : <%= c.getContactPerson() %></p>
+                    <p>Phone Number: <%= escHtml(c.getCompNoPhone() != null ? formatPhoneChunk(c.getCompNoPhone()) : "-") %></p>
+                    <p>Sales Person : <%= escHtml(c.getContactPerson() != null ? c.getContactPerson() : "-") %></p>
                 </div>
                 <div class="company-actions">
                     <span class="badge <%= isActive ? "badge-active" : "badge-inactive" %>">

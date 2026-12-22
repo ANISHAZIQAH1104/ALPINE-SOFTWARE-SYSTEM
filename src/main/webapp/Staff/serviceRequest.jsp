@@ -127,6 +127,56 @@
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css">
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/serviceRequest.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* HCI Success Feedback Modal */
+        .hci-success-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+            z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 16px;
+        }
+        .hci-success-box {
+            background: #FFFFFF; border-radius: 24px; max-width: 420px; width: 100%;
+            padding: 32px 28px; text-align: center; box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+        }
+        .hci-success-icon {
+            width: 72px; height: 72px; margin: 0 auto 18px; border-radius: 50%;
+            background: #DCFCE7; color: #16A34A; display: flex; align-items: center;
+            justify-content: center; font-size: 36px;
+        }
+        .hci-success-title {
+            margin: 0 0 8px; font-size: 22px; font-weight: 800; color: #1E1B4B;
+        }
+        .hci-success-msg {
+            margin: 0 0 24px; font-size: 14px; font-weight: 600; color: #475569; line-height: 1.5;
+        }
+        .hci-success-btn {
+            background: #292678; color: #FFFFFF; border: none; padding: 12px 42px;
+            border-radius: 14px; font-size: 14px; font-weight: 800; cursor: pointer; letter-spacing: 0.5px;
+        }
+        .hci-success-btn:hover { background: #1B1854; }
+
+        /* Loading Indicator Overlay */
+        .hci-loading-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(2px); z-index: 100000;
+            display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+        }
+        .hci-loading-overlay.show { display: flex; }
+        .hci-loading-card {
+            background: #FFFFFF; border-radius: 20px; padding: 26px 34px;
+            text-align: center; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+        }
+        .hci-spinner {
+            width: 44px; height: 44px; margin: 0 auto 12px;
+            border: 4px solid #E0E7FF; border-top-color: #292678;
+            border-radius: 50%; animation: hciSpin 0.8s linear infinite;
+        }
+        @keyframes hciSpin {
+            to { transform: rotate(360deg); }
+        }
+        .hci-loading-text {
+            font-size: 14px; font-weight: 700; color: #1E1B4B; margin: 0;
+        }
+    </style>
 </head>
 <body>
 
@@ -143,13 +193,6 @@
                 <span>Logged in as: <%= escHtml(loggedStaff) %></span>
             </div>
         </div>
-
-        <% if (toastMsg != null && !toastMsg.trim().isEmpty()) { %>
-            <div style="max-width: 1050px; background-color: #DCFCE7; border: 1.5px solid #22C55E; color: #15803D; padding: 12px 20px; border-radius: 16px; font-size: 13px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 10px;">
-                <i class="fa-solid fa-circle-check" style="font-size: 16px;"></i>
-                <span><%= escHtml(toastMsg) %></span>
-            </div>
-        <% } %>
 
         <div class="sr-top-bar">
             <div class="sr-filters-area">
@@ -300,11 +343,11 @@
 
                 <div style="text-align: right;">
                     <% if (isMine) { %>
-                        <a href="<%= actionUrl %>" class="btn-view-details" style="background-color: #292678; color: #FFFFFF;">
+                        <a href="<%= actionUrl %>" class="btn-view-details" style="background-color: #292678; color: #FFFFFF;" onclick="showLoading('Opening request details...')">
                             <i class="fa-solid fa-pen-to-square"></i> UPDATE
                         </a>
                     <% } else { %>
-                        <a href="<%= actionUrl %>" class="btn-view-details" style="background-color: #E5E7EB; color: #374151;">
+                        <a href="<%= actionUrl %>" class="btn-view-details" style="background-color: #E5E7EB; color: #374151;" onclick="showLoading('Loading request details...')">
                             <i class="fa-solid fa-eye"></i> VIEW ONLY
                         </a>
                     <% } %>
@@ -318,7 +361,41 @@
         </div>
     </main>
 
+    <!-- LOADING INDICATOR OVERLAY -->
+    <div id="hciLoadingOverlay" class="hci-loading-overlay">
+        <div class="hci-loading-card">
+            <div class="hci-spinner"></div>
+            <p class="hci-loading-text" id="hciLoadingText">Please wait...</p>
+        </div>
+    </div>
+
+    <!-- POP-UP SUCCESS FEEDBACK BESAR (HCI) -->
+    <% if (toastMsg != null && !toastMsg.trim().isEmpty()) { %>
+    <div id="hciSuccessModal" class="hci-success-overlay">
+        <div class="hci-success-box">
+            <div class="hci-success-icon">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h2 class="hci-success-title">SUCCESS!</h2>
+            <p class="hci-success-msg"><%= escHtml(toastMsg) %></p>
+            <button type="button" class="hci-success-btn" onclick="closeSuccessModal()">OK</button>
+        </div>
+    </div>
+    <% } %>
+
     <script>
+        function showLoading(msg) {
+            const overlay = document.getElementById("hciLoadingOverlay");
+            const textEl  = document.getElementById("hciLoadingText");
+            if (textEl && msg) textEl.textContent = msg;
+            if (overlay) overlay.classList.add("show");
+        }
+
+        function closeSuccessModal() {
+            const modal = document.getElementById("hciSuccessModal");
+            if (modal) modal.style.display = "none";
+        }
+
         function resetStaffFilters() {
             document.getElementById("viewScopeFilter").value = "MINE";
             document.getElementById("statusFilter").value = "ALL";
