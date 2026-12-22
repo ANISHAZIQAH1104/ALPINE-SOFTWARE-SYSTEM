@@ -429,7 +429,7 @@
                 <div class="vc-info-grid">
                     <div class="vc-info-item">
                         <span class="vc-field-label">Phone Number</span>
-                        <div class="vc-field-value"><%= escHtml(compPhone) %></div>
+                        <div class="vc-field-value phone-chunk"><%= escHtml(compPhone) %></div>
                     </div>
 
                     <div class="vc-info-item">
@@ -660,6 +660,40 @@
     </div>
 
     <script>
+        // HCI Chunking: Format semua nombor telefon automatik
+        function chunkPhoneNumber(raw) {
+            if (!raw) return '-';
+            const trimmed = raw.trim();
+            if (!trimmed || trimmed === '-') return '-';
+
+            let digits = trimmed.replace(/\D+/g, '');
+
+            if (digits.startsWith('60') && digits.length >= 11) {
+                digits = '0' + digits.substring(2);
+            }
+
+            if (digits.startsWith('011') && digits.length === 11) {
+                return digits.slice(0, 3) + '-' + digits.slice(3, 7) + ' ' + digits.slice(7);
+            }
+            if (digits.startsWith('01') && digits.length === 10) {
+                return digits.slice(0, 3) + '-' + digits.slice(3, 6) + ' ' + digits.slice(6);
+            }
+            if (digits.startsWith('03') && digits.length === 10) {
+                return digits.slice(0, 2) + '-' + digits.slice(2, 6) + ' ' + digits.slice(6);
+            }
+            if (digits.startsWith('0') && digits.length === 9) {
+                return digits.slice(0, 2) + '-' + digits.slice(2, 5) + ' ' + digits.slice(5);
+            }
+
+            return digits.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2 $3');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.phone-chunk').forEach(function(el) {
+                el.textContent = chunkPhoneNumber(el.textContent);
+            });
+        });
+
         // Tutup Modal Success & buang ?msg= dari URL supaya tak muncul semula bila refresh
         function closeSuccessModal() {
             const modal = document.getElementById('hciSuccessModal');
