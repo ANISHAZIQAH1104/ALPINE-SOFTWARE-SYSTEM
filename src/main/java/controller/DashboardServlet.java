@@ -43,7 +43,9 @@ public class DashboardServlet extends HttpServlet {
             request.setAttribute("recentSrList", recentList);
         } else {
             Object userIdObj = session.getAttribute("userID");
-            List<String[]> mySrList = dashboardDAO.getServiceRequestsByUser(userIdObj);
+            String username  = String.valueOf(session.getAttribute("username"));
+
+            List<String[]> mySrList = dashboardDAO.getServiceRequestsByUser(userIdObj, username);
             if (mySrList == null) {
                 mySrList = Collections.emptyList();
             }
