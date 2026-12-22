@@ -25,7 +25,6 @@ public class DashboardServlet extends HttpServlet {
         boolean isAdmin = AuthServlet.isAdminLevel3(session);
 
         if (isAdmin) {
-            
             int pendingCount  = dashboardDAO.countServiceRequestsByStatus("PENDING");
             int followUpCount = dashboardDAO.countServiceRequestsByStatus("FOLLOW UP")
                               + dashboardDAO.countServiceRequestsByStatus("FOLLOW-UP");
@@ -43,14 +42,14 @@ public class DashboardServlet extends HttpServlet {
             request.setAttribute("activeStaffCount", activeStaff);
             request.setAttribute("recentSrList", recentList);
         } else {
-            
-            List<String[]> allSrList = dashboardDAO.getRecentServiceRequests(1000);
-            if (allSrList == null) {
-                allSrList = Collections.emptyList();
+            Object userIdObj = session.getAttribute("userID");
+            List<String[]> mySrList = dashboardDAO.getServiceRequestsByUser(userIdObj);
+            if (mySrList == null) {
+                mySrList = Collections.emptyList();
             }
 
-            request.setAttribute("recentSrList", allSrList);
-            request.setAttribute("serviceRequestList", allSrList);
+            request.setAttribute("recentSrList", mySrList);
+            request.setAttribute("serviceRequestList", mySrList);
         }
 
         String target = isAdmin
