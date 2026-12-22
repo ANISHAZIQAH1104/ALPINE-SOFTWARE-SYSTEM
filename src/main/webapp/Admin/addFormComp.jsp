@@ -185,12 +185,45 @@
             letter-spacing: 0.4px;
         }
 
+        /* Style spinner */
+        .btn-spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #FFFFFF;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
         @media (max-width: 768px) {
             .company-grid {
                 grid-template-columns: 1fr;
             }
         }
     </style>
+
+    <!-- Auto loading indicator untuk semua form (kecuali AJAX inline) -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('form').forEach(function(form) {
+                if (form.classList.contains('vc-inline-form')) return;
+
+                form.addEventListener('submit', function() {
+                    const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+                    if (submitBtn && !submitBtn.disabled) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<span class="btn-spinner"></span> PROCESSING...';
+                    }
+                });
+            });
+        });
+    </script>
 </head>
 <body>
 

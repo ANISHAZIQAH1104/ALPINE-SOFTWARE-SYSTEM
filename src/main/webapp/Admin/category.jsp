@@ -96,6 +96,33 @@ public String getProp(Object obj, String getterName) {
     <link rel="stylesheet" type="text/css" href="<%= ctx %>/css/companyPackage.css">
     <link rel="stylesheet" type="text/css" href="<%= ctx %>/css/category.css?v=<%= System.currentTimeMillis() %>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* HCI Success Feedback Modal */
+        .hci-success-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+            z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 16px;
+        }
+        .hci-success-box {
+            background: #FFFFFF; border-radius: 24px; max-width: 420px; width: 100%;
+            padding: 32px 28px; text-align: center; box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+        }
+        .hci-success-icon {
+            width: 72px; height: 72px; margin: 0 auto 18px; border-radius: 50%;
+            background: #DCFCE7; color: #16A34A; display: flex; align-items: center;
+            justify-content: center; font-size: 36px;
+        }
+        .hci-success-title {
+            margin: 0 0 8px; font-size: 22px; font-weight: 800; color: #1E1B4B;
+        }
+        .hci-success-msg {
+            margin: 0 0 24px; font-size: 14px; font-weight: 600; color: #475569; line-height: 1.5;
+        }
+        .hci-success-btn {
+            background: #292678; color: #FFFFFF; border: none; padding: 12px 42px;
+            border-radius: 14px; font-size: 14px; font-weight: 800; cursor: pointer; letter-spacing: 0.5px;
+        }
+        .hci-success-btn:hover { background: #1B1854; }
+    </style>
 </head>
 <body>
 
@@ -105,13 +132,6 @@ public String getProp(Object obj, String getterName) {
 
 <main class="main-content">
     <div class="alpine-container">
-
-        <!-- Session Success Alert -->
-        <% if (successMessage != null) { %>
-            <div class="alert-success view-fade">
-                <%= esc(successMessage) %>
-            </div>
-        <% } %>
 
         <!-- ========================================================== -->
         <!-- VIEW 1: CATEGORY LIST VIEW                                 -->
@@ -370,7 +390,26 @@ public String getProp(Object obj, String getterName) {
     </div>
 </main>
 
+<!-- POP-UP SUCCESS FEEDBACK BESAR (HCI) -->
+<% if (successMessage != null && !successMessage.trim().isEmpty()) { %>
+<div id="hciSuccessModal" class="hci-success-overlay">
+    <div class="hci-success-box">
+        <div class="hci-success-icon">
+            <i class="fa-solid fa-check"></i>
+        </div>
+        <h2 class="hci-success-title">SUCCESS!</h2>
+        <p class="hci-success-msg"><%= esc(successMessage) %></p>
+        <button type="button" class="hci-success-btn" onclick="closeSuccessModal()">OK</button>
+    </div>
+</div>
+<% } %>
+
 <script>
+    function closeSuccessModal() {
+        const modal = document.getElementById('hciSuccessModal');
+        if (modal) modal.style.display = 'none';
+    }
+
     let currentMode = 'add';
     const defaultNextDisplayId = '<%= jsEsc(nextDisplayId) %>';
 

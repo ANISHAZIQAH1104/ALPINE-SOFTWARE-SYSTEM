@@ -157,6 +157,23 @@
             color: #4B5589;
             margin-top: 5px;
         }
+
+        /* Loading spinner untuk butang SUBMIT */
+        .btn-spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #FFFFFF;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
         @media (max-width: 640px) {
             .level-selector-grid { grid-template-columns: 1fr; }
         }
@@ -281,7 +298,7 @@
                 </div>
             </div>
             
-         <!-- ==================== STEP 2: REQUEST DETAILS ==================== -->
+            <!-- ==================== STEP 2: REQUEST DETAILS ==================== -->
             <div class="sr-wizard-card <%= isFollowUp ? "wide-confirm" : "" %>" id="step-2" style="<%= isFollowUp ? "display: flex;" : "display: none;" %>">
                 <div>
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
@@ -340,7 +357,7 @@
 
                                 <div style="margin-bottom: 14px;">
                                     <span style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: #5A6599; margin-bottom: 4px;">Phone Number</span>
-                                    <div style="background-color: #FFFFFF; border-left: 4px solid #292678; padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 700; color: #111827;">
+                                    <div class="phone-chunk" style="background-color: #FFFFFF; border-left: 4px solid #292678; padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 700; color: #111827;">
                                         <%= escHtml(prevPhone) %>
                                     </div>
                                 </div>
@@ -361,7 +378,7 @@
                             </div>
                         </div>
 
-<% } else { %>
+                    <% } else { %>
                         <!-- FORM NEW REQUEST -->
                         <div class="sr-field">
                             <label>Category <span style="color:#DC2626;">*</span></label>
@@ -559,7 +576,7 @@
                 <div class="sr-wizard-footer" style="justify-content: space-between;">
                     <button type="button" class="btn-wizard-back" onclick="showStep(3)">BACK</button>
                     <% if (hasCategories) { %>
-                        <button type="submit" class="btn-wizard-next">SUBMIT</button>
+                        <button type="submit" class="btn-wizard-next" id="srSubmitBtn">SUBMIT</button>
                     <% } else { %>
                         <button type="button" class="btn-wizard-next" disabled style="opacity: 0.5; cursor: not-allowed;" title="Create at least one Category first">
                             SUBMIT LOCKED
@@ -570,6 +587,55 @@
 
         </form>
     </main>
+
+    <!-- Phone Chunking & Auto Loading Indicator pada butang SUBMIT -->
+    <script>
+        function chunkPhoneNumber(raw) {
+            if (!raw) return '-';
+            const trimmed = raw.trim();
+            if (!trimmed || trimmed === '-') return '-';
+
+            let digits = trimmed.replace(/\D+/g, '');
+            if (digits.startsWith('60') && digits.length >= 11) {
+                digits = '0' + digits.substring(2);
+            }
+
+            if (digits.startsWith('011') && digits.length === 11) {
+                return digits.slice(0, 3) + '-' + digits.slice(3, 7) + ' ' + digits.slice(7);
+            }
+            if (digits.startsWith('01') && digits.length === 10) {
+                return digits.slice(0, 3) + '-' + digits.slice(3, 6) + ' ' + digits.slice(6);
+            }
+            if (digits.startsWith('03') && digits.length === 10) {
+                return digits.slice(0, 2) + '-' + digits.slice(2, 6) + ' ' + digits.slice(6);
+            }
+            if (digits.startsWith('0') && digits.length === 9) {
+                return digits.slice(0, 2) + '-' + digits.slice(2, 5) + ' ' + digits.slice(5);
+            }
+            return digits.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2 $3');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // 1. Format semua nombor telefon (.phone-chunk)
+            document.querySelectorAll('.phone-chunk').forEach(function(el) {
+                el.textContent = chunkPhoneNumber(el.textContent);
+            });
+
+            // 2. Loading spinner bila borang dihantar
+            const wizardForm = document.getElementById('srWizardForm');
+            if (wizardForm) {
+                wizardForm.addEventListener('submit', function() {
+                    const submitBtn = document.getElementById('srSubmitBtn');
+                    if (submitBtn && !submitBtn.disabled) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<span class="btn-spinner"></span> SUBMITTING...';
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
 
     <script>
         const isFollowUpMode = <%= isFollowUp %>;

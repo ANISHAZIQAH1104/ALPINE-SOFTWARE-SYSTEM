@@ -236,6 +236,32 @@
             white-space: pre-wrap;
         }
 
+        /* HCI Success Feedback Modal */
+        .hci-success-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+            z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 16px;
+        }
+        .hci-success-box {
+            background: #FFFFFF; border-radius: 24px; max-width: 420px; width: 100%;
+            padding: 32px 28px; text-align: center; box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+        }
+        .hci-success-icon {
+            width: 72px; height: 72px; margin: 0 auto 18px; border-radius: 50%;
+            background: #DCFCE7; color: #16A34A; display: flex; align-items: center;
+            justify-content: center; font-size: 36px;
+        }
+        .hci-success-title {
+            margin: 0 0 8px; font-size: 22px; font-weight: 800; color: #1E1B4B;
+        }
+        .hci-success-msg {
+            margin: 0 0 24px; font-size: 14px; font-weight: 600; color: #475569; line-height: 1.5;
+        }
+        .hci-success-btn {
+            background: #292678; color: #FFFFFF; border: none; padding: 12px 42px;
+            border-radius: 14px; font-size: 14px; font-weight: 800; cursor: pointer; letter-spacing: 0.5px;
+        }
+        .hci-success-btn:hover { background: #1B1854; }
+
         /* Pastikan semua kotak & butang kekal statik (tak bergerak) bila cursor lalu */
         .pkg-data-row:hover,
         .pkg-form-card:hover,
@@ -273,13 +299,6 @@
                     </p>
                 </div>
             </div>
-
-            <% if (flashSuccess != null && !flashSuccess.trim().isEmpty()) { %>
-                <div style="background-color: #DCFCE7; border: 1.5px solid #22C55E; color: #15803D; padding: 12px 20px; border-radius: 16px; font-size: 13px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 10px;">
-                    <i class="fa-solid fa-circle-check" style="font-size: 16px;"></i>
-                    <span><%= esc(flashSuccess) %></span>
-                </div>
-            <% } %>
 
             <% if (flashError != null && !flashError.trim().isEmpty()) { %>
                 <div style="background-color: #FEE2E2; border: 1.5px solid #EF4444; color: #B91C1C; padding: 12px 20px; border-radius: 16px; font-size: 13px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 10px;">
@@ -490,7 +509,26 @@
         </div>
     </main>
 
+    <!-- POP-UP SUCCESS FEEDBACK BESAR (HCI) -->
+    <% if (flashSuccess != null && !flashSuccess.trim().isEmpty()) { %>
+    <div id="hciSuccessModal" class="hci-success-overlay">
+        <div class="hci-success-box">
+            <div class="hci-success-icon">
+                <i class="fa-solid fa-check"></i>
+            </div>
+            <h2 class="hci-success-title">SUCCESS!</h2>
+            <p class="hci-success-msg"><%= esc(flashSuccess) %></p>
+            <button type="button" class="hci-success-btn" onclick="closeSuccessModal()">OK</button>
+        </div>
+    </div>
+    <% } %>
+
     <script>
+        function closeSuccessModal() {
+            const modal = document.getElementById('hciSuccessModal');
+            if (modal) modal.style.display = 'none';
+        }
+
         function goToConfirmStep() {
             const nameEl     = document.getElementById("packageName");
             const priceEl    = document.getElementById("packagePrice");
