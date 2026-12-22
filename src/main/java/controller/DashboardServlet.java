@@ -25,7 +25,7 @@ public class DashboardServlet extends HttpServlet {
         boolean isAdmin = AuthServlet.isAdminLevel3(session);
 
         if (isAdmin) {
-            // Admin: KPI global + 5 service request terbaru
+            
             int pendingCount  = dashboardDAO.countServiceRequestsByStatus("PENDING");
             int followUpCount = dashboardDAO.countServiceRequestsByStatus("FOLLOW UP")
                               + dashboardDAO.countServiceRequestsByStatus("FOLLOW-UP");
@@ -43,8 +43,7 @@ public class DashboardServlet extends HttpServlet {
             request.setAttribute("activeStaffCount", activeStaff);
             request.setAttribute("recentSrList", recentList);
         } else {
-            // Staff: hantar semua rekod supaya semua task yang di-assign kepada staf
-            // dapat ditapis & dikira KPI dengan tepat di Staff/dashboard.jsp
+            
             List<String[]> allSrList = dashboardDAO.getRecentServiceRequests(1000);
             if (allSrList == null) {
                 allSrList = Collections.emptyList();
