@@ -96,7 +96,8 @@
             border-color: #292678;
             box-shadow: 0 0 0 3px rgba(41, 38, 120, 0.12);
         }
-        .form-input.invalid-field {
+        .form-input.invalid-field,
+        .chunk-input-group.invalid-field {
             border-color: #d93025 !important;
         }
         .form-input[readonly] {
@@ -119,6 +120,71 @@
             color: #4a4e7a;
             margin-top: 4px;
         }
+
+        /* HCI Chunking untuk Company Account Code (PackageID - Custom Code) */
+        .chunk-input-group {
+            display: flex;
+            align-items: stretch;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            overflow: hidden;
+            background-color: #FFFFFF;
+        }
+        .chunk-input-group:focus-within {
+            border-color: #292678;
+            box-shadow: 0 0 0 3px rgba(41, 38, 120, 0.12);
+        }
+        .chunk-prefix {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #EEF2FF;
+            color: #292678;
+            font-weight: 800;
+            font-size: 13px;
+            padding: 0 12px;
+            border-right: 1.5px solid #cbd5e1;
+            white-space: nowrap;
+            letter-spacing: 0.5px;
+            user-select: none;
+            min-width: 78px;
+        }
+        .chunk-prefix.empty-prefix {
+            color: #8b93b5;
+            font-weight: 600;
+        }
+        .chunk-suffix {
+            flex: 1;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+            padding: 10px 12px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #1E1B4B;
+            text-transform: uppercase;
+            outline: none;
+            width: 100%;
+            background: transparent;
+        }
+        .chunk-preview {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            color: #4a4e7a;
+            margin-top: 5px;
+            padding-left: 4px;
+        }
+        .chunk-preview strong {
+            color: #292678;
+            background-color: #EEF2FF;
+            padding: 1px 6px;
+            border-radius: 6px;
+            letter-spacing: 0.4px;
+        }
+
         @media (max-width: 768px) {
             .company-grid {
                 grid-template-columns: 1fr;
@@ -169,6 +235,8 @@
             <% if (isAddPackageOnly) { %>
                 <input type="hidden" name="compID" value="<%= escHtml(compID) %>">
             <% } %>
+            <!-- Hidden input untuk hantar gabungan PACKAGEID-ACCCODE ke Servlet -->
+            <input type="hidden" name="compAcc" id="in-compacc-full" value="">
 
             <!-- STEP 1: COMPANY DETAILS -->
             <div class="form-card" id="step-1" style="<%= isAddPackageOnly ? "display: none;" : "" %>">
@@ -228,22 +296,32 @@
 
                     <div class="form-group">
                         <label for="in-package">Software Package <span class="req-star">*</span></label>
-                        <select name="packageID" id="in-package" class="form-input" onchange="autoCalculateExpiry()" required>
+                        <select name="packageID" id="in-package" class="form-input" onchange="onPackageChange()" required>
                             <option value="" disabled selected>-- Select Package --</option>
                             <% for (model.Package pkg : packageList) { %>
                                 <option value="<%= escHtml(pkg.getPackageID()) %>"
                                         data-pkgname="<%= escHtml(pkg.getPackageName()) %>"
                                         data-duration="<%= pkg.getDurationDays() %>">
-                                    <%= escHtml(pkg.getPackageName()) %> (<%= pkg.getDurationDays() %> days)
+                                    <%= escHtml(pkg.getPackageID()) %> — <%= escHtml(pkg.getPackageName()) %> (<%= pkg.getDurationDays() %> days)
                                 </option>
                             <% } %>
                         </select>
-                        <span class="field-hint">Expiry date will auto-calculate based on package duration.</span>
+                        <span class="field-hint">Expiry date and Account Code prefix will auto-fill based on the selected package.</span>
                     </div>
                     <div class="date-row">
                         <div class="form-group">
-                            <label for="in-compacc">Company Account Code <span class="req-star">*</span></label>
-                            <input type="text" name="compAcc" id="in-compacc" class="form-input" placeholder="e.g. ACC001" required>
+                            <label for="in-compacc-suffix">Company Account Code <span class="req-star">*</span></label>
+                            <div class="chunk-input-group" id="chunk-acc-group">
+                                <span class="chunk-prefix empty-prefix" id="acc-prefix-badge">PKG -</span>
+                                <input type="text" id="in-compacc-suffix" class="chunk-suffix"
+                                       placeholder="e.g. 001 or ALP01"
+                                       maxlength="20"
+                                       oninput="syncAccountCode()" required>
+                            </div>
+                            <span class="chunk-preview">
+                                <i class="fa-solid fa-link" style="font-size:10px;"></i>
+                                Combined Code: <strong id="acc-preview-text">—</strong>
+                            </span>
                         </div>
                         <div class="form-group">
                             <label for="in-accuser">Account Username <span class="req-star">*</span></label>
@@ -314,7 +392,7 @@
                             <div class="date-row">
                                 <div class="form-group">
                                     <label>Account Code</label>
-                                    <input type="text" id="conf-compacc" class="form-input" readonly>
+                                    <input type="text" id="conf-compacc" class="form-input" readonly style="font-weight:700; color:#292678; letter-spacing:0.5px;">
                                 </div>
                                 <div class="form-group">
                                     <label>Username</label>
@@ -361,6 +439,46 @@
             const card = document.getElementById('step-' + stepNum);
             if (card) {
                 card.querySelectorAll('.invalid-field').forEach(el => el.classList.remove('invalid-field'));
+            }
+        }
+
+        function onPackageChange() {
+            autoCalculateExpiry();
+            syncAccountCode();
+        }
+
+        function syncAccountCode() {
+            const pkgSel     = document.getElementById('in-package');
+            const prefixEl   = document.getElementById('acc-prefix-badge');
+            const suffixInp  = document.getElementById('in-compacc-suffix');
+            const previewEl  = document.getElementById('acc-preview-text');
+            const fullHidden = document.getElementById('in-compacc-full');
+
+            const pkgId = (pkgSel && pkgSel.value) ? pkgSel.value.trim().toUpperCase() : '';
+            // Bersihkan input pengguna: huruf besar & buang ruang kosong
+            const suffixVal = suffixInp ? suffixInp.value.replace(/\s+/g, '').toUpperCase() : '';
+            if (suffixInp && suffixInp.value !== suffixVal) {
+                suffixInp.value = suffixVal;
+            }
+
+            if (pkgId) {
+                prefixEl.textContent = pkgId + '-';
+                prefixEl.classList.remove('empty-prefix');
+            } else {
+                prefixEl.textContent = 'PKG -';
+                prefixEl.classList.add('empty-prefix');
+            }
+
+            if (pkgId && suffixVal) {
+                const combined = pkgId + '-' + suffixVal;
+                fullHidden.value = combined;
+                previewEl.textContent = combined;
+            } else if (pkgId) {
+                fullHidden.value = '';
+                previewEl.textContent = pkgId + '-...';
+            } else {
+                fullHidden.value = '';
+                previewEl.textContent = '—';
             }
         }
 
@@ -429,10 +547,15 @@
 
             // Validasi Step 2
             if (step === 3) {
+                syncAccountCode();
                 const s2Inputs = document.getElementById('step-2').querySelectorAll('[required]');
                 for (let inp of s2Inputs) {
                     if (!inp.value.trim()) {
-                        inp.classList.add('invalid-field');
+                        if (inp.id === 'in-compacc-suffix') {
+                            document.getElementById('chunk-acc-group').classList.add('invalid-field');
+                        } else {
+                            inp.classList.add('invalid-field');
+                        }
                         inp.focus();
                         showError(2, 'Please fill in all required package details.');
                         return;
@@ -477,7 +600,7 @@
                 const pkgOpt = pkgSel.options[pkgSel.selectedIndex];
                 document.getElementById('conf-package').value = pkgOpt ? pkgOpt.getAttribute('data-pkgname') : pkgSel.value;
 
-                document.getElementById('conf-compacc').value = document.getElementById('in-compacc').value;
+                document.getElementById('conf-compacc').value = document.getElementById('in-compacc-full').value;
                 document.getElementById('conf-accuser').value = document.getElementById('in-accuser').value;
                 document.getElementById('conf-start').value   = document.getElementById('in-start').value;
                 document.getElementById('conf-expired').value = document.getElementById('in-expired').value;
