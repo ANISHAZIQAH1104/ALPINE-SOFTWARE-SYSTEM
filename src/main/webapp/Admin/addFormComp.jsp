@@ -121,7 +121,7 @@
             margin-top: 4px;
         }
 
-        /* HCI Chunking untuk Company Account Code (PackageID - Custom Code) */
+        /* HCI Chunking untuk Company Account Code (Short Package Name - Custom Code) */
         .chunk-input-group {
             display: flex;
             align-items: stretch;
@@ -235,7 +235,7 @@
             <% if (isAddPackageOnly) { %>
                 <input type="hidden" name="compID" value="<%= escHtml(compID) %>">
             <% } %>
-            <!-- Hidden input untuk hantar gabungan PACKAGEID-ACCCODE ke Servlet -->
+            <!-- Hidden input untuk hantar gabungan NAMA_PENDEK_PAKEJ-ACCCODE ke Servlet -->
             <input type="hidden" name="compAcc" id="in-compacc-full" value="">
 
             <!-- STEP 1: COMPANY DETAILS -->
@@ -447,6 +447,23 @@
             syncAccountCode();
         }
 
+        function getShortPackagePrefix(pkgName, fallbackId) {
+            if (!pkgName) return (fallbackId || '').trim().toUpperCase();
+            // Pecahkan nama pakej mengikut ruang kosong & buang simbol bukan huruf/nombor
+            const words = pkgName.trim().split(/\s+/).filter(Boolean);
+            let chosen = '';
+            if (words.length >= 2) {
+                // Ambil perkataan kedua (contoh: "Alpine Accounting" -> "ACCOUNTING")
+                chosen = words[1];
+            } else if (words.length === 1) {
+                // Jika hanya 1 perkataan, ambil perkataan tersebut
+                chosen = words[0];
+            } else {
+                chosen = fallbackId || '';
+            }
+            return chosen.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+        }
+
         function syncAccountCode() {
             const pkgSel     = document.getElementById('in-package');
             const prefixEl   = document.getElementById('acc-prefix-badge');
@@ -454,28 +471,32 @@
             const previewEl  = document.getElementById('acc-preview-text');
             const fullHidden = document.getElementById('in-compacc-full');
 
-            const pkgId = (pkgSel && pkgSel.value) ? pkgSel.value.trim().toUpperCase() : '';
+            const selectedOpt = (pkgSel && pkgSel.selectedIndex >= 0) ? pkgSel.options[pkgSel.selectedIndex] : null;
+            const pkgId       = (pkgSel && pkgSel.value) ? pkgSel.value.trim().toUpperCase() : '';
+            const pkgName     = (selectedOpt && selectedOpt.getAttribute('data-pkgname')) ? selectedOpt.getAttribute('data-pkgname') : '';
+            const shortPrefix = pkgId ? getShortPackagePrefix(pkgName, pkgId) : '';
+
             // Bersihkan input pengguna: huruf besar & buang ruang kosong
             const suffixVal = suffixInp ? suffixInp.value.replace(/\s+/g, '').toUpperCase() : '';
             if (suffixInp && suffixInp.value !== suffixVal) {
                 suffixInp.value = suffixVal;
             }
 
-            if (pkgId) {
-                prefixEl.textContent = pkgId + '-';
+            if (shortPrefix) {
+                prefixEl.textContent = shortPrefix + '-';
                 prefixEl.classList.remove('empty-prefix');
             } else {
                 prefixEl.textContent = 'PKG -';
                 prefixEl.classList.add('empty-prefix');
             }
 
-            if (pkgId && suffixVal) {
-                const combined = pkgId + '-' + suffixVal;
+            if (shortPrefix && suffixVal) {
+                const combined = shortPrefix + '-' + suffixVal;
                 fullHidden.value = combined;
                 previewEl.textContent = combined;
-            } else if (pkgId) {
+            } else if (shortPrefix) {
                 fullHidden.value = '';
-                previewEl.textContent = pkgId + '-...';
+                previewEl.textContent = shortPrefix + '-...';
             } else {
                 fullHidden.value = '';
                 previewEl.textContent = '—';
