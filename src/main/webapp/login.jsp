@@ -71,12 +71,12 @@
                 <!-- Hantar terus ke AuthServlet -->
                 <form action="${pageContext.request.contextPath}/AuthServlet" method="post" autocomplete="off">
                     <div class="form-group">
-                        <label for="username">Username / Staff ID</label>
+                        <label for="username">Username</label>
                         <div class="input-wrapper">
                             <i class="fa-solid fa-user input-icon" style="font-size: 15px;"></i>
                             <input type="text" id="username" name="username"
                                    value="<%= enteredUser.replace("\"", "&quot;") %>"
-                                   placeholder="Enter your username or staff ID" required autofocus>
+                                   placeholder="Enter your username" required autofocus>
                         </div>
                     </div>
 
