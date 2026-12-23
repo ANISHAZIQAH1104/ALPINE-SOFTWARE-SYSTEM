@@ -1,6 +1,4 @@
-Ini kod penuh fail JSP **Admin Dashboard** yang dah siap dibaiki — semua 4 butang tindakan pantas sekarang warna putih seragam dengan *border* biru, dan hanya bertukar biru bila *cursor* hover di atasnya:
 
-```jsp
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="controller.AuthServlet" %>
 <%@ page import="java.util.*, java.time.*, java.time.format.*, java.net.URLEncoder" %>
