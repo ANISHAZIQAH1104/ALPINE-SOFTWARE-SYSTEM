@@ -28,7 +28,6 @@
 
             <div class="brand-middle">
                 <h2>Streamlined Client &amp; Service Operations</h2>
-                <p>Manage company packages, track service requests, and coordinate daily technical support in one unified workspace.</p>
             </div>
 
             <div class="brand-footer">
@@ -50,9 +49,22 @@
                     </div>
                 <% } %>
 
-                <% if (errorMsg != null) { %>
+                <% if (errorMsg != null && !errorMsg.trim().isEmpty()) {
+                    String displayErr = errorMsg.trim();
+                    String lowerErr = displayErr.toLowerCase();
+                    boolean needsAdminHint = lowerErr.contains("not found")
+                            || lowerErr.contains("does not exist")
+                            || lowerErr.contains("inactive")
+                            || lowerErr.contains("deactivat")
+                            || lowerErr.contains("disabled")
+                            || lowerErr.contains("invalid")
+                            || lowerErr.contains("no account");
+                %>
                     <div class="alert-box error">
-                        <%= errorMsg %>
+                        <%= displayErr %>
+                        <% if (needsAdminHint && !lowerErr.contains("contact your administrator")) { %>
+                            <br><span style="font-size: 12px; opacity: 0.92;">Please contact your administrator for assistance.</span>
+                        <% } %>
                     </div>
                 <% } %>
 
