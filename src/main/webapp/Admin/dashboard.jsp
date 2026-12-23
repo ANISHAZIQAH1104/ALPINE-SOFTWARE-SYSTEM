@@ -1,3 +1,6 @@
+Ini kod penuh fail JSP **Admin Dashboard** yang dah siap dibaiki — semua 4 butang tindakan pantas sekarang warna putih seragam dengan *border* biru, dan hanya bertukar biru bila *cursor* hover di atasnya:
+
+```jsp
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="controller.AuthServlet" %>
 <%@ page import="java.util.*, java.time.*, java.time.format.*, java.net.URLEncoder" %>
@@ -138,7 +141,7 @@
         .kpi-process .dash-kpi-icon  { background-color: #DBEAFE; color: #1D4ED8; }
         .kpi-staff .dash-kpi-icon    { background-color: #DCFCE7; color: #15803D; }
 
-        /* Tindakan Pantas (Gaya butang yang jelas boleh ditekan) */
+        /* Tindakan Pantas (Semua butang seragam putih, biru bila hover) */
         .dash-quick-bar {
             display: flex;
             flex-wrap: wrap;
@@ -146,8 +149,8 @@
             margin-bottom: 26px;
         }
         .dash-quick-btn {
-            background-color: #292678;
-            color: #FFFFFF;
+            background-color: #FFFFFF;
+            color: #292678;
             padding: 10px 18px;
             border-radius: 10px;
             font-size: 12px;
@@ -157,23 +160,11 @@
             align-items: center;
             gap: 8px;
             border: 1.5px solid #292678;
-            box-shadow: 0 2px 6px rgba(41, 38, 120, 0.22);
+            box-shadow: 0 2px 5px rgba(30, 27, 75, 0.08);
             transition: all 0.16s ease;
             cursor: pointer;
         }
         .dash-quick-btn:hover {
-            background-color: #1E1B4B;
-            border-color: #1E1B4B;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 10px rgba(30, 27, 75, 0.28);
-        }
-        .dash-quick-btn.secondary {
-            background-color: #FFFFFF;
-            color: #292678;
-            border: 1.5px solid #292678;
-            box-shadow: 0 2px 5px rgba(30, 27, 75, 0.08);
-        }
-        .dash-quick-btn.secondary:hover {
             background-color: #292678;
             color: #FFFFFF;
             transform: translateY(-1px);
@@ -269,13 +260,13 @@
                 <a href="${pageContext.request.contextPath}/ServiceRequestServlet?action=newForm" class="dash-quick-btn">
                     <i class="fa-solid fa-plus"></i> NEW SERVICE REQUEST
                 </a>
-                <a href="${pageContext.request.contextPath}/CategoryServlet" class="dash-quick-btn secondary">
+                <a href="${pageContext.request.contextPath}/CategoryServlet" class="dash-quick-btn">
                     <i class="fa-solid fa-layer-group"></i> MANAGE CATEGORIES
                 </a>
-                <a href="${pageContext.request.contextPath}/PackageServlet" class="dash-quick-btn secondary">
+                <a href="${pageContext.request.contextPath}/PackageServlet" class="dash-quick-btn">
                     <i class="fa-solid fa-box-open"></i> MANAGE PACKAGES
                 </a>
-                <a href="${pageContext.request.contextPath}/StaffServlet" class="dash-quick-btn secondary">
+                <a href="${pageContext.request.contextPath}/StaffServlet" class="dash-quick-btn">
                     <i class="fa-solid fa-user-gear"></i> MANAGE STAFF
                 </a>
             </div>
@@ -332,3 +323,5 @@
 
 </body>
 </html>
+
+```
