@@ -85,14 +85,6 @@ public class CategoryServlet extends HttpServlet {
                     session.setAttribute("successMessage", "Category updated successfully!");
                 }
             }
-
-        } else if ("delete".equals(action)) {
-            String idParam = request.getParameter("categoryId");
-            if (idParam != null && !idParam.trim().isEmpty()) {
-                if (categoryDAO.deleteCategory(idParam.trim())) {
-                    session.setAttribute("successMessage", "Category deleted successfully!");
-                }
-            }
         }
 
         response.sendRedirect(request.getContextPath() + "/CategoryServlet");

@@ -82,6 +82,18 @@
     String startDate    = formatDate(selectedCp.getStartDate());
     String expiryDate   = formatDate(selectedCp.getExpiryDate());
     int totalQty        = selectedCp.getQty();
+
+    // Semak sama ada mana-mana akaun belum diisi username
+    boolean hasMissingUsername = false;
+    if (accountList != null) {
+        for (CompanyPackage acc : accountList) {
+            String u = acc.getAccUsername();
+            if (u == null || u.trim().isEmpty() || "-".equals(u.trim())) {
+                hasMissingUsername = true;
+                break;
+            }
+        }
+    }
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -108,7 +120,7 @@
         .va-page-title { font-size: 24px; font-weight: 800; color: #292678; margin: 0; letter-spacing: 0.4px; }
 
         .va-summary-card {
-            background-color: #C7D2FE; border-radius: 24px; padding: 26px 30px; margin-bottom: 28px;
+            background-color: #C7D2FE; border-radius: 24px; padding: 26px 30px; margin-bottom: 24px;
             box-shadow: 0 6px 18px rgba(41, 38, 120, 0.06);
         }
         .va-summary-top {
@@ -134,6 +146,21 @@
             text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 4px;
         }
         .va-value { font-size: 15px; font-weight: 800; color: #1E1B4B; }
+
+        /* Reminder untuk isi username */
+        .va-reminder-banner {
+            background-color: #FEF3C7; border: 1.5px solid #F59E0B; color: #92400E;
+            padding: 13px 18px; border-radius: 16px; margin-bottom: 20px;
+            display: flex; align-items: center; gap: 10px;
+            font-size: 13px; font-weight: 700;
+        }
+        .va-reminder-banner i { font-size: 16px; color: #B45309; flex-shrink: 0; }
+
+        .va-missing-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            background-color: #FEF3C7; color: #B45309; border: 1px solid #F59E0B;
+            padding: 4px 10px; border-radius: 10px; font-size: 11.5px; font-weight: 700;
+        }
 
         .va-table-header {
             display: flex; justify-content: space-between; align-items: center;
@@ -189,7 +216,6 @@
                             Company: <%= escHtml(compName) %> (ID: <%= escHtml(compId) %>) &bull; Phone: <%= escHtml(compPhone) %>
                         </div>
                     </div>
-                    <span class="badge badge-active">ACTIVE</span>
                 </div>
 
                 <div class="va-metrics-grid">
@@ -212,6 +238,13 @@
                 </div>
             </div>
 
+            <% if (hasMissingUsername) { %>
+                <div class="va-reminder-banner">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span>Reminder: Some registered company accounts do not have a username yet. Please fill in the account username.</span>
+                </div>
+            <% } %>
+
             <div class="va-table-header">
                 <h3>REGISTERED COMPANY ACCOUNTS</h3>
             </div>
@@ -226,23 +259,31 @@
                             <th>Account Username</th>
                             <th>Validity Period</th>
                             <th>Qty</th>
-                            <th>Status</th>
                         </tr>
                     </thead>
                     <tbody>
                         <% if (accountList != null) {
                             for (CompanyPackage acc : accountList) {
                                 String accCpId = acc.getCompanyPackageID() != null ? acc.getCompanyPackageID() : "";
+                                String rawUsername = acc.getAccUsername();
+                                boolean isMissingUsername = (rawUsername == null || rawUsername.trim().isEmpty() || "-".equals(rawUsername.trim()));
                                 boolean isSelected = !selectedCpId.isEmpty() && selectedCpId.equals(accCpId);
                         %>
                         <tr class="<%= isSelected ? "highlight-row" : "" %>">
                             <td><%= escHtml(accCpId) %></td>
                             <td><%= escHtml(acc.getPackageName() != null ? acc.getPackageName() : "-") %></td>
                             <td><%= escHtml(acc.getCompAcc() != null ? acc.getCompAcc() : "-") %></td>
-                            <td><%= escHtml(acc.getAccUsername() != null ? acc.getAccUsername() : "-") %></td>
+                            <td>
+                                <% if (isMissingUsername) { %>
+                                    <span class="va-missing-pill">
+                                        <i class="fa-solid fa-triangle-exclamation"></i> Please fill in username
+                                    </span>
+                                <% } else { %>
+                                    <%= escHtml(rawUsername) %>
+                                <% } %>
+                            </td>
                             <td><%= formatDate(acc.getStartDate()) %> &ndash; <%= formatDate(acc.getExpiryDate()) %></td>
                             <td><%= acc.getQty() %></td>
-                            <td><span class="badge badge-active">ACTIVE</span></td>
                         </tr>
                         <% } } %>
                     </tbody>

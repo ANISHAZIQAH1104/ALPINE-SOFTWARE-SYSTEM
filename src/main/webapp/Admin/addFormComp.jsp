@@ -458,7 +458,7 @@
         </form>
     </main>
 
-    <script>
+<script>
         function showError(stepNum, msg) {
             const errBox = document.getElementById('err-step-' + stepNum);
             if (!errBox) return;
@@ -575,6 +575,60 @@
             expInp.value = ey + '-' + em + '-' + ed;
         }
 
+        function validatePhoneNumber(rawVal) {
+            const cleaned = rawVal.trim();
+            // Hanya benarkan nombor, +, -, dan ruang kosong
+            if (!/^[0-9+\-\s]+$/.test(cleaned)) {
+                return 'Phone number can only contain digits, +, -, or spaces.';
+            }
+
+            let digits = cleaned.replace(/\D+/g, '');
+            // Jika mula dengan +60 / 60, tukar kepada format tempatan 0...
+            if (digits.startsWith('60') && digits.length >= 3) {
+                digits = '0' + digits.substring(2);
+            }
+
+            // Semak mengikut jenis nombor Malaysia
+            if (digits.startsWith('011')) {
+                if (digits.length < 11) {
+                    const missing = 11 - digits.length;
+                    return 'Phone number is incomplete. Numbers starting with 011 need 11 digits (add ' + missing + ' more digit' + (missing > 1 ? 's' : '') + '). Example: 011-1234 5678';
+                }
+                if (digits.length > 11) {
+                    return 'Phone number is too long. Numbers starting with 011 must have exactly 11 digits.';
+                }
+            } else if (digits.startsWith('01')) {
+                if (digits.length < 10) {
+                    const missing = 10 - digits.length;
+                    return 'Phone number is incomplete. Mobile numbers (01x) need 10 digits (add ' + missing + ' more digit' + (missing > 1 ? 's' : '') + '). Example: 012-345 6789';
+                }
+                if (digits.length > 10) {
+                    return 'Phone number is too long. Mobile numbers (01x) must have exactly 10 digits.';
+                }
+            } else if (digits.startsWith('03')) {
+                if (digits.length < 10) {
+                    const missing = 10 - digits.length;
+                    return 'Phone number is incomplete. 03 office numbers need 10 digits (add ' + missing + ' more digit' + (missing > 1 ? 's' : '') + '). Example: 03-1234 5678';
+                }
+                if (digits.length > 10) {
+                    return 'Phone number is too long. 03 office numbers must have exactly 10 digits.';
+                }
+            } else if (digits.startsWith('0')) {
+                if (digits.length < 9) {
+                    const missing = 9 - digits.length;
+                    return 'Phone number is incomplete. Office numbers need 9–10 digits (add at least ' + missing + ' more digit' + (missing > 1 ? 's' : '') + '). Example: 07-123 4567';
+                }
+                if (digits.length > 10) {
+                    return 'Phone number is too long. Please enter 9–10 digits only.';
+                }
+            } else if (digits.length < 9) {
+                const missing = 9 - digits.length;
+                return 'Phone number is incomplete. Please enter at least 9 digits starting with 0 (add ' + missing + ' more digit' + (missing > 1 ? 's' : '') + ').';
+            }
+
+            return ''; // Sah
+        }
+
         function goToStep(step) {
             clearErrors(1);
             clearErrors(2);
@@ -591,11 +645,14 @@
                     }
                 }
                 const phoneInp = document.getElementById('in-phone');
-                if (!phoneInp.readOnly && !/^[0-9+\-\s]{7,15}$/.test(phoneInp.value.trim())) {
-                    phoneInp.classList.add('invalid-field');
-                    phoneInp.focus();
-                    showError(1, 'Please enter a valid phone number (7–15 digits).');
-                    return;
+                if (!phoneInp.readOnly) {
+                    const phoneErr = validatePhoneNumber(phoneInp.value);
+                    if (phoneErr) {
+                        phoneInp.classList.add('invalid-field');
+                        phoneInp.focus();
+                        showError(1, phoneErr);
+                        return;
+                    }
                 }
             }
 

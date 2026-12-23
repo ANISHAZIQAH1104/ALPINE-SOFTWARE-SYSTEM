@@ -17,6 +17,26 @@
                    .replace("\"", "&quot;")
                    .replace("'", "&#x27;");
     }
+
+    // Semak sama ada tarikh sama dengan hari semasa (sokong yyyy-MM-dd, dd/MM/yyyy, dd-MM-yyyy)
+    private boolean isToday(String dateStr, LocalDate today) {
+        if (dateStr == null || dateStr.trim().isEmpty() || "-".equals(dateStr.trim())) {
+            return false;
+        }
+        String clean = dateStr.trim();
+        if (clean.length() >= 10) {
+            clean = clean.substring(0, 10);
+        }
+        String[] patterns = { "yyyy-MM-dd", "dd/MM/yyyy", "dd-MM-yyyy" };
+        for (String p : patterns) {
+            try {
+                LocalDate parsed = LocalDate.parse(clean, DateTimeFormatter.ofPattern(p));
+                return parsed.equals(today);
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
+    }
 %>
 <%
     String loggedUser = (session != null) ? (String) session.getAttribute("username") : null;
@@ -37,17 +57,26 @@
         return;
     }
 
-    List<String[]> srList = new ArrayList<>();
+    LocalDate today = LocalDate.now();
+    String todayHeader = today.format(DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale.ENGLISH));
+
+    // Tapis hanya task yang COMPLETED untuk hari semasa
+    List<String[]> completedTodayList = new ArrayList<>();
     if (rawListObj instanceof List<?>) {
         for (Object item : (List<?>) rawListObj) {
             if (item instanceof String[]) {
-                srList.add((String[]) item);
+                String[] row = (String[]) item;
+                String status = safeVal(row, 6, "").toUpperCase();
+                String rowDate = safeVal(row, 1, "");
+                // Jika Servlet ada hantar completeDate di index 7, guna itu; jika tiada guna index 1
+                String compDate = (row.length > 7 && row[7] != null && !row[7].trim().isEmpty()) ? row[7].trim() : rowDate;
+
+                if ("COMPLETED".equals(status) && isToday(compDate, today)) {
+                    completedTodayList.add(row);
+                }
             }
         }
     }
-
-    LocalDate today = LocalDate.now();
-    String todayHeader = today.format(DateTimeFormatter.ofPattern("EEEE, dd MMM yyyy", Locale.ENGLISH));
 
     int pendingCount  = request.getAttribute("pendingCount") != null ? (Integer) request.getAttribute("pendingCount") : 0;
     int followUpCount = request.getAttribute("followUpCount") != null ? (Integer) request.getAttribute("followUpCount") : 0;
@@ -70,10 +99,21 @@
             flex-wrap: wrap; gap: 14px; margin-bottom: 24px;
         }
         .dash-subtitle { font-size: 13px; color: #5A6599; font-weight: 600; margin-top: 4px; }
+
+        /* Tarikh jadi teks biasa supaya tak nampak macam butang */
         .dash-date-pill {
-            background-color: #EEF2FF; color: #292678; border: 1.5px solid #C7D2FE;
-            padding: 9px 16px; border-radius: 16px; font-size: 12px; font-weight: 700;
-            display: inline-flex; align-items: center; gap: 8px;
+            color: #4B5589;
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 0;
+            background: transparent;
+            border: none;
+        }
+        .dash-date-pill i {
+            color: #292678;
         }
 
         /* Kad Statistik Utama */
@@ -98,22 +138,49 @@
         .kpi-process .dash-kpi-icon  { background-color: #DBEAFE; color: #1D4ED8; }
         .kpi-staff .dash-kpi-icon    { background-color: #DCFCE7; color: #15803D; }
 
-        /* Tindakan Pantas */
+        /* Tindakan Pantas (Gaya butang yang jelas boleh ditekan) */
         .dash-quick-bar {
-            display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 26px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 26px;
         }
         .dash-quick-btn {
-            background-color: #292678; color: #FFFFFF; padding: 10px 18px; border-radius: 16px;
-            font-size: 12px; font-weight: 700; text-decoration: none;
-            display: inline-flex; align-items: center; gap: 8px; transition: 0.15s ease;
+            background-color: #292678;
+            color: #FFFFFF;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 1.5px solid #292678;
+            box-shadow: 0 2px 6px rgba(41, 38, 120, 0.22);
+            transition: all 0.16s ease;
+            cursor: pointer;
         }
-        .dash-quick-btn:hover { background-color: #1E1B4B; }
+        .dash-quick-btn:hover {
+            background-color: #1E1B4B;
+            border-color: #1E1B4B;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(30, 27, 75, 0.28);
+        }
         .dash-quick-btn.secondary {
-            background-color: #EEF2FF; color: #292678; border: 1.5px solid #C7D2FE;
+            background-color: #FFFFFF;
+            color: #292678;
+            border: 1.5px solid #292678;
+            box-shadow: 0 2px 5px rgba(30, 27, 75, 0.08);
         }
-        .dash-quick-btn.secondary:hover { border-color: #292678; }
+        .dash-quick-btn.secondary:hover {
+            background-color: #292678;
+            color: #FFFFFF;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(41, 38, 120, 0.22);
+        }
 
-        /* Jadual Permintaan Terkini */
+        /* Jadual Task Selesai Hari Ini */
         .dash-section-head {
             display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
         }
@@ -213,9 +280,9 @@
                 </a>
             </div>
 
-            <!-- SENARAI SERVICE REQUEST TERKINI -->
+            <!-- SENARAI TASK COMPLETED HARI INI SAHAJA -->
             <div class="dash-section-head">
-                <span class="dash-section-title">RECENT SERVICE REQUESTS</span>
+                <span class="dash-section-title">COMPLETED TASKS TODAY</span>
                 <a href="${pageContext.request.contextPath}/ServiceRequestServlet" class="dash-view-all">
                     View All Requests &rarr;
                 </a>
@@ -231,27 +298,19 @@
                     <span style="text-align: right;">ACTION</span>
                 </div>
 
-                <% if (srList.isEmpty()) { %>
+                <% if (completedTodayList.isEmpty()) { %>
                     <div class="dash-empty">
-                        No recent service requests found in the database.
+                        No completed tasks for today (<%= escHtml(todayHeader) %>).
                     </div>
                 <% } else {
-                    for (String[] row : srList) {
+                    for (String[] row : completedTodayList) {
                         String rawId   = safeVal(row, 0, "0");
                         String dispId  = rawId.matches("\\d+") ? String.format("SR%03d", Integer.parseInt(rawId)) : rawId;
-                        String dtDisp  = safeVal(row, 1, "-");
+                        String dtDisp  = (row.length > 7 && row[7] != null && !row[7].trim().isEmpty()) ? row[7].trim() : safeVal(row, 1, "-");
                         String title   = safeVal(row, 3, "-");
                         String staff   = safeVal(row, 4, "-");
-                        String status  = safeVal(row, 6, "PENDING").toUpperCase();
-
-                        String badgeCss = "background-color:#FEF3C7; color:#B45309; border:1px solid #F59E0B;";
-                        if ("IN PROCESS".equals(status)) {
-                            badgeCss = "background-color:#DBEAFE; color:#1D4ED8; border:1px solid #3B82F6;";
-                        } else if ("COMPLETED".equals(status)) {
-                            badgeCss = "background-color:#DCFCE7; color:#15803D; border:1px solid #22C55E;";
-                        } else if (status.contains("FOLLOW")) {
-                            badgeCss = "background-color:#FEE2E2; color:#B91C1C; border:1px solid #EF4444;";
-                        }
+                        String status  = "COMPLETED";
+                        String badgeCss = "background-color:#DCFCE7; color:#15803D; border:1px solid #22C55E;";
                 %>
                 <div class="dash-grid-row dash-data-row">
                     <span style="font-weight: 800;"><%= escHtml(dispId) %></span>

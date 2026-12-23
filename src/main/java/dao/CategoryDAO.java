@@ -77,16 +77,4 @@ public class CategoryDAO {
             return false;
         }
     }
-
-    public boolean deleteCategory(String categoryID) {
-        String sql = "DELETE FROM category WHERE categoryid = ?";
-        try (Connection conn = DBConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, categoryID);
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
 }
