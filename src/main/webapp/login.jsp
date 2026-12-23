@@ -40,7 +40,6 @@
             <div class="login-card">
                 <div class="login-header">
                     <h2>Welcome Back</h2>
-                    <p>Sign in with your assigned staff or administrator ID.</p>
                 </div>
 
                 <% if ("1".equals(request.getParameter("loggedOut"))) { %>
