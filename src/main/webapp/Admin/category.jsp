@@ -140,7 +140,6 @@ public String getProp(Object obj, String getterName) {
             <div class="page-header-row">
                 <div>
                     <h1 class="page-title">CATEGORY MANAGEMENT</h1>
-                    <p class="page-subtitle">Manage support request categories</p>
                 </div>
                 <button type="button" onclick="openAddView()" class="btn-add-primary">
                     <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -267,7 +266,6 @@ public String getProp(Object obj, String getterName) {
                 </button>
                 <div>
                     <h1 class="page-title">CATEGORY MANAGEMENT</h1>
-                    <p class="page-subtitle">Edit Category</p>
                 </div>
             </div>
 
