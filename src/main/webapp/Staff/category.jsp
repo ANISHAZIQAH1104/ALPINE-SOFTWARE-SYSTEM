@@ -91,7 +91,6 @@ public String getProp(Object obj, String... getterNames) {
         <div class="page-header-row" style="margin-bottom: 1.5rem;">
             <div>
                 <h1 class="page-title">CATEGORY MANAGEMENT</h1>
-                <p class="page-subtitle staff">Browse support request categories (View Only)</p>
             </div>
         </div>
 
