@@ -143,27 +143,6 @@
             background-color: #292678;
             color: #FFFFFF;
         }
-        .upload-multi-box {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            background-color: #FFFFFF;
-            border: 1.5px dashed #292678;
-            border-radius: 14px;
-            padding: 14px 16px;
-            cursor: pointer;
-            text-align: center;
-            transition: 0.18s ease;
-        }
-        .upload-multi-box:hover {
-            background-color: #EEF2FF;
-        }
-        .upload-multi-box i {
-            font-size: 20px;
-            color: #292678;
-        }
     </style>
 </head>
 <body>
@@ -347,7 +326,7 @@
                     <form action="${pageContext.request.contextPath}/ServiceRequestServlet" method="post" enctype="multipart/form-data">
                         <input type="hidden" name="action" value="updateSR">
                         <input type="hidden" name="requestID" value="<%= escHtml(reqId) %>">
-                        <input type="hidden" name="completionEvidence" id="completion-evidence-names" value="<%= escHtml(proofFile) %>">
+                        <input type="hidden" name="completionEvidence" value="<%= escHtml(proofFile) %>">
 
                         <!-- ==================== MOD EDIT DETAILS (TERSEMBUNYI SEHINGGA KLIK EDIT DETAILS) ==================== -->
                         <div id="editDetailsSection" style="display: none; background-color: #EEF2FF; border: 1.5px solid #C7D2FE; border-radius: 16px; padding: 18px 20px; margin-bottom: 22px;">
@@ -417,37 +396,20 @@
                             </div>
                         </div>
 
-                        <!-- MUAT NAIK BANYAK FAIL COMPLETION EVIDENCE (PDF / IMAGE / DOC) -->
+                        <% if (proofFiles.length > 0) { %>
                         <div class="sr-field" style="margin-top: 16px; margin-bottom: 0;">
-                            <label>Completion Evidence / Proof Files <span style="font-weight: 400; color: #5A6599;">(Optional unless COMPLETED &bull; Multiple PDF, images or documents allowed)</span></label>
-
-                            <% if (proofFiles.length > 0) { %>
-                                <div class="file-chip-wrap" style="margin-bottom: 10px;">
-                                    <% for (String pf : proofFiles) {
-                                        if (pf.trim().isEmpty()) continue;
-                                    %>
-                                        <span class="file-chip proof-verified">
-                                            <i class="fa-solid <%= getFileIcon(pf) %>"></i> <%= escHtml(pf.trim()) %>
-                                        </span>
-                                    <% } %>
-                                </div>
-                            <% } %>
-
-                            <label for="completionEvidenceInput" class="upload-multi-box">
-                                <i class="fa-solid fa-cloud-arrow-up"></i>
-                                <span id="completion-upload-label" style="font-size: 13px; font-weight: 700; color: #1E1B4B;">
-                                    Click to upload completion proof files
-                                </span>
-                                <span style="font-size: 11px; color: #5A6599;">PDF, PNG, JPG, DOC, DOCX, XLS, XLSX</span>
-                            </label>
-                            <input type="file"
-                                   id="completionEvidenceInput"
-                                   name="completionEvidenceFiles"
-                                   accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.txt"
-                                   multiple
-                                   style="display: none;"
-                                   onchange="updateCompletionFiles(this)">
+                            <label>Uploaded Completion Proof (From Staff)</label>
+                            <div class="file-chip-wrap">
+                                <% for (String pf : proofFiles) {
+                                    if (pf.trim().isEmpty()) continue;
+                                %>
+                                    <span class="file-chip proof-verified">
+                                        <i class="fa-solid <%= getFileIcon(pf) %>"></i> <%= escHtml(pf.trim()) %>
+                                    </span>
+                                <% } %>
+                            </div>
                         </div>
+                        <% } %>
 
                         <div style="text-align: right; margin-top: 18px;">
                             <button type="submit" class="btn-wizard-next">SAVE CHANGES</button>
@@ -470,25 +432,6 @@
             btn.innerHTML = isHidden
                 ? '<i class="fa-solid fa-xmark"></i> CANCEL EDIT'
                 : '<i class="fa-solid fa-pen-to-square"></i> EDIT DETAILS';
-        }
-
-        function updateCompletionFiles(input) {
-            const labelEl = document.getElementById("completion-upload-label");
-            const hiddenEl = document.getElementById("completion-evidence-names");
-            if (!input || !input.files || input.files.length === 0) {
-                if (labelEl) labelEl.textContent = "Click to upload completion proof files";
-                return;
-            }
-            const names = Array.from(input.files).map(f => f.name);
-            const joined = names.join(", ");
-            if (labelEl) {
-                labelEl.textContent = names.length === 1
-                    ? names[0]
-                    : names.length + " files selected: " + joined;
-            }
-            if (hiddenEl) {
-                hiddenEl.value = joined;
-            }
         }
     </script>
 
