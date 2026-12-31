@@ -183,6 +183,88 @@
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/companyPackage.css">
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/css/serviceRequest.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Senarai fail berkonsepkan kad baris (HCI Clean List) */
+        .evidence-preview-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .evidence-file-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background-color: #FFFFFF;
+            border: 1.5px solid #E0E7FF;
+            border-radius: 12px;
+            padding: 8px 12px;
+            box-shadow: 0 2px 6px rgba(41, 38, 120, 0.06);
+            transition: border-color 0.15s ease, transform 0.15s ease;
+        }
+        .evidence-file-row:hover {
+            border-color: #A5B4FC;
+            transform: translateY(-1px);
+        }
+        .ev-file-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .ev-file-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .ev-icon-pdf { background-color: #FEE2E2; color: #DC2626; }
+        .ev-icon-img { background-color: #DBEAFE; color: #2563EB; }
+        .ev-icon-doc { background-color: #EEF2FF; color: #292678; }
+
+        .ev-file-info {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .ev-file-name {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #1E1B4B;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ev-file-size {
+            font-size: 11px;
+            font-weight: 500;
+            color: #64748B;
+        }
+        .ev-remove-btn {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: none;
+            background-color: #FEE2E2;
+            color: #DC2626;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .ev-remove-btn:hover {
+            background-color: #DC2626;
+            color: #FFFFFF;
+        }
+    </style>
 </head>
 <body>
 
@@ -267,10 +349,10 @@
                 <% } else if (isInProcess || isFollowUp) { %>
                     <h4><%= isFollowUp ? "UPDATE FOLLOW-UP TASK & UPLOAD PROOF" : "UPDATE TASK & UPLOAD PROOF" %></h4>
                     <p style="font-size: 12.5px; color: #4B5589; margin-bottom: 16px;">
-                        Fill in your completion remark and attach proof (screenshot, photo, or signed document). Submitting this form will automatically update the request status to <strong>COMPLETED</strong>.
+                        Fill in your completion remark and attach one or more proof files (screenshots, photos, PDF, or signed documents). Submitting this form will automatically update the request status to <strong>COMPLETED</strong>.
                     </p>
 
-                    <form action="${pageContext.request.contextPath}/ServiceRequestServlet" method="post" onsubmit="return validateAndSyncProof()">
+                    <form action="${pageContext.request.contextPath}/ServiceRequestServlet" method="post" enctype="multipart/form-data" onsubmit="return validateAndSyncProof()">
                         <input type="hidden" name="action" value="completeTask">
                         <input type="hidden" name="status" value="COMPLETED">
                         <input type="hidden" name="requestID" value="<%= escHtml(reqId) %>">
@@ -287,10 +369,17 @@
                                 <label><strong>Proof Picture / Document *</strong></label>
                                 <label for="proofFileInput" class="sr-upload-box">
                                     <i class="fa-solid fa-cloud-arrow-up"></i>
-                                    <span class="sr-upload-title" id="proofLabelText">Upload Proof Image or File</span>
-                                    <span class="sr-upload-hint">JPG, PNG, PDF or signed service sheet</span>
+                                    <span class="sr-upload-title" id="proofLabelText">Upload Proof Images or Files</span>
+                                    <span class="sr-upload-hint">Click to add multiple JPG, PNG, PDF or signed sheets</span>
                                 </label>
-                                <input type="file" id="proofFileInput" accept="image/*,.pdf,.doc,.docx" style="display: none;" onchange="updateProofLabel(this)">
+                                <input type="file"
+                                       id="proofFileInput"
+                                       name="completionEvidenceFiles"
+                                       accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"
+                                       multiple
+                                       style="display: none;"
+                                       onchange="handleProofFiles(this)">
+                                <div id="proof-preview-list" class="evidence-preview-wrap"></div>
                             </div>
                         </div>
 
@@ -314,10 +403,42 @@
 
                         <div>
                             <span class="summary-field-label">Uploaded Proof</span>
-                            <div class="summary-proof-pill">
-                                <i class="fa-solid fa-file-circle-check" style="font-size: 16px;"></i>
-                                <span><%= proofFile.isEmpty() ? "No proof attached" : escHtml(proofFile) %></span>
-                            </div>
+                            <% if (proofFile.isEmpty()) { %>
+                                <div class="summary-proof-pill">
+                                    <i class="fa-solid fa-file-circle-check" style="font-size: 16px;"></i>
+                                    <span>No proof attached</span>
+                                </div>
+                            <% } else { %>
+                                <div class="evidence-preview-wrap" style="margin-top: 0;">
+                                    <%
+                                        String[] proofItems = proofFile.split(",");
+                                        for (String pf : proofItems) {
+                                            String fName = pf.trim();
+                                            if (fName.isEmpty()) continue;
+                                            String lower = fName.toLowerCase();
+                                            String iconCls = "ev-icon-doc";
+                                            String iconName = "fa-solid fa-file-lines";
+                                            if (lower.endsWith(".pdf")) {
+                                                iconCls = "ev-icon-pdf";
+                                                iconName = "fa-solid fa-file-pdf";
+                                            } else if (lower.matches(".*\\.(jpg|jpeg|png|gif|webp|bmp)$")) {
+                                                iconCls = "ev-icon-img";
+                                                iconName = "fa-solid fa-file-image";
+                                            }
+                                    %>
+                                    <div class="evidence-file-row">
+                                        <div class="ev-file-left">
+                                            <div class="ev-file-icon <%= iconCls %>">
+                                                <i class="<%= iconName %>"></i>
+                                            </div>
+                                            <div class="ev-file-info">
+                                                <span class="ev-file-name" title="<%= escHtml(fName) %>"><%= escHtml(fName) %></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <% } %>
+                                </div>
+                            <% } %>
                         </div>
                     </div>
                 <% } %>
@@ -327,23 +448,113 @@
     </main>
 
     <script>
-        function updateProofLabel(input) {
-            const label = document.getElementById("proofLabelText");
+        let selectedProofFiles = [];
+
+        function escapeHtmlJs(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes || bytes === 0) return "0 KB";
+            if (bytes < 1024) return bytes + " B";
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+            return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+        }
+
+        function getEvidenceIconMeta(fileName) {
+            const lower = String(fileName || "").toLowerCase();
+            if (lower.endsWith(".pdf")) {
+                return { cls: "ev-icon-pdf", icon: "fa-solid fa-file-pdf" };
+            }
+            if (lower.match(/\.(jpg|jpeg|png|gif|webp|bmp)$/)) {
+                return { cls: "ev-icon-img", icon: "fa-solid fa-file-image" };
+            }
+            return { cls: "ev-icon-doc", icon: "fa-solid fa-file-lines" };
+        }
+
+        function handleProofFiles(input) {
+            if (!input || !input.files || input.files.length === 0) return;
+
+            Array.from(input.files).forEach(file => {
+                const exists = selectedProofFiles.some(
+                    f => f.name === file.name && f.size === file.size
+                );
+                if (!exists) {
+                    selectedProofFiles.push(file);
+                }
+            });
+
+            syncProofInputAndUI();
+        }
+
+        function removeProofFile(index) {
+            selectedProofFiles.splice(index, 1);
+            syncProofInputAndUI();
+        }
+
+        function syncProofInputAndUI() {
+            const input       = document.getElementById("proofFileInput");
+            const label       = document.getElementById("proofLabelText");
             const hiddenInput = document.getElementById("hiddenProofName");
-            if (input.files && input.files.length > 0) {
-                label.textContent = input.files[0].name;
+            const previewList = document.getElementById("proof-preview-list");
+
+            if (input) {
+                const dt = new DataTransfer();
+                selectedProofFiles.forEach(file => dt.items.add(file));
+                input.files = dt.files;
+            }
+
+            if (selectedProofFiles.length === 0) {
+                if (label) {
+                    label.textContent = "Upload Proof Images or Files";
+                    label.style.color = "#111111";
+                }
+                if (hiddenInput) hiddenInput.value = "";
+                if (previewList) previewList.innerHTML = "";
+                return;
+            }
+
+            const names = selectedProofFiles.map(f => f.name);
+            const joined = names.join(", ");
+
+            if (label) {
+                label.textContent = names.length === 1
+                    ? "1 file attached"
+                    : names.length + " files attached";
                 label.style.color = "#15803D";
-                hiddenInput.value = input.files[0].name;
-            } else {
-                label.textContent = "Upload Proof Image or File";
-                label.style.color = "#111111";
-                hiddenInput.value = "";
+            }
+            if (hiddenInput) hiddenInput.value = joined;
+
+            if (previewList) {
+                previewList.innerHTML = "";
+                selectedProofFiles.forEach((file, idx) => {
+                    const meta = getEvidenceIconMeta(file.name);
+                    const row = document.createElement("div");
+                    row.className = "evidence-file-row";
+                    row.innerHTML =
+                        '<div class="ev-file-left">' +
+                            '<div class="ev-file-icon ' + meta.cls + '">' +
+                                '<i class="' + meta.icon + '"></i>' +
+                            '</div>' +
+                            '<div class="ev-file-info">' +
+                                '<span class="ev-file-name" title="' + escapeHtmlJs(file.name) + '">' + escapeHtmlJs(file.name) + '</span>' +
+                                '<span class="ev-file-size">' + formatFileSize(file.size) + '</span>' +
+                            '</div>' +
+                        '</div>' +
+                        '<button type="button" class="ev-remove-btn" onclick="removeProofFile(' + idx + ')" title="Remove file">' +
+                            '<i class="fa-solid fa-xmark"></i>' +
+                        '</button>';
+                    previewList.appendChild(row);
+                });
             }
         }
 
         function validateAndSyncProof() {
             const remark = document.getElementById("completionRemarkInput").value.trim();
-            const input  = document.getElementById("proofFileInput");
             const hiddenInput = document.getElementById("hiddenProofName");
 
             if (!remark) {
@@ -352,10 +563,8 @@
                 return false;
             }
 
-            if (input && input.files && input.files.length > 0) {
-                hiddenInput.value = input.files[0].name;
-            } else if (!hiddenInput.value) {
-                alert("Please upload a proof image or document before completing this task.");
+            if (selectedProofFiles.length === 0 || !hiddenInput.value) {
+                alert("Please upload at least one proof image or document before completing this task.");
                 return false;
             }
             return true;
