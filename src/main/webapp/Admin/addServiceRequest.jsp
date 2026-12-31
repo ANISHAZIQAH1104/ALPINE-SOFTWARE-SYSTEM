@@ -298,7 +298,7 @@
                 </div>
             </div>
             
-            <!-- ==================== STEP 2: REQUEST DETAILS ==================== -->
+ <!-- ==================== STEP 2: REQUEST DETAILS ==================== -->
             <div class="sr-wizard-card <%= isFollowUp ? "wide-confirm" : "" %>" id="step-2" style="<%= isFollowUp ? "display: flex;" : "display: none;" %>">
                 <div>
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
@@ -340,13 +340,20 @@
                                 </div>
 
                                 <div class="sr-field" style="margin-bottom: 0;">
-                                    <label>Request Evidence <span style="font-weight: 400; color: #5A6599;">(Optional)</span></label>
+                                    <label>Request Evidence <span style="font-weight: 400; color: #5A6599;">(Optional &bull; Multiple PDF, image or document)</span></label>
                                     <label for="in-evidence" class="hci-upload-clean">
                                         <i class="fa-solid fa-cloud-arrow-up"></i>
-                                        <span class="up-main" id="upload-filename">Upload file</span>
-                                        <span class="up-sub">Screenshot, PDF or other supporting documents</span>
+                                        <span class="up-main" id="upload-filename">Upload files</span>
+                                        <span class="up-sub">Click to add screenshots, PDF or supporting documents</span>
                                     </label>
-                                    <input type="file" id="in-evidence" style="display: none;" onchange="updateFileName(this)">
+                                    <input type="file"
+                                           id="in-evidence"
+                                           name="requestEvidenceFiles"
+                                           accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.txt"
+                                           multiple
+                                           style="display: none;"
+                                           onchange="handleMultipleFiles(this)">
+                                    <div id="evidence-preview-list" class="evidence-preview-wrap"></div>
                                 </div>
                             </div>
 
@@ -408,13 +415,20 @@
                             </div>
 
                             <div class="sr-field">
-                                <label>Request Evidence <span style="font-weight: 400; color: #5A6599;">(Optional)</span></label>
+                                <label>Request Evidence <span style="font-weight: 400; color: #5A6599;">(Optional &bull; Multiple PDF, image or document)</span></label>
                                 <label for="in-evidence" class="hci-upload-clean">
                                     <i class="fa-solid fa-cloud-arrow-up"></i>
-                                    <span class="up-main" id="upload-filename">Upload file</span>
-                                    <span class="up-sub">Screenshot, PDF or other supporting documents</span>
+                                    <span class="up-main" id="upload-filename">Upload files</span>
+                                    <span class="up-sub">Click to add screenshots, PDF or supporting documents</span>
                                 </label>
-                                <input type="file" id="in-evidence" style="display: none;" onchange="updateFileName(this)">
+                                <input type="file"
+                                       id="in-evidence"
+                                       name="requestEvidenceFiles"
+                                       accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.txt"
+                                       multiple
+                                       style="display: none;"
+                                       onchange="handleMultipleFiles(this)">
+                                <div id="evidence-preview-list" class="evidence-preview-wrap"></div>
                             </div>
                         </div>
                     <% } %>
@@ -501,7 +515,7 @@
                 </div>
             </div>
 
-<!-- ==================== STEP 4: CONFIRMATION SUMMARY ==================== -->
+            <!-- ==================== STEP 4: CONFIRMATION SUMMARY ==================== -->
             <div class="sr-wizard-card wide-confirm" id="step-4" style="display: none;">
                 <div>
                     <h3>SERVICE REQUEST DETAILS</h3>
@@ -622,6 +636,85 @@
 
         // Simpan semua option akaun asal sebelum ditapis mengikut Company Name
         const allAccountOptions = [];
+
+        // Simpan semua fail terkumpul (boleh tambah berperingkat & buang satu-satu)
+        let selectedEvidenceFiles = [];
+
+        function escapeHtmlJs(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function handleMultipleFiles(input) {
+            if (!input || !input.files || input.files.length === 0) return;
+
+            Array.from(input.files).forEach(file => {
+                // Elak fail yang sama dimasukkan dua kali
+                const exists = selectedEvidenceFiles.some(
+                    f => f.name === file.name && f.size === file.size
+                );
+                if (!exists) {
+                    selectedEvidenceFiles.push(file);
+                }
+            });
+
+            syncEvidenceInputAndUI();
+        }
+
+        function removeEvidenceFile(index) {
+            selectedEvidenceFiles.splice(index, 1);
+            syncEvidenceInputAndUI();
+        }
+
+        function syncEvidenceInputAndUI() {
+            const input          = document.getElementById("in-evidence");
+            const labelSpan      = document.getElementById("upload-filename");
+            const hiddenEvidence = document.getElementById("in-evidence-name");
+            const sumEvidence    = document.getElementById("sum-evidence");
+            const previewList    = document.getElementById("evidence-preview-list");
+
+            // Masukkan semula semua fail terkumpul ke dalam <input type="file">
+            if (input) {
+                const dt = new DataTransfer();
+                selectedEvidenceFiles.forEach(file => dt.items.add(file));
+                input.files = dt.files;
+            }
+
+            if (selectedEvidenceFiles.length === 0) {
+                if (labelSpan) labelSpan.textContent = "Upload files";
+                if (hiddenEvidence) hiddenEvidence.value = "";
+                if (sumEvidence) sumEvidence.textContent = "No file uploaded";
+                if (previewList) previewList.innerHTML = "";
+                return;
+            }
+
+            const names = selectedEvidenceFiles.map(f => f.name);
+            const joined = names.join(", ");
+
+            if (labelSpan) {
+                labelSpan.textContent = names.length === 1
+                    ? "1 file selected (Click to add more)"
+                    : names.length + " files selected (Click to add more)";
+            }
+            if (hiddenEvidence) hiddenEvidence.value = joined;
+            if (sumEvidence) sumEvidence.textContent = joined;
+
+            if (previewList) {
+                previewList.innerHTML = "";
+                selectedEvidenceFiles.forEach((file, idx) => {
+                    const chip = document.createElement("span");
+                    chip.className = "evidence-chip";
+                    chip.innerHTML =
+                        '<i class="fa-solid fa-paperclip" style="color:#292678;"></i> ' +
+                        escapeHtmlJs(file.name) +
+                        ' <button type="button" onclick="removeEvidenceFile(' + idx + ')" title="Remove">&times;</button>';
+                    previewList.appendChild(chip);
+                });
+            }
+        }
 
         function chunkPhoneNumber(raw) {
             if (!raw) return '-';
@@ -754,31 +847,6 @@
             if (opt && !titleInput.value.trim()) {
                 titleInput.value = opt.getAttribute("data-catname") || "";
             }
-        }
-
-        // SOKONG UPLOAD BANYAK PDF / FILE / IMAGE
-        function updateFileName(input) {
-            const labelSpan = document.getElementById("upload-filename");
-            const hiddenEvidence = document.getElementById("in-evidence-name");
-            const sumEvidence = document.getElementById("sum-evidence");
-
-            if (!input || !input.files || input.files.length === 0) {
-                if (labelSpan) labelSpan.textContent = "Upload file";
-                if (hiddenEvidence) hiddenEvidence.value = "";
-                if (sumEvidence) sumEvidence.textContent = "No file uploaded";
-                return;
-            }
-
-            const fileNames = Array.from(input.files).map(f => f.name);
-            const joined = fileNames.join(", ");
-
-            if (labelSpan) {
-                labelSpan.textContent = fileNames.length === 1
-                    ? fileNames[0]
-                    : fileNames.length + " files selected: " + joined;
-            }
-            if (hiddenEvidence) hiddenEvidence.value = joined;
-            if (sumEvidence) sumEvidence.textContent = joined;
         }
 
         function showStep(stepNum) {
