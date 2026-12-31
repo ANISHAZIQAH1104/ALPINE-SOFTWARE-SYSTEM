@@ -29,7 +29,10 @@
     int totalStaff  = staffList.size();
     int activeCount = 0;
     for (User u : staffList) {
-        if (!"INACTIVE".equalsIgnoreCase(u.getUserRole())) {
+        String st = (u.getUserStatus() != null && !u.getUserStatus().trim().isEmpty())
+                    ? u.getUserStatus().trim()
+                    : "ACTIVE";
+        if ("ACTIVE".equalsIgnoreCase(st)) {
             activeCount++;
         }
     }
@@ -188,7 +191,10 @@
                             uPhone = "-";
                         }
 
-                        boolean isActive  = !"INACTIVE".equalsIgnoreCase(uRole);
+                        String uStatus    = (u.getUserStatus() != null && !u.getUserStatus().trim().isEmpty())
+                                            ? u.getUserStatus().trim().toUpperCase()
+                                            : "ACTIVE";
+                        boolean isActive  = "ACTIVE".equalsIgnoreCase(uStatus);
                         String statusText = isActive ? "ACTIVE" : "INACTIVE";
 
                         String levelBadgeText = "Level 1 • Junior";
