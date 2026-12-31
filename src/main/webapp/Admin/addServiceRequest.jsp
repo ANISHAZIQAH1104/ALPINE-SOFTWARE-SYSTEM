@@ -615,7 +615,7 @@
                 </div>
             </div>
 
-            <!-- ==================== STEP 4: CONFIRMATION SUMMARY ==================== -->
+<!-- ==================== STEP 4: CONFIRMATION SUMMARY ==================== -->
             <div class="sr-wizard-card wide-confirm" id="step-4" style="display: none;">
                 <div>
                     <h3>SERVICE REQUEST DETAILS</h3>
@@ -748,6 +748,24 @@
                 .replace(/"/g, "&quot;");
         }
 
+        function formatFileSize(bytes) {
+            if (!bytes || bytes === 0) return "0 KB";
+            if (bytes < 1024) return bytes + " B";
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+            return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+        }
+
+        function getEvidenceIconMeta(fileName) {
+            const lower = String(fileName || "").toLowerCase();
+            if (lower.endsWith(".pdf")) {
+                return { cls: "ev-icon-pdf", icon: "fa-solid fa-file-pdf" };
+            }
+            if (lower.match(/\.(jpg|jpeg|png|gif|webp|bmp)$/)) {
+                return { cls: "ev-icon-img", icon: "fa-solid fa-file-image" };
+            }
+            return { cls: "ev-icon-doc", icon: "fa-solid fa-file-lines" };
+        }
+
         function handleMultipleFiles(input) {
             if (!input || !input.files || input.files.length === 0) return;
 
@@ -796,8 +814,8 @@
 
             if (labelSpan) {
                 labelSpan.textContent = names.length === 1
-                    ? "1 file selected (Click to add more)"
-                    : names.length + " files selected (Click to add more)";
+                    ? "1 file attached"
+                    : names.length + " files attached";
             }
             if (hiddenEvidence) hiddenEvidence.value = joined;
             if (sumEvidence) sumEvidence.textContent = joined;
@@ -805,13 +823,23 @@
             if (previewList) {
                 previewList.innerHTML = "";
                 selectedEvidenceFiles.forEach((file, idx) => {
-                    const chip = document.createElement("span");
-                    chip.className = "evidence-chip";
-                    chip.innerHTML =
-                        '<i class="fa-solid fa-paperclip" style="color:#292678;"></i> ' +
-                        escapeHtmlJs(file.name) +
-                        ' <button type="button" onclick="removeEvidenceFile(' + idx + ')" title="Remove">&times;</button>';
-                    previewList.appendChild(chip);
+                    const meta = getEvidenceIconMeta(file.name);
+                    const row = document.createElement("div");
+                    row.className = "evidence-file-row";
+                    row.innerHTML =
+                        '<div class="ev-file-left">' +
+                            '<div class="ev-file-icon ' + meta.cls + '">' +
+                                '<i class="' + meta.icon + '"></i>' +
+                            '</div>' +
+                            '<div class="ev-file-info">' +
+                                '<span class="ev-file-name" title="' + escapeHtmlJs(file.name) + '">' + escapeHtmlJs(file.name) + '</span>' +
+                                '<span class="ev-file-size">' + formatFileSize(file.size) + '</span>' +
+                            '</div>' +
+                        '</div>' +
+                        '<button type="button" class="ev-remove-btn" onclick="removeEvidenceFile(' + idx + ')" title="Remove file">' +
+                            '<i class="fa-solid fa-xmark"></i>' +
+                        '</button>';
+                    previewList.appendChild(row);
                 });
             }
         }
@@ -938,7 +966,6 @@
                 hintEl.textContent = "Showing " + filtered.length + " " + (levelDescriptions[targetLvl] || ("Level " + targetLvl)) + " user(s).";
             }
         }
-
         function syncCategoryTitle() {
             const catSelect = document.getElementById("in-category");
             const titleInput = document.getElementById("in-title");
