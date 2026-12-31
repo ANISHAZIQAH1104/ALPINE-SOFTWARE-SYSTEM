@@ -158,6 +158,100 @@
             margin-top: 5px;
         }
 
+        /* Label bersih satu baris (HCI) */
+        .upload-label-row {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+        .upload-label-row .opt-tag {
+            font-size: 11.5px;
+            font-weight: 500;
+            color: #5A6599;
+        }
+
+        /* Senarai fail berkonsepkan kad baris (HCI Clean List) */
+        .evidence-preview-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .evidence-file-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background-color: #FFFFFF;
+            border: 1.5px solid #E0E7FF;
+            border-radius: 12px;
+            padding: 8px 12px;
+            box-shadow: 0 2px 6px rgba(41, 38, 120, 0.06);
+            transition: border-color 0.15s ease, transform 0.15s ease;
+        }
+        .evidence-file-row:hover {
+            border-color: #A5B4FC;
+            transform: translateY(-1px);
+        }
+        .ev-file-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .ev-file-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .ev-icon-pdf { background-color: #FEE2E2; color: #DC2626; }
+        .ev-icon-img { background-color: #DBEAFE; color: #2563EB; }
+        .ev-icon-doc { background-color: #EEF2FF; color: #292678; }
+
+        .ev-file-info {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .ev-file-name {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #1E1B4B;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ev-file-size {
+            font-size: 11px;
+            font-weight: 500;
+            color: #64748B;
+        }
+        .ev-remove-btn {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: none;
+            background-color: #FEE2E2;
+            color: #DC2626;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .ev-remove-btn:hover {
+            background-color: #DC2626;
+            color: #FFFFFF;
+        }
+
         /* Loading spinner untuk butang SUBMIT */
         .btn-spinner {
             display: inline-block;
@@ -242,7 +336,7 @@
         </div>
 
         <!-- MAIN FORM -->
-        <form action="${pageContext.request.contextPath}/ServiceRequestServlet" method="post" id="srWizardForm" onsubmit="return validateBeforeSubmit();">
+        <form action="${pageContext.request.contextPath}/ServiceRequestServlet" method="post" enctype="multipart/form-data" id="srWizardForm" onsubmit="return validateBeforeSubmit();">
             <input type="hidden" name="action" value="<%= isFollowUp ? "createFollowUp" : "createNew" %>">
             <input type="hidden" name="requestEvidence" id="in-evidence-name" value="">
 
@@ -298,7 +392,7 @@
                 </div>
             </div>
             
- <!-- ==================== STEP 2: REQUEST DETAILS ==================== -->
+            <!-- ==================== STEP 2: REQUEST DETAILS ==================== -->
             <div class="sr-wizard-card <%= isFollowUp ? "wide-confirm" : "" %>" id="step-2" style="<%= isFollowUp ? "display: flex;" : "display: none;" %>">
                 <div>
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
@@ -340,7 +434,10 @@
                                 </div>
 
                                 <div class="sr-field" style="margin-bottom: 0;">
-                                    <label>Request Evidence <span style="font-weight: 400; color: #5A6599;">(Optional &bull; Multiple PDF, image or document)</span></label>
+                                    <div class="upload-label-row">
+                                        <label style="margin: 0;">Request Evidence</label>
+                                        <span class="opt-tag">(Optional)</span>
+                                    </div>
                                     <label for="in-evidence" class="hci-upload-clean">
                                         <i class="fa-solid fa-cloud-arrow-up"></i>
                                         <span class="up-main" id="upload-filename">Upload files</span>
@@ -415,7 +512,10 @@
                             </div>
 
                             <div class="sr-field">
-                                <label>Request Evidence <span style="font-weight: 400; color: #5A6599;">(Optional &bull; Multiple PDF, image or document)</span></label>
+                                <div class="upload-label-row">
+                                    <label style="margin: 0;">Request Evidence</label>
+                                    <span class="opt-tag">(Optional)</span>
+                                </div>
                                 <label for="in-evidence" class="hci-upload-clean">
                                     <i class="fa-solid fa-cloud-arrow-up"></i>
                                     <span class="up-main" id="upload-filename">Upload files</span>
