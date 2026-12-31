@@ -156,6 +156,18 @@
         .sm-status-badge.active { background-color: #DCFCE7; color: #15803D; border: 1px solid #22C55E; }
         .sm-status-badge.inactive { background-color: #FEE2E2; color: #B91C1C; border: 1px solid #EF4444; }
 
+        .sm-primary-badge {
+            display: inline-block;
+            background-color: #E0E7FF;
+            color: #292678;
+            border: 1px solid rgba(41, 38, 120, 0.25);
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+        }
+
         .sm-btn-toggle { padding: 7px 13px; border-radius: 12px; font-size: 10.5px; font-weight: 800; cursor: pointer; border: none; transition: 0.15s ease; }
         .sm-btn-toggle.deactivate { background-color: rgba(255, 255, 255, 0.85); color: #B91C1C; border: 1px solid rgba(185, 28, 28, 0.3); }
         .sm-btn-toggle.deactivate:hover { background-color: #DC2626; color: #FFFFFF; }
@@ -357,8 +369,9 @@
                             uPhone = "";
                         }
 
-                        boolean isActive  = !"INACTIVE".equalsIgnoreCase(uStatus);
-                        String statusText = isActive ? "ACTIVE" : "INACTIVE";
+                        boolean isActive       = !"INACTIVE".equalsIgnoreCase(uStatus);
+                        String statusText      = isActive ? "ACTIVE" : "INACTIVE";
+                        boolean isPrimaryAdmin = "USR001".equalsIgnoreCase(uId) || "admin".equalsIgnoreCase(uName);
 
                         String levelBadgeText = "Level 1 • Junior";
                         String levelBadgeCss  = "lvl-1";
@@ -398,11 +411,15 @@
                     </div>
 
                     <div style="text-align: right;">
-                        <button type="button"
-                                class="sm-btn-toggle <%= isActive ? "deactivate" : "activate" %>"
-                                onclick="openToggleModal('<%= escJs(uId) %>', '<%= escJs(fName) %>', '<%= escJs(uName) %>', <%= isActive %>)">
-                            <%= isActive ? "DEACTIVATE" : "ACTIVATE" %>
-                        </button>
+                        <% if (isPrimaryAdmin) { %>
+                            <span class="sm-primary-badge" title="Primary Admin cannot be deactivated">PRIMARY</span>
+                        <% } else { %>
+                            <button type="button"
+                                    class="sm-btn-toggle <%= isActive ? "deactivate" : "activate" %>"
+                                    onclick="openToggleModal('<%= escJs(uId) %>', '<%= escJs(fName) %>', '<%= escJs(uName) %>', <%= isActive %>)">
+                                <%= isActive ? "DEACTIVATE" : "ACTIVATE" %>
+                            </button>
+                        <% } %>
                     </div>
                 </div>
                 <% } } %>
@@ -572,13 +589,11 @@
         }
 
         document.addEventListener('DOMContentLoaded', function() {
-            // Auto-format semua paparan nombor telefon dalam senarai
             document.querySelectorAll('.phone-chunk').forEach(function(el) {
                 const val = el.textContent.trim();
                 el.textContent = (val && val !== '-') ? chunkPhoneNumber(val) : '-';
             });
 
-            // Auto-chunk semasa admin menaip dalam input #reg-phone
             const phoneInput = document.getElementById('reg-phone');
             if (phoneInput) {
                 phoneInput.addEventListener('input', function() {
@@ -588,9 +603,7 @@
         });
     </script>
 
-	</body>
-	</html>
-
+    <!-- Modals, Filter & Password Toggle Script -->
     <script>
         let currentLevelFilter = "ALL";
 
@@ -610,7 +623,6 @@
             }
         }
 
-        // Modal Pengesahan Deactivate / Activate
         function openToggleModal(userId, fullName, username, isCurrentlyActive) {
             document.getElementById("toggleUserIdInput").value = userId;
 
@@ -634,7 +646,7 @@
                 iconEl.className    = "fa-solid fa-user-check";
                 titleEl.textContent = "ACTIVATE ACCOUNT";
                 subEl.textContent   = "Restore login access for this user";
-                msgEl.innerHTML     = "Are you sure you want to <strong>reactivate</strong> <strong>" + fullName + "</strong> (" + username + ")?<br><span style='font-size:12px;color:#64748B;'>They will be able to log in and receive tasks again.</span>";
+                msgEl.innerHTML     = "Are you sure you want to <strong>activate</strong> <strong>" + fullName + "</strong> (" + username + ")?<br><span style='font-size:12px;color:#64748B;'>They will be able to log in again immediately.</span>";
                 submitBtn.className = "sm-btn-submit success";
                 submitBtn.textContent = "YES, ACTIVATE";
             }
@@ -652,16 +664,9 @@
             }
         }
 
-        document.addEventListener("keydown", function(e) {
-            if (e.key === "Escape") {
-                closeRegisterModal();
-                closeToggleModal();
-            }
-        });
-
         function toggleRegPassword() {
             const pwInput = document.getElementById("reg-password");
-            const btn     = document.getElementById("pwToggleBtn");
+            const btn = document.getElementById("pwToggleBtn");
             if (pwInput.type === "password") {
                 pwInput.type = "text";
                 btn.textContent = "HIDE";

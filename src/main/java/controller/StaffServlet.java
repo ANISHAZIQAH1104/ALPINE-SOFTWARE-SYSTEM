@@ -37,7 +37,6 @@ public class StaffServlet extends HttpServlet {
             return;
         }
 
-        
         if (!AuthServlet.isAdminLevel3(session)) {
             session.setAttribute("toastMsg", "Access Denied: Only Level 3 Admin can perform this action.");
             session.setAttribute("toastType", "error");
@@ -52,6 +51,16 @@ public class StaffServlet extends HttpServlet {
                 String userId = request.getParameter("userId");
                 User targetUser = userDAO.getUserById(userId);
                 if (targetUser != null) {
+                    // Sekatan keselamatan: Primary Admin tidak boleh dinyahaktifkan
+                    boolean isPrimaryAdmin = "USR001".equalsIgnoreCase(targetUser.getUserID())
+                            || "admin".equalsIgnoreCase(targetUser.getUsername());
+                    if (isPrimaryAdmin) {
+                        session.setAttribute("toastMsg", "Action Denied: Primary Admin account cannot be deactivated.");
+                        session.setAttribute("toastType", "error");
+                        response.sendRedirect(request.getContextPath() + "/StaffServlet");
+                        return;
+                    }
+
                     String currentStatus = targetUser.getUserStatus();
                     String nextStatus = "INACTIVE".equalsIgnoreCase(currentStatus) ? "ACTIVE" : "INACTIVE";
 
@@ -102,22 +111,18 @@ public class StaffServlet extends HttpServlet {
             return;
         }
 
-        
         String prefix = (userLevel == 3) ? "ADMIN_" : "STAFF_";
 
-        
         String firstWord = fullName.split("\\s+")[0]
                 .toUpperCase()
                 .replaceAll("[^A-Z0-9]", "");
         if (firstWord.isEmpty()) {
             firstWord = "USER";
         }
-       
         if (firstWord.length() > 10) {
             firstWord = firstWord.substring(0, 10);
         }
 
-        
         String baseUsername = prefix + firstWord;
         String rawUser = baseUsername;
         int counter = 2;
