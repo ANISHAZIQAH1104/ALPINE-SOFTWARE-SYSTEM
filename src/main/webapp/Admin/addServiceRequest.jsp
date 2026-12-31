@@ -501,7 +501,7 @@
                 </div>
             </div>
 
-            <!-- ==================== STEP 4: CONFIRMATION SUMMARY ==================== -->
+<!-- ==================== STEP 4: CONFIRMATION SUMMARY ==================== -->
             <div class="sr-wizard-card wide-confirm" id="step-4" style="display: none;">
                 <div>
                     <h3>SERVICE REQUEST DETAILS</h3>
@@ -588,8 +588,41 @@
         </form>
     </main>
 
-    <!-- Phone Chunking & Auto Loading Indicator pada butang SUBMIT -->
     <script>
+        const isFollowUpMode = <%= isFollowUp %>;
+        const hasCategories  = <%= hasCategories %>;
+
+        // Senarai user dari database dengan pemetaan level TEPAT (1=Junior, 2=Senior, 3=Admin)
+        const dbUsers = [
+            <% for (int i = 0; i < staffList.size(); i++) {
+                User u = staffList.get(i);
+                String uRole = u.getUserRole() != null ? u.getUserRole().trim().toUpperCase() : "STAFF";
+                int lvl = 1;
+                if (uRole.contains("ADMIN") || uRole.contains("3")) {
+                    lvl = 3;
+                } else if (uRole.contains("SENIOR") || uRole.contains("2")) {
+                    lvl = 2;
+                } else {
+                    lvl = 1;
+                }
+            %>
+            {
+                username: "<%= escJs(u.getUsername()) %>",
+                role: "<%= escJs(uRole) %>",
+                level: <%= lvl %>
+            }<%= (i < staffList.size() - 1) ? "," : "" %>
+            <% } %>
+        ];
+
+        const levelDescriptions = {
+            1: "Level 1 (Junior / Standard)",
+            2: "Level 2 (Senior Staff)",
+            3: "Level 3 (Administrator)"
+        };
+
+        // Simpan semua option akaun asal sebelum ditapis mengikut Company Name
+        const allAccountOptions = [];
+
         function chunkPhoneNumber(raw) {
             if (!raw) return '-';
             const trimmed = raw.trim();
@@ -614,55 +647,6 @@
             }
             return digits.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2 $3');
         }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            // 1. Format semua nombor telefon (.phone-chunk)
-            document.querySelectorAll('.phone-chunk').forEach(function(el) {
-                el.textContent = chunkPhoneNumber(el.textContent);
-            });
-
-            // 2. Loading spinner bila borang dihantar
-            const wizardForm = document.getElementById('srWizardForm');
-            if (wizardForm) {
-                wizardForm.addEventListener('submit', function() {
-                    const submitBtn = document.getElementById('srSubmitBtn');
-                    if (submitBtn && !submitBtn.disabled) {
-                        submitBtn.disabled = true;
-                        submitBtn.innerHTML = '<span class="btn-spinner"></span> SUBMITTING...';
-                    }
-                });
-            }
-        });
-    </script>
-</body>
-</html>
-
-    <script>
-        const isFollowUpMode = <%= isFollowUp %>;
-        const hasCategories  = <%= hasCategories %>;
-
-        const dbUsers = [
-            <% for (int i = 0; i < staffList.size(); i++) {
-                User u = staffList.get(i);
-                String uRole = u.getUserRole() != null ? u.getUserRole().toUpperCase() : "STAFF";
-                int lvl = "ADMIN".equals(uRole) ? 3 : 1;
-            %>
-            {
-                username: "<%= escJs(u.getUsername()) %>",
-                role: "<%= escJs(uRole) %>",
-                level: <%= lvl %>
-            }<%= (i < staffList.size() - 1) ? "," : "" %>
-            <% } %>
-        ];
-
-        const levelDescriptions = {
-            1: "Level 1 (Junior / Standard)",
-            2: "Level 2 (Senior Staff)",
-            3: "Level 3 (Administrator)"
-        };
-
-        // Simpan semua option akaun asal sebelum ditapis mengikut Company Name
-        const allAccountOptions = [];
 
         function filterAccountsByCompany(keepSelected) {
             const compSelect = document.getElementById("in-company-name");
@@ -718,13 +702,38 @@
             }
         }
 
+        // TAPIS STAFF TEPAT MENGIKUT LEVEL (1 / 2 / 3)
         function filterStaffByLevel(level) {
             const staffSelect = document.getElementById("in-staff");
             const hintEl      = document.getElementById("staff-level-hint");
-            let filtered = dbUsers.filter(u => level === 3 ? u.role === "ADMIN" : u.role !== "ADMIN");
-            if (filtered.length === 0) filtered = dbUsers;
+            if (!staffSelect) return;
 
-            staffSelect.innerHTML = '<option value="" disabled selected>Select available user for Level ' + level + '</option>';
+            const targetLvl = parseInt(level, 10);
+            const filtered = dbUsers.filter(u => u.level === targetLvl);
+
+            staffSelect.innerHTML = "";
+
+            if (filtered.length === 0) {
+                const emptyOpt = document.createElement("option");
+                emptyOpt.value = "";
+                emptyOpt.disabled = true;
+                emptyOpt.selected = true;
+                emptyOpt.textContent = "No staff available for " + (levelDescriptions[targetLvl] || ("Level " + targetLvl));
+                staffSelect.appendChild(emptyOpt);
+
+                if (hintEl) {
+                    hintEl.textContent = "No " + (levelDescriptions[targetLvl] || ("Level " + targetLvl)) + " users found in database.";
+                }
+                return;
+            }
+
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.disabled = true;
+            placeholder.selected = true;
+            placeholder.textContent = "Select available user for Level " + targetLvl;
+            staffSelect.appendChild(placeholder);
+
             filtered.forEach(user => {
                 const opt = document.createElement("option");
                 opt.value = user.username;
@@ -733,7 +742,7 @@
             });
 
             if (hintEl) {
-                hintEl.textContent = "Showing " + levelDescriptions[level] + " users from database.";
+                hintEl.textContent = "Showing " + filtered.length + " " + (levelDescriptions[targetLvl] || ("Level " + targetLvl)) + " user(s).";
             }
         }
 
@@ -747,16 +756,29 @@
             }
         }
 
+        // SOKONG UPLOAD BANYAK PDF / FILE / IMAGE
         function updateFileName(input) {
             const labelSpan = document.getElementById("upload-filename");
             const hiddenEvidence = document.getElementById("in-evidence-name");
-            if (input.files && input.files.length > 0) {
-                labelSpan.textContent = input.files[0].name;
-                hiddenEvidence.value = input.files[0].name;
-            } else {
-                labelSpan.textContent = "Upload file";
-                hiddenEvidence.value = "";
+            const sumEvidence = document.getElementById("sum-evidence");
+
+            if (!input || !input.files || input.files.length === 0) {
+                if (labelSpan) labelSpan.textContent = "Upload file";
+                if (hiddenEvidence) hiddenEvidence.value = "";
+                if (sumEvidence) sumEvidence.textContent = "No file uploaded";
+                return;
             }
+
+            const fileNames = Array.from(input.files).map(f => f.name);
+            const joined = fileNames.join(", ");
+
+            if (labelSpan) {
+                labelSpan.textContent = fileNames.length === 1
+                    ? fileNames[0]
+                    : fileNames.length + " files selected: " + joined;
+            }
+            if (hiddenEvidence) hiddenEvidence.value = joined;
+            if (sumEvidence) sumEvidence.textContent = joined;
         }
 
         function showStep(stepNum) {
@@ -879,7 +901,24 @@
         }
 
         document.addEventListener("DOMContentLoaded", function () {
-            // Simpan semua option akaun asal sebelum ditapis
+            // 1. Format semua nombor telefon (.phone-chunk)
+            document.querySelectorAll('.phone-chunk').forEach(function(el) {
+                el.textContent = chunkPhoneNumber(el.textContent);
+            });
+
+            // 2. Loading spinner bila borang dihantar
+            const wizardForm = document.getElementById('srWizardForm');
+            if (wizardForm) {
+                wizardForm.addEventListener('submit', function() {
+                    const submitBtn = document.getElementById('srSubmitBtn');
+                    if (submitBtn && !submitBtn.disabled) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<span class="btn-spinner"></span> SUBMITTING...';
+                    }
+                });
+            }
+
+            // 3. Simpan semua option akaun asal sebelum ditapis
             const cpSelect = document.getElementById("in-cp");
             if (cpSelect) {
                 Array.from(cpSelect.options).forEach(opt => {
@@ -900,7 +939,9 @@
                 }
             }
 
-            filterStaffByLevel(1);
+            // 4. Tapis staff mengikut level yang sedang dipilih
+            const checkedLvl = document.querySelector('input[name="assignLevel"]:checked');
+            filterStaffByLevel(checkedLvl ? checkedLvl.value : 1);
         });
     </script>
 

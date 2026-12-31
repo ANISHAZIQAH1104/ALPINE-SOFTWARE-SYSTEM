@@ -239,6 +239,60 @@ public class ServiceRequestDAO {
         }
     }
 
+    // Kemas kini penuh: Edit Details + Assignment + Status + Multiple Completion Evidence
+    public boolean updateRequestDetails(String requestID, String requestTitle, String requestRemark,
+                                        String assignedTo, String assignStatus, String completionEvidence,
+                                        String priorityLevel, String preferredCompletionDate,
+                                        String followUpReason) {
+        boolean isCompleted = "COMPLETED".equalsIgnoreCase(assignStatus);
+        String sqlParent = isCompleted
+            ? "UPDATE Request SET requesttitle = ?, requestremark = ?, assignedto = ?, assignstatus = ?, completionevidence = ?, completedate = CURRENT_DATE WHERE requestid = ?"
+            : "UPDATE Request SET requesttitle = ?, requestremark = ?, assignedto = ?, assignstatus = ?, completionevidence = ? WHERE requestid = ?";
+
+        String sqlNew = "UPDATE newrequest SET prioritylevel = ?, preferredcompletiondate = TO_DATE(?, 'YYYY-MM-DD') WHERE requestid = ?";
+        String sqlFollow = "UPDATE followuprequest SET followupreason = ? WHERE requestid = ?";
+
+        try (Connection conn = DBConnection.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = conn.prepareStatement(sqlParent)) {
+                    ps.setString(1, requestTitle);
+                    ps.setString(2, requestRemark);
+                    ps.setString(3, assignedTo);
+                    ps.setString(4, assignStatus);
+                    ps.setString(5, completionEvidence);
+                    ps.setString(6, requestID);
+                    ps.executeUpdate();
+                }
+
+                if (followUpReason != null) {
+                    try (PreparedStatement psFollow = conn.prepareStatement(sqlFollow)) {
+                        psFollow.setString(1, followUpReason);
+                        psFollow.setString(2, requestID);
+                        psFollow.executeUpdate();
+                    }
+                } else if (priorityLevel != null && preferredCompletionDate != null && !preferredCompletionDate.trim().isEmpty()) {
+                    try (PreparedStatement psNew = conn.prepareStatement(sqlNew)) {
+                        psNew.setString(1, priorityLevel);
+                        psNew.setString(2, preferredCompletionDate.trim());
+                        psNew.setString(3, requestID);
+                        psNew.executeUpdate();
+                    }
+                }
+
+                conn.commit();
+                return true;
+            } catch (SQLException ex) {
+                conn.rollback();
+                ex.printStackTrace();
+                return false;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
     public boolean completeRequest(String requestID, String completionEvidence) {
         String sql = "UPDATE Request SET assignstatus = 'COMPLETED', completionevidence = ?, completedate = CURRENT_DATE WHERE requestid = ?";
         try (Connection conn = DBConnection.getConnection();

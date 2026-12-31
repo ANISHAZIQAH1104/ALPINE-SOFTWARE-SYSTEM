@@ -8,18 +8,56 @@ import model.Category;
 import model.FollowUpRequest;
 import model.NewRequest;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
 
 @WebServlet("/ServiceRequestServlet")
+@MultipartConfig(
+    fileSizeThreshold = 1024 * 1024 * 2,  // 2MB
+    maxFileSize       = 1024 * 1024 * 10, // 10MB setiap fail
+    maxRequestSize    = 1024 * 1024 * 50  // 50MB jumlah semua fail
+)
 public class ServiceRequestServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private final ServiceRequestDAO srDAO = new ServiceRequestDAO();
     private final CompanyDAO companyDAO = new CompanyDAO();
     private final CategoryDAO categoryDAO = new CategoryDAO();
     private final UserDAO userDAO = new UserDAO();
+
+    // Helper: simpan banyak fail (PDF / imej / dokumen) ke folder /uploads
+    private String saveMultipleFiles(HttpServletRequest request, String partName)
+            throws IOException, ServletException {
+        String contentType = request.getContentType();
+        if (contentType == null || !contentType.toLowerCase().startsWith("multipart/")) {
+            return "";
+        }
+
+        String uploadDirPath = getServletContext().getRealPath("") + File.separator + "uploads";
+        File uploadDir = new File(uploadDirPath);
+        if (!uploadDir.exists()) {
+            uploadDir.mkdirs();
+        }
+
+        List<String> savedNames = new ArrayList<>();
+        for (Part part : request.getParts()) {
+            if (partName.equals(part.getName()) && part.getSize() > 0) {
+                String submittedName = part.getSubmittedFileName();
+                if (submittedName != null && !submittedName.trim().isEmpty()) {
+                    String cleanName = Paths.get(submittedName).getFileName().toString();
+                    String uniqueName = System.currentTimeMillis() + "_" + cleanName;
+                    part.write(uploadDirPath + File.separator + uniqueName);
+                    savedNames.add(uniqueName);
+                }
+            }
+        }
+        return String.join(", ", savedNames);
+    }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -110,9 +148,16 @@ public class ServiceRequestServlet extends HttpServlet {
             if (requestID == null || requestID.trim().isEmpty()) {
                 requestID = request.getParameter("srId");
             }
-            String proofFileName = request.getParameter("proofFileName");
+
+            // Terima banyak fail bukti daripada staff (jika form multipart)
+            String proofFiles = saveMultipleFiles(request, "completionEvidenceFiles");
+            if (proofFiles.isEmpty()) {
+                String fallback = request.getParameter("proofFileName");
+                proofFiles = fallback != null ? fallback.trim() : "";
+            }
+
             if (requestID != null && !requestID.trim().isEmpty()) {
-                srDAO.updateRequest(requestID.trim(), username, "COMPLETED", proofFileName != null ? proofFileName.trim() : "");
+                srDAO.updateRequest(requestID.trim(), username, "COMPLETED", proofFiles);
                 response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet?action=view&id=" + requestID.trim() + "&msg=Task+completed+successfully");
                 return;
             }
@@ -156,13 +201,20 @@ public class ServiceRequestServlet extends HttpServlet {
                 return;
             }
 
+            // Simpan banyak fail Request Evidence (PDF / imej / dokumen)
+            String evidenceFiles = saveMultipleFiles(request, "requestEvidenceFiles");
+            if (evidenceFiles.isEmpty()) {
+                String fallbackEv = request.getParameter("requestEvidence");
+                evidenceFiles = fallbackEv != null ? fallbackEv.trim() : "";
+            }
+
             if ("createNew".equals(action)) {
                 NewRequest nr = new NewRequest();
                 nr.setRequestTitle(request.getParameter("requestTitle"));
                 nr.setRequestRemark(request.getParameter("requestRemark"));
                 nr.setAssignedTo(request.getParameter("assignedTo"));
                 nr.setAssignLevel(Integer.parseInt(request.getParameter("assignLevel")));
-                nr.setRequestEvidence(request.getParameter("requestEvidence"));
+                nr.setRequestEvidence(evidenceFiles);
                 nr.setCompanyPackageID(request.getParameter("companyPackageID"));
                 nr.setCategoryID(categoryID);
                 nr.setUserID(userID);
@@ -178,7 +230,7 @@ public class ServiceRequestServlet extends HttpServlet {
                 fur.setRequestRemark(request.getParameter("requestRemark"));
                 fur.setAssignedTo(request.getParameter("assignedTo"));
                 fur.setAssignLevel(Integer.parseInt(request.getParameter("assignLevel")));
-                fur.setRequestEvidence(request.getParameter("requestEvidence"));
+                fur.setRequestEvidence(evidenceFiles);
                 fur.setCompanyPackageID(request.getParameter("companyPackageID"));
                 fur.setCategoryID(categoryID);
                 fur.setUserID(userID);
@@ -193,7 +245,14 @@ public class ServiceRequestServlet extends HttpServlet {
             String requestID = request.getParameter("requestID");
             String assignedTo = request.getParameter("assignedTo");
             String assignStatus = request.getParameter("assignStatus");
-            String completionEvidence = request.getParameter("completionEvidence");
+
+            // Simpan banyak fail Completion Evidence baru; jika tiada, kekalkan yang sedia ada
+            String completionEvidence = saveMultipleFiles(request, "completionEvidenceFiles");
+            if (completionEvidence.isEmpty()) {
+                String existing = request.getParameter("completionEvidence");
+                completionEvidence = existing != null ? existing.trim() : "";
+            }
+
             srDAO.updateRequest(requestID, assignedTo, assignStatus, completionEvidence);
             response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet?msg=Service+request+updated");
             return;
