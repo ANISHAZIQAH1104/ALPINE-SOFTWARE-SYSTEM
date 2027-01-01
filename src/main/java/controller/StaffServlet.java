@@ -159,6 +159,3 @@ public class StaffServlet extends HttpServlet {
         response.sendRedirect(request.getContextPath() + "/StaffServlet");
     }
 }
-```[cite: 7]
-
-*Save* dan *redeploy/restart* server — selepas ni, setiap kali Admin mendaftarkan akaun **Staff** atau **Admin** baharu, kolum `adminID` dalam jadual `"User"` akan terus merekodkan ID Admin yang menciptanya (kecuali Primary Admin `USR001` yang sedia ada dalam pangkalan data).
