@@ -34,11 +34,12 @@ public class ServiceRequestDAO {
                      "TO_CHAR(sr.assigneddate, 'YYYY-MM-DD') AS assigneddate, sr.assignlevel, " +
                      "sr.requestevidence, sr.completionevidence, TO_CHAR(sr.completedate, 'YYYY-MM-DD') AS completedate, " +
                      "sr.requesttype, sr.companypackageid, sr.userid, sr.categoryid, " +
-                     "c.compname, cat.categoryname " +
+                     "c.compname, cat.categoryname, u.username AS assignedbyname " +
                      "FROM Request sr " +
                      "JOIN companypackage cp ON sr.companypackageid = cp.companypackageid " +
                      "JOIN company c ON cp.compid = c.compid " +
                      "JOIN category cat ON sr.categoryid = cat.categoryid " +
+                     "LEFT JOIN \"User\" u ON sr.userid = u.userid " +
                      "ORDER BY sr.requestid DESC";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -61,6 +62,7 @@ public class ServiceRequestDAO {
                 sr.setCategoryID(rs.getString("categoryid"));
                 sr.setCompName(rs.getString("compname"));
                 sr.setCategoryName(rs.getString("categoryname"));
+                sr.setAssignedByName(rs.getString("assignedbyname"));
                 list.add(sr);
             }
         } catch (SQLException e) {
@@ -74,13 +76,14 @@ public class ServiceRequestDAO {
                      "TO_CHAR(sr.assigneddate, 'YYYY-MM-DD') AS assigneddate, sr.assignlevel, " +
                      "sr.requestevidence, sr.completionevidence, TO_CHAR(sr.completedate, 'YYYY-MM-DD') AS completedate, " +
                      "sr.requesttype, sr.companypackageid, sr.userid, sr.categoryid, " +
-                     "c.compname, cat.categoryname, " +
+                     "c.compname, cat.categoryname, u.username AS assignedbyname, " +
                      "nr.prioritylevel, TO_CHAR(nr.preferredcompletiondate, 'YYYY-MM-DD') AS preferredcompletiondate, " +
                      "fur.followupcount, fur.followupreason " +
                      "FROM Request sr " +
                      "LEFT JOIN companypackage cp ON sr.companypackageid = cp.companypackageid " +
                      "LEFT JOIN company c ON cp.compid = c.compid " +
                      "LEFT JOIN category cat ON sr.categoryid = cat.categoryid " +
+                     "LEFT JOIN \"User\" u ON sr.userid = u.userid " +
                      "LEFT JOIN newrequest nr ON sr.requestid = nr.requestid " +
                      "LEFT JOIN followuprequest fur ON sr.requestid = fur.requestid " +
                      "WHERE sr.requestid = ?";
@@ -118,6 +121,7 @@ public class ServiceRequestDAO {
                     sr.setCategoryID(rs.getString("categoryid"));
                     sr.setCompName(rs.getString("compname"));
                     sr.setCategoryName(rs.getString("categoryname"));
+                    sr.setAssignedByName(rs.getString("assignedbyname"));
                     return sr;
                 }
             }

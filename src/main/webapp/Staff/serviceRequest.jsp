@@ -232,7 +232,7 @@
 
                     <div class="sr-pill sr-search-pill">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" id="searchInput" onkeyup="filterStaffRequests()" placeholder="Search title, staff, due date, or request type...">
+                        <input type="text" id="searchInput" onkeyup="filterStaffRequests()" placeholder="Search title, assigned from, due date, or request type...">
                     </div>
                 </div>
             </div>
@@ -242,7 +242,7 @@
             <div class="sr-grid-row sr-header-row" style="grid-template-columns: 105px 1.6fr 125px 110px 1.1fr 120px 140px;">
                 <span>DATE</span>
                 <span>TITLE</span>
-                <span>ASSIGNED TO</span>
+                <span>ASSIGNED FROM</span>
                 <span>DUE DATE</span>
                 <span>REQUEST TYPE</span>
                 <span>STATUS</span>
@@ -250,7 +250,7 @@
             </div>
 
             <% for (Object obj : srList) {
-                String srIdVal, reqDateDisplay, reqDateIso, titleVal, assignedStaff, reqTypeVal, statusVal, dueDateVal;
+                String srIdVal, reqDateDisplay, reqDateIso, titleVal, assignedStaff, assignedFrom, reqTypeVal, statusVal, dueDateVal;
 
                 if (obj instanceof String[]) {
                     String[] sr    = (String[]) obj;
@@ -262,6 +262,7 @@
                     reqTypeVal     = safeVal(sr, 5, "NEW REQUEST");
                     statusVal      = safeVal(sr, 6, "PENDING");
                     dueDateVal     = safeVal(sr, 9, reqDateDisplay);
+                    assignedFrom   = safeVal(sr, 10, "-");
                 } else {
                     srIdVal        = getProp(obj, "getRequestID", "getRequestId", "getSrId", "getId");
                     if (srIdVal.isEmpty()) srIdVal = "-";
@@ -275,6 +276,9 @@
 
                     assignedStaff  = getProp(obj, "getAssignedTo", "getAssignedStaff", "getStaffName", "getStaffID");
                     if (assignedStaff.isEmpty()) assignedStaff = "-";
+
+                    assignedFrom   = getProp(obj, "getAssignedByName", "getAssignedBy", "getCreatedBy");
+                    if (assignedFrom.isEmpty()) assignedFrom = "-";
 
                     reqTypeVal     = getProp(obj, "getRequestType", "getType");
                     if (reqTypeVal.isEmpty()) reqTypeVal = "NEW REQUEST";
@@ -319,7 +323,7 @@
                 <span><%= escHtml(reqDateDisplay) %></span>
                 <span class="sr-title-cell"><%= escHtml(titleVal) %></span>
                 <span style="font-size: 12px; font-weight: <%= isMine ? "700" : "500" %>; color: <%= isMine ? "#292678" : "#6B7280" %>;">
-                    <%= escHtml(assignedStaff) %>
+                    <%= escHtml(assignedFrom) %>
                 </span>
                 <span style="font-weight: 600; color: #292678;"><%= escHtml(dueDateVal) %></span>
 

@@ -19,6 +19,7 @@ public class ServiceRequest {
     // Medan tambahan hasil JOIN untuk paparan JSP
     private String compName;
     private String categoryName;
+    private String assignedByName;
 
     public ServiceRequest() {}
 
@@ -69,4 +70,7 @@ public class ServiceRequest {
 
     public String getCategoryName() { return categoryName; }
     public void setCategoryName(String categoryName) { this.categoryName = categoryName; }
+
+    public String getAssignedByName() { return assignedByName; }
+    public void setAssignedByName(String assignedByName) { this.assignedByName = assignedByName; }
 }
