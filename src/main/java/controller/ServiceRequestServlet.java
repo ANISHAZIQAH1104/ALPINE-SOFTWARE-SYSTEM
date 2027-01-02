@@ -246,15 +246,28 @@ public class ServiceRequestServlet extends HttpServlet {
             String assignedTo = request.getParameter("assignedTo");
             String assignStatus = request.getParameter("assignStatus");
 
-            // Simpan banyak fail Completion Evidence baru; jika tiada, kekalkan yang sedia ada
-            String completionEvidence = saveMultipleFiles(request, "completionEvidenceFiles");
-            if (completionEvidence.isEmpty()) {
-                String existing = request.getParameter("completionEvidence");
-                completionEvidence = existing != null ? existing.trim() : "";
-            }
+            // Admin hanya mengemas kini Request Evidence, bukan Completion Evidence staff.
+            // Jika bahagian Edit Details tidak dibuka, medan tersebut tidak dihantar.
+            String requestTitle = request.getParameter("requestTitle");
+            String requestRemark = request.getParameter("requestRemark");
+            String priorityLevel = request.getParameter("priorityLevel");
+            String preferredCompletionDate = request.getParameter("preferredCompletionDate");
+            String followUpReason = request.getParameter("followUpReason");
 
-            srDAO.updateRequest(requestID, assignedTo, assignStatus, completionEvidence);
-            response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet?msg=Service+request+updated");
+            String requestEvidence = saveMultipleFiles(request, "requestEvidenceFiles");
+
+            // DAO mengekalkan Request Evidence asal jika tiada fail baharu.
+            // Completion Evidence staff tidak disentuh.
+            boolean updated = srDAO.updateRequestDetails(requestID, requestTitle, requestRemark,
+                    assignedTo, assignStatus, requestEvidence, priorityLevel,
+                    preferredCompletionDate, followUpReason);
+
+            if (updated) {
+                response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet?msg=Service+request+updated");
+            } else {
+                session.setAttribute("flashError", "Failed to update service request.");
+                response.sendRedirect(request.getContextPath() + "/ServiceRequestServlet");
+            }
             return;
         }
 

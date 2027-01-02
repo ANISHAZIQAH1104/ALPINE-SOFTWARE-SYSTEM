@@ -243,15 +243,17 @@ public class ServiceRequestDAO {
         }
     }
 
-    // Kemas kini penuh: Edit Details + Assignment + Status + Multiple Completion Evidence
+    // Kemas kini Admin: Edit Details + Assignment + Status + Request Evidence
+    // Medan Edit Details yang tidak dihantar dan Request Evidence asal dikekalkan.
     public boolean updateRequestDetails(String requestID, String requestTitle, String requestRemark,
-                                        String assignedTo, String assignStatus, String completionEvidence,
+                                        String assignedTo, String assignStatus, String requestEvidence,
                                         String priorityLevel, String preferredCompletionDate,
                                         String followUpReason) {
         boolean isCompleted = "COMPLETED".equalsIgnoreCase(assignStatus);
-        String sqlParent = isCompleted
-            ? "UPDATE Request SET requesttitle = ?, requestremark = ?, assignedto = ?, assignstatus = ?, completionevidence = ?, completedate = CURRENT_DATE WHERE requestid = ?"
-            : "UPDATE Request SET requesttitle = ?, requestremark = ?, assignedto = ?, assignstatus = ?, completionevidence = ? WHERE requestid = ?";
+        String sqlParent = "UPDATE Request SET requesttitle = COALESCE(?, requesttitle), " +
+                "requestremark = COALESCE(?, requestremark), assignedto = ?, assignstatus = ?, " +
+                "requestevidence = COALESCE(NULLIF(?, ''), requestevidence)" +
+                (isCompleted ? ", completedate = CURRENT_DATE" : "") + " WHERE requestid = ?";
 
         String sqlNew = "UPDATE newrequest SET prioritylevel = ?, preferredcompletiondate = TO_DATE(?, 'YYYY-MM-DD') WHERE requestid = ?";
         String sqlFollow = "UPDATE followuprequest SET followupreason = ? WHERE requestid = ?";
@@ -264,9 +266,12 @@ public class ServiceRequestDAO {
                     ps.setString(2, requestRemark);
                     ps.setString(3, assignedTo);
                     ps.setString(4, assignStatus);
-                    ps.setString(5, completionEvidence);
+                    ps.setString(5, requestEvidence);
                     ps.setString(6, requestID);
-                    ps.executeUpdate();
+                    if (ps.executeUpdate() == 0) {
+                        conn.rollback();
+                        return false;
+                    }
                 }
 
                 if (followUpReason != null) {
@@ -275,10 +280,11 @@ public class ServiceRequestDAO {
                         psFollow.setString(2, requestID);
                         psFollow.executeUpdate();
                     }
-                } else if (priorityLevel != null && preferredCompletionDate != null && !preferredCompletionDate.trim().isEmpty()) {
+                } else if (priorityLevel != null) {
                     try (PreparedStatement psNew = conn.prepareStatement(sqlNew)) {
                         psNew.setString(1, priorityLevel);
-                        psNew.setString(2, preferredCompletionDate.trim());
+                        psNew.setString(2, preferredCompletionDate != null && !preferredCompletionDate.trim().isEmpty()
+                                ? preferredCompletionDate.trim() : null);
                         psNew.setString(3, requestID);
                         psNew.executeUpdate();
                     }

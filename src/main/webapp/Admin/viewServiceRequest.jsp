@@ -326,11 +326,11 @@
                     <form action="${pageContext.request.contextPath}/ServiceRequestServlet" method="post" enctype="multipart/form-data">
                         <input type="hidden" name="action" value="updateSR">
                         <input type="hidden" name="requestID" value="<%= escHtml(reqId) %>">
-                        <input type="hidden" name="completionEvidence" value="<%= escHtml(proofFile) %>">
 
                         <!-- ==================== MOD EDIT DETAILS (TERSEMBUNYI SEHINGGA KLIK EDIT DETAILS) ==================== -->
                         <div id="editDetailsSection" style="display: none; background-color: #EEF2FF; border: 1.5px solid #C7D2FE; border-radius: 16px; padding: 18px 20px; margin-bottom: 22px;">
                             <div class="detail-section-title" style="margin-bottom: 14px;">Edit Request Details</div>
+                            <fieldset id="editDetailsFields" disabled style="border: 0; padding: 0; margin: 0; min-width: 0;">
 
                             <div class="sr-field">
                                 <label>Request Title</label>
@@ -340,6 +340,13 @@
                             <div class="sr-field">
                                 <label>Request Remark</label>
                                 <textarea name="requestRemark" class="sr-textarea" style="height: 85px;" required><%= escHtml(sr.getRequestRemark() != null ? sr.getRequestRemark() : "") %></textarea>
+                            </div>
+
+                            <div class="sr-field">
+                                <label>Request Evidence</label>
+                                <input type="file" name="requestEvidenceFiles" class="sr-pill-input"
+                                       accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.txt" multiple>
+                                <small style="color: #5A6599;">Leave empty to keep existing request evidence. New files replace the previous request evidence.</small>
                             </div>
 
                             <% if (sr instanceof FollowUpRequest) { %>
@@ -363,6 +370,7 @@
                                     </div>
                                 </div>
                             <% } %>
+                            </fieldset>
                         </div>
 
                         <div class="detail-section-title">4. Admin Assignment &amp; Status Control</div>
@@ -425,10 +433,12 @@
         function toggleEditDetails() {
             const editBox = document.getElementById("editDetailsSection");
             const btn = document.getElementById("toggleEditBtn");
-            if (!editBox || !btn) return;
+            const editFields = document.getElementById("editDetailsFields");
+            if (!editBox || !btn || !editFields) return;
 
             const isHidden = (editBox.style.display === "none" || editBox.style.display === "");
             editBox.style.display = isHidden ? "block" : "none";
+            editFields.disabled = !isHidden;
             btn.innerHTML = isHidden
                 ? '<i class="fa-solid fa-xmark"></i> CANCEL EDIT'
                 : '<i class="fa-solid fa-pen-to-square"></i> EDIT DETAILS';
